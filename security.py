@@ -30,6 +30,15 @@ def verify_password(password: str, password_hash: str) -> bool:
         return False
 
 
+def is_https(request: Request) -> bool:
+    """HTTPS direct sau terminat de un reverse proxy / tunel (X-Forwarded-Proto).
+
+    Antetul poate fi falsificat doar pentru propria cerere, iar efectul e un cookie mai strict.
+    """
+    forwarded = request.headers.get("x-forwarded-proto", "").split(",")[0].strip().lower()
+    return request.url.scheme == "https" or forwarded == "https"
+
+
 def set_login_cookie(request: Request, response: Response, kind: str, subject_id: int) -> None:
     name, ttl = (AUTHOR_COOKIE, AUTHOR_TTL) if kind == "author" else (PLAYER_COOKIE, PLAYER_TTL)
     token = jwt.encode(
@@ -44,7 +53,7 @@ def set_login_cookie(request: Request, response: Response, kind: str, subject_id
         httponly=True,
         samesite="lax",
         # Pe rețeaua locală aplicația rulează pe HTTP; Secure doar când cererea e HTTPS.
-        secure=request.url.scheme == "https",
+        secure=is_https(request),
     )
 
 

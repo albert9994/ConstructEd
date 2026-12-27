@@ -1,0 +1,42 @@
+# ConstructEd ca serviciu systemd (Linux).
+#
+# Instalare:
+#   1. Înlocuiește UTILIZATOR și calea /home/UTILIZATOR/ConstructEd cu ale tale.
+#   2. Rulează o dată „sh start.sh” (creează .venv și data/), apoi oprește cu Ctrl+C.
+#   3. sudo cp deploy/constructed.service /etc/systemd/system/
+#      sudo systemctl daemon-reload
+#      sudo systemctl enable --now constructed
+#   4. Stare și jurnal:  systemctl status constructed
+#                        journalctl -u constructed -f
+#
+# Setările aplicației (PUBLIC_BASE_URL, DEMO_MODE, chei API) rămân în fișierul .env din folder.
+
+[Unit]
+Description=ConstructEd (misiuni interactive și simulări de criză)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=UTILIZATOR
+WorkingDirectory=/home/UTILIZATOR/ConstructEd
+
+# Ascultă doar local: din exterior se intră prin reverse proxy sau Cloudflare Tunnel.
+# Fără proxy (doar în rețeaua locală) pune HOST=0.0.0.0.
+Environment=HOST=127.0.0.1
+Environment=PORT=8000
+
+# Un singur proces: limitarea încercărilor de PIN și parolă este ținută în memorie.
+ExecStart=/home/UTILIZATOR/ConstructEd/.venv/bin/python main.py
+
+Restart=on-failure
+RestartSec=3
+
+# Izolare de bază: aplicația poate scrie numai în data/.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=/home/UTILIZATOR/ConstructEd/data
+
+[Install]
+WantedBy=multi-user.target
