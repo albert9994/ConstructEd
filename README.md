@@ -1,17 +1,18 @@
 # ConstructEd
 
-Misiuni interactive tip escape room pentru clasă și simulări de criză pentru HR / L&D.
-FastAPI + SQLite + HTML/Vanilla JS. Fără build step. Tailwind este inclus local, deci interfața nu are nevoie de internet.
+ConstructEd transformă o lecție sau un training într-un escape room pe telefon. Jucătorii scanează un QR, caută prin scene desenate, întorc bilete pe spate, sparg cufere cu cifru și scriu răspunsuri care primesc punctaj pe loc. Profesorul sau omul de HR vede totul live.
+
+Rulează pe un singur calculator, în rețeaua locală: FastAPI, SQLite și JavaScript simplu, fără build step și fără nimic descărcat de pe internet în timpul jocului.
+
+[Cum funcționează, cu diagrame](HOW_IT_WORKS.md)
 
 ## Pornire (Python 3.11 sau mai nou)
-
-O singură comandă:
 
 ```sh
 sh start.sh
 ```
 
-sau manual:
+sau, pas cu pas:
 
 ```sh
 python3 -m venv .venv && . .venv/bin/activate
@@ -21,11 +22,9 @@ python main.py
 
 Pe Debian / Ubuntu, dacă `venv` lipsește: `sudo apt install python3-venv`. Pe Windows: `py -m venv .venv`, `.venv\Scripts\activate`, apoi aceleași comenzi.
 
-Terminalul afișează două adrese: cea de pe calculator (`http://localhost:8000`) și cea pentru telefoane (`http://192.168.x.x:8000`).
+Terminalul afișează două adrese: una pentru calculator (`http://localhost:8000`) și una pentru telefoane (`http://192.168.x.x:8000`). Baza de date (`data/constructed.db`) se creează și se populează la prima pornire.
 
-> `uvicorn main:app --reload` funcționează pentru dezvoltare, dar ascultă **doar pe calculatorul tău**: telefoanele nu pot intra. La clasă folosește `python main.py`.
-
-Baza de date (`data/constructed.db`) se creează și se populează singură la prima pornire.
+> `uvicorn main:app --reload` e bun pentru dezvoltare, dar ascultă doar pe calculatorul tău. La clasă pornește cu `python main.py`, altfel telefoanele nu pot intra.
 
 ## Conturi și date demo
 
@@ -35,36 +34,49 @@ Baza de date (`data/constructed.db`) se creează și se populează singură la p
 | Jucători cu istoric | PIN `1024` (Andrei Popescu), PIN `2048` (Maria Ionescu) |
 | Misiuni | „Operațiunea London Express” (educație), „Audit de Criză” (corporate) |
 
-Revenire la datele inițiale (șterge tot): `python seed.py --reset`, cu serverul oprit.
+`python seed.py --reset`, cu serverul oprit, șterge tot și readuce datele inițiale.
+
+## Ce face jucătorul
+
+- **Explorează scena.** Fiecare cameră are o ilustrație cu obiecte care pulsează până sunt atinse. Ce examinează intră în inventar și rămâne la îndemână, inclusiv în timp ce scrie.
+- **Caută detaliile ascunse.** Unele documente se întorc pe spate; altele au un buton de verificare, cum ar fi antetul complet al unui email sau comparația cu registrul hotelului.
+- **Sparge cufărul.** Cifrul de 3 sau 4 cifre e ascuns în probe. Rotițele merg cu degetul, cu butoanele sau de la tastatură. După două indicii se poate cere cifrul, ca nimeni să nu rămână blocat.
+- **Deschide lacătele pe rând.** Ultimul lacăt al camerei cere cufărul deschis. Răspunsul liber se scrie într-o consolă care face parte din poveste, cu un contor care devine verde la numărul minim de cuvinte.
+- **Evadează.** La final primește confetti, un badge, rezultatul pe competențe și raportul complet.
+
+Sunetele sunt generate în browser și se opresc din butonul de difuzor. Probele, indiciile și cufărul nu schimbă scorul.
+
+## Ce face Game Master-ul
+
+- Lansează o sesiune **anonimă** sau **identificată** și urmărește progresul live (actualizare la 3 secunde), cu pauză și încheiere.
+- **Mod Proiector:** QR mare, cod, numărul de conectați și câți sunt în fiecare cameră sau au evadat. Fără nume și fără note pe ecran.
+- **Exportă CSV:** participanți, PIN, punctaj pe cameră, total, badge-uri și ora. Separatorul e `;` și zecimalele au virgulă, ca în Excel cu setări românești.
+- **Printează / Salvează PDF:** sumarul sesiunii sau raportul unui jucător.
+- **Editează misiuni:** povestea, întrebările și baremul, plus secțiuni pliabile pentru indicii, probe și cufăr. Misiunile cu răspunsuri sau cu o sesiune deschisă sunt blocate; folosește „Duplică”.
 
 ## Înainte de o oră sau un workshop
 
-1. Calculatorul și telefoanele trebuie să fie în **aceeași rețea**. Unele rețele de școală sau firmă blochează traficul între dispozitive; atunci folosește un hotspot.
+1. Calculatorul și telefoanele trebuie să fie în aceeași rețea. Unele rețele de școală sau firmă blochează traficul între dispozitive; atunci folosește un hotspot.
 2. Permite portul 8000 în firewall (Ubuntu: `sudo ufw allow 8000/tcp`).
 3. Testează o dată de pe un telefon, scanând QR-ul sesiunii.
-4. **Închide accesul demo**, altfel oricine din rețea poate intra ca profesor și vedea răspunsurile. Copiază `.env.example` în `.env` și:
-   - pornește o dată, creează-ți contul tău;
-   - pune `DEMO_MODE=false` și `ALLOW_REGISTRATION=false`, apoi repornește.
-5. Codurile QR conțin adresa calculatorului. Dacă IP-ul se schimbă (altă rețea), QR-urile vechi nu mai merg, dar **PIN-ul merge**. Pentru o adresă fixă setează `PUBLIC_BASE_URL`.
+4. **Închide accesul demo**, altfel oricine din rețea intră ca profesor și vede răspunsurile. Copiază `.env.example` în `.env`, pornește o dată, creează-ți contul, apoi pune `DEMO_MODE=false` și `ALLOW_REGISTRATION=false` și repornește.
+5. QR-urile conțin adresa calculatorului. Dacă IP-ul se schimbă, QR-urile vechi nu mai merg, dar PIN-ul merge.
 
-## Cum se folosește
+## Acces din internet (reverse proxy sau Cloudflare Tunnel)
 
-- **Autor:** Misiuni → Lansează → alegi Anonim sau Identificat → proiectezi codul și QR-ul → urmărești progresul (actualizare la 3 secunde) → Pauză / Încheie.
-- **Jucător:** scanează QR-ul → „Prima dată aici” (primește PIN + legitimație) sau „Am deja un PIN” → nickname ori nume real → joacă. Refresh-ul sau schimbarea telefonului nu pierd progresul.
-- **Editare:** misiunile care au deja răspunsuri sau o sesiune deschisă sunt blocate, ca istoricul să rămână corect. Folosește „Duplică”.
+1. În `.env`: `PUBLIC_BASE_URL=https://constructed.exemplu.ro`, `HOST=127.0.0.1`, `DEMO_MODE=false`, `ALLOW_REGISTRATION=false`. **Fă-ți contul înainte să publici adresa**: cu contul demo deschis, oricine din lume ar intra ca profesor.
+2. Cloudflare Tunnel: `cloudflared tunnel --url http://127.0.0.1:8000` pentru o probă; pentru domeniul tău, un tunel cu nume care trimite spre același URL.
+3. Cu nginx sau alt proxy, păstrează antetul `Host` și trimite `X-Forwarded-Proto` și `X-Forwarded-For` (`proxy_set_header Host $host;` etc.).
+4. QR-urile folosesc atunci adresa publică, iar cookie-urile primesc `Secure`. Proxy pe alt calculator: pune IP-ul lui în `FORWARDED_ALLOW_IPS`.
+5. Pornire automată după repornire: vezi [`deploy/constructed.service`](deploy/constructed.service).
 
-## Ecranul de joc
+## Actualizare dintr-o versiune mai veche
 
-- **Hartă** a camerelor și **lacăte** rezolvate pe rând: cerința unui lacăt închis nu este trimisă în browser.
-- **Probe din dosar** (cel mult 3 pe cameră) și un **indiciu** opțional. Se editează în „Editează” la cameră. Un rând „Etichetă: valoare” apare ca un câmp de document; „Detaliu ascuns” apare abia după apăsare.
-- **Consola** pentru răspunsul liber: titlul se alege la întrebare; contorul devine verde la numărul minim de cuvinte.
-- Probele și indiciul nu influențează scorul.
-
-**Actualizare de la prima versiune:** repornește serverul. Coloanele noi se adaugă singure, fără ștergeri, iar camerele demo primesc dosarele. Textele demo modificate de tine rămân neschimbate, la fel și copiile misiunilor făcute înainte (poți adăuga probe din editor sau duplica din nou șablonul).
+Oprește serverul, fă o copie (`cp -r data ../constructed-data-backup`), apoi pornește versiunea nouă. Coloanele noi se adaugă singure, fără ștergeri, iar camerele demo primesc scenele și cuferele. Textele demo pe care le-ai modificat rămân neschimbate. Copiile de misiuni făcute înainte nu primesc cufere: adaugă-le din editor sau duplică din nou șablonul.
 
 ## Evaluarea răspunsurilor (`evaluator.py`)
 
-Deterministă, fără AI la momentul jocului.
+Deterministă, fără AI în timpul jocului.
 
 1. **Structură** (implicit 20%): număr minim de cuvinte, salut, încheiere, detaliu concret.
 2. **Concepte** (restul): un singur alias găsit dă punctele conceptului; se compară rădăcinile, fără diacritice.
@@ -72,21 +84,22 @@ Deterministă, fără AI la momentul jocului.
 
 Fiecare întrebare are o singură încercare. Pragul camerei nu blochează accesul, doar marchează camera „De consolidat”.
 
-**Limită de știut:** evaluarea caută cuvinte și expresii, nu înțelege sensul. O înșiruire de cuvinte-cheie poate lua punctaj. Pentru note oficiale, profesorul ar trebui să verifice răspunsurile din raport.
+**Limită de știut:** evaluarea caută cuvinte și expresii, nu înțelege sensul. O înșiruire de cuvinte-cheie poate lua punctaj. Pentru note oficiale, verifică răspunsurile din raport.
 
 ## Barem automat (`rubric_generator.py`)
 
-Doar la configurarea întrebării. Cu `GEMINI_API_KEY` sau `OPENAI_API_KEY` în `.env` cere baremul unui LLM; fără cheie sau la eroare folosește un generator local. Generatorul local e mai simplu: verifică bifele și adaugă aliasuri, apoi probează cu „Testează baremul”.
+Folosit doar când configurezi o întrebare. Cu `GEMINI_API_KEY` sau `OPENAI_API_KEY` în `.env` cere baremul unui LLM; fără cheie sau la eroare folosește un generator local, mai simplu. Verifică bifele, adaugă aliasuri și probează cu „Testează baremul”.
 
-Cu cheie API, cerința și răspunsul ideal sunt trimise furnizorului ales. Nu trimite date personale.
+Cu cheie API, cerința și răspunsul ideal ajung la furnizorul ales. Nu trimite date personale.
 
 ## Securitate și limite
 
 - Parole cu bcrypt, sesiuni JWT în cookie HttpOnly, limitare a încercărilor de parolă, PIN și cod.
-- **PIN-ul de 4 cifre nu este o parolă puternică.** Un coleg insistent poate nimeri PIN-ul altcuiva. Nu pune pe el date sensibile. Sunt maximum 10.000 de jucători.
-- Serverul rulează pe HTTP în rețeaua locală. Pentru acces din internet (de acasă) pune aplicația pe un server cu HTTPS.
-- Un singur proces de server (limitarea de încercări e în memorie).
+- **PIN-ul de 4 cifre nu este o parolă puternică.** Un coleg insistent poate nimeri PIN-ul altcuiva. Nu lega de el date sensibile. Sunt maximum 10.000 de jucători.
+- În rețeaua locală serverul folosește HTTP. Pentru acces de acasă pune-l în spatele HTTPS.
+- Un singur proces de server.
 - Fiecare autor vede doar sesiunile și istoricul din sesiunile lui.
+- Un jucător priceput poate citi din browser textul de pe spatele documentelor înainte să le întoarcă. Baremul și cifrul nu sunt trimise.
 
 ## Teste
 
@@ -98,13 +111,16 @@ python main.py                      # într-un terminal
 python tests/e2e_playwright.py      # în altul; adaugă date de test în baza locală
 ```
 
+Testele de telefon folosesc emulare de iPhone în Chromium, nu Safari.
+
 ## Structură
 
 ```
 main.py  config.py  database.py  models.py  schemas.py  security.py  deps.py
-services.py  evaluator.py  rubric_generator.py  seed.py  qr.py  netinfo.py
+services.py  evaluator.py  rubric_generator.py  seed.py  export.py  qr.py  netinfo.py
 routers/     auth, missions, sessions, player, pages
 templates/   pagini Jinja2
 static/      CSS, JavaScript, Tailwind (licență MIT)
+deploy/      serviciu systemd
 tests/       pytest + Playwright
 ```
