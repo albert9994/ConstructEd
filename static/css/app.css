@@ -10,16 +10,24 @@
     --bad: #b42318; --bad-soft: #fdebe9;
     --radius: 14px;
   }
-  /* Educație: indicatoare de aeroport (galben de semnalizare pe bleumarin). */
-  body[data-theme="education"] { --accent: #ffc400; --accent-text: #14213d; --accent-soft: #fff3c2; --bg: #f6f7fb; }
-  /* Corporate: sală de criză, întunecată și sobră. */
+  /* Ecrane de joc, educație: dosar de escape room (bleumarin de noapte, chihlimbar, smarald). */
+  body[data-theme="education"] {
+    color-scheme: dark;
+    --bg: #0f1627; --surface: #19223a; --sunken: #111a2e; --line: #2f3b59;
+    --text: #eeeade; --muted: #a6afc6;
+    --accent: #f0b23e; --accent-text: #231700; --accent-soft: #2f2a1f;
+    --ok: #4fd6a0; --ok-soft: #11322a; --warn: #f0b23e; --warn-soft: #332816;
+    --bad: #ff9283; --bad-soft: #3a1f25;
+    --display: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, "Noto Serif", Georgia, serif;
+  }
+  /* Ecrane de joc, corporate: centru de comandă (antracit, cyan, roșu de incident). */
   body[data-theme="corporate"] {
     color-scheme: dark;
-    --bg: #0e131b; --surface: #171e2a; --sunken: #111824; --line: #2b3648;
-    --text: #e9edf5; --muted: #9ba7bd;
-    --accent: #ff6b5e; --accent-text: #1a0b09; --accent-soft: #3a1f22;
-    --ok: #6fd3a3; --ok-soft: #14322a; --warn: #f2c063; --warn-soft: #352a13;
-    --bad: #ff8d84; --bad-soft: #3b1d1f;
+    --bg: #0e1115; --surface: #171c23; --sunken: #10141a; --line: #2b3440;
+    --text: #e7edf3; --muted: #94a2b2; --crimson: #ff4d67;
+    --accent: #3fd2e3; --accent-text: #031a1e; --accent-soft: #0f2c34;
+    --ok: #5fd6a4; --ok-soft: #10302a; --warn: #f3c265; --warn-soft: #33280f;
+    --bad: #ff8796; --bad-soft: #3a1a22;
   }
   body {
     margin: 0; min-height: 100vh; background: var(--bg); color: var(--text);
@@ -78,23 +86,6 @@
   .bar { height: 9px; background: var(--sunken); border-radius: 999px; overflow: hidden; }
   .bar > span { display: block; height: 100%; background: var(--accent); border-radius: inherit; }
 
-  /* Traseul camerelor: stații legate printr-o linie. */
-  .route { display: flex; list-style: none; margin: 0; padding: 0; }
-  .route li { flex: 1; position: relative; text-align: center; font-size: .78rem; color: var(--muted); }
-  .route li::before {
-    content: ""; position: absolute; top: 10px; left: -50%; width: 100%; height: 4px; background: var(--line);
-  }
-  .route li:first-child::before { display: none; }
-  .route li b {
-    position: relative; display: grid; place-items: center; width: 24px; height: 24px; margin: 0 auto .2rem;
-    border-radius: 50%; border: 3px solid var(--line); background: var(--surface); font-size: .75rem;
-  }
-  .route li.done::before, .route li.current::before { background: var(--accent); }
-  .route li.done b { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
-  .route li.current { color: var(--text); font-weight: 700; }
-  .route li.current b { border-color: var(--accent); }
-
-  .story { white-space: pre-line; border-left: 5px solid var(--accent); }
   .choice {
     display: flex; gap: .7rem; align-items: flex-start; width: 100%; text-align: left; padding: .8rem .9rem;
     border: 2px solid var(--line); border-radius: 12px; background: var(--surface); color: inherit; cursor: pointer;

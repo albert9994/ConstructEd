@@ -203,8 +203,14 @@ def _play_state(participant: SessionParticipant) -> dict:
     index = min(participant.current_room_index, len(mission.rooms) - 1)
     room = mission.rooms[index]
     questions = []
+    locked = False  # tot ce urmează după primul lacăt nerezolvat rămâne închis
     for q in room.questions:
         submission = answered.get(q.id)
+        if submission is None and locked:
+            # Cerința unui lacăt închis nu ajunge în browser.
+            questions.append({"id": q.id, "q_type": q.q_type, "points": q.points, "locked": True, "submission": None})
+            continue
+        locked = submission is None
         item = {
             "id": q.id,
             "q_type": q.q_type,
@@ -213,6 +219,8 @@ def _play_state(participant: SessionParticipant) -> dict:
             # Variantele da; răspunsul corect și baremul nu ajung la jucător înainte să răspundă.
             "options": q.options_json if q.q_type != "free_text" else None,
             "min_words": (q.rubric_json or {}).get("min_words", 0) if q.q_type == "free_text" else 0,
+            "console_title": (q.rubric_json or {}).get("channel_title", "") if q.q_type == "free_text" else "",
+            "locked": False,
             "submission": services.submission_view(submission, q) if submission else None,
         }
         questions.append(item)
@@ -229,7 +237,13 @@ def _play_state(participant: SessionParticipant) -> dict:
         },
         "room_index": index,
         "room_count": len(mission.rooms),
-        "room": {"title": room.title, "story": room.narrative_story, "questions": questions},
+        "room": {
+            "title": room.title,
+            "story": room.narrative_story,
+            "clues": room.clues_json or [],
+            "hint": room.hint_text,
+            "questions": questions,
+        },
         "score": participant.total_score,
         "max_score": participant.max_possible_score,
         "elapsed_seconds": int((services.utcnow() - started).total_seconds()),
@@ -266,6 +280,9 @@ def answer(participant_id: int, data: AnswerIn, player: CurrentPlayer, db: DB) -
     question = next((q for q in room.questions if q.id == data.question_id), None)
     if question is None:
         raise HTTPException(409, "Întrebarea nu aparține camerei curente. Reîncarcă pagina.")
+    answered = {s.question_id for s in participant.submissions}
+    if any(q.id not in answered for q in room.questions[: room.questions.index(question)]):
+        raise HTTPException(409, "Deblochează mai întâi lacătele de dinainte.")
     text = data.answer.strip()
     if not text:
         raise HTTPException(422, "Scrie sau alege un răspuns înainte să trimiți.")
@@ -302,4 +319,4 @@ def report(participant_id: int, player: CurrentPlayer, db: DB) -> dict:
     participant = _own_participant(db, player, participant_id)
     if participant.completed_at is None and participant.session.status != "completed":
         raise HTTPException(409, "Raportul apare după ultima cameră.")
-    return services.build_report(participant)
+    return services.build_report(participant, is_author_view=False)

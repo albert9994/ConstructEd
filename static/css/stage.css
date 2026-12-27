@@ -1,0 +1,164 @@
+/* Ecranele de joc: hartă, dosar cu probe, lacăte, consolă și deblocare. Culorile vin din temă (app.css). */
+@layer components {
+  .icon { width: 1.25rem; height: 1.25rem; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .stage-title { font-family: var(--display); }
+
+  /* ---------- antet și hartă ---------- */
+  .badge { display: inline-flex; align-items: center; gap: .4rem; padding: .2rem .6rem; border-radius: 6px; font-size: .75rem; font-weight: 750; white-space: nowrap; }
+  .badge .icon { width: .95rem; height: .95rem; }
+  .badge-dossier { color: var(--accent); background: var(--accent-soft); }
+  .badge-incident { color: #fff; background: #b5142f; letter-spacing: .04em; }
+  .pulse-dot { width: .5rem; height: .5rem; border-radius: 50%; background: #fff; animation: blink 1.4s ease-in-out infinite; }
+
+  .map { display: flex; list-style: none; margin: 0; padding: 0; }
+  .node { flex: 1; position: relative; display: grid; justify-items: center; gap: .15rem; font-size: .75rem; color: var(--muted); }
+  .node::before { content: ""; position: absolute; top: 17px; right: calc(50% + 21px); width: calc(100% - 42px); height: 2px; background: var(--line); }
+  .node:first-child::before { display: none; }
+  .node.is-done::before, .node.is-current::before { background: var(--ok); }
+  .node-dot { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--line); background: var(--sunken); }
+  .node-dot .icon { width: 1.05rem; height: 1.05rem; }
+  .node.is-done .node-dot { background: var(--ok-soft); border-color: var(--ok); color: var(--ok); }
+  .node.is-current { color: var(--text); font-weight: 700; }
+  .node.is-current .node-dot { border-color: var(--accent); color: var(--accent); animation: ring 2.2s ease-out infinite; }
+
+  /* ---------- povestea camerei ---------- */
+  .brief { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: 0 var(--radius) var(--radius) var(--radius); padding: 1.1rem; margin-top: 1.6rem; }
+  .brief-tab {
+    position: absolute; bottom: 100%; left: -1px; margin: 0; padding: .25rem .9rem; font-size: .8rem; font-weight: 700;
+    background: var(--surface); border: 1px solid var(--line); border-bottom: 0; border-radius: 9px 9px 0 0; color: var(--muted);
+  }
+  body[data-theme="corporate"] .brief { border-top: 3px solid var(--crimson); }
+  .brief h1 { margin: 0 0 .6rem; font-size: 1.5rem; font-weight: 800; }
+  .story { margin: 0; white-space: pre-line; max-width: 68ch; }
+
+  .section-title { margin: 0 0 .5rem; font-size: 1.05rem; font-weight: 800; }
+
+  /* ---------- probe ---------- */
+  .probes { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .55rem; }
+  .probe {
+    display: grid; justify-items: start; gap: .35rem; text-align: left; min-height: 6.2rem; padding: .7rem .75rem; cursor: pointer;
+    border: 1px solid var(--line); border-radius: 10px; background: var(--sunken); color: var(--text); font: inherit;
+  }
+  .probe:hover { border-color: var(--accent); }
+  .probe > .icon { width: 1.6rem; height: 1.6rem; color: var(--accent); }
+  .probe b { font-size: .9rem; line-height: 1.3; }
+  .probe-state { align-self: end; display: inline-flex; align-items: center; gap: .3rem; font-size: .75rem; color: var(--accent); font-weight: 650; }
+  .probe-state::before { content: ""; width: .45rem; height: .45rem; border-radius: 50%; background: currentColor; }
+  .probe.is-seen .probe-state { color: var(--muted); font-weight: 500; }
+
+  .hint { border: 1px dashed var(--line); border-radius: 10px; padding: 0 .9rem; }
+  .hint summary { display: flex; align-items: center; gap: .5rem; min-height: 44px; cursor: pointer; font-weight: 650; }
+  .hint summary .icon { color: var(--accent); }
+  .hint p { margin: 0 0 .9rem; color: var(--muted); }
+
+  /* ---------- lacăte ---------- */
+  .locks { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; }
+  .lock { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); scroll-margin-top: 9rem; }
+  .lock-head { display: flex; align-items: center; gap: .7rem; padding: .75rem .9rem; min-height: 44px; }
+  summary.lock-head { cursor: pointer; list-style: none; }
+  summary.lock-head::-webkit-details-marker { display: none; }
+  .lock-icon { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; flex: none; border-radius: 9px; background: var(--sunken); }
+  .lock-head h2 { margin: 0; font-size: 1rem; font-weight: 750; }
+  .lock-state { font-size: .8rem; color: var(--muted); }
+  .lock-points { margin-left: auto; font-size: .85rem; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .lock-body { display: grid; gap: .75rem; padding: 0 .9rem .9rem; }
+  .prompt { margin: 0; white-space: pre-line; font-size: 1.05rem; font-weight: 650; }
+  .lock.is-locked { opacity: .55; border-style: dashed; }
+  .lock.is-active { border-color: var(--accent); }
+  .lock.is-active .lock-icon { background: var(--accent-soft); color: var(--accent); }
+  .lock.is-active .lock-state { color: var(--accent); font-weight: 700; }
+  .lock.is-open .lock-icon { background: var(--ok-soft); color: var(--ok); }
+  .lock.is-open.is-partial .lock-icon { background: var(--warn-soft); color: var(--warn); }
+  .lock.just-unlocked { border-color: var(--ok); animation: glow 1.1s ease-out; }
+  .lock.just-unlocked.is-partial { border-color: var(--warn); }
+  .lock.just-unlocked .shackle { animation: unlatch .7s cubic-bezier(.3, 1.6, .5, 1); }
+  .shackle { transform-origin: 8px 11px; }
+  .points-won { margin: 0; font-size: 1.15rem; font-weight: 800; }
+
+  /* ---------- consola pentru răspunsul liber ---------- */
+  .console { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--sunken); }
+  .console:focus-within { border-color: var(--accent); }
+  .console-head { display: flex; align-items: center; gap: .55rem; padding: .6rem .8rem; border-bottom: 1px solid var(--line); background: var(--accent-soft); font-size: .92rem; }
+  .console-head .icon { color: var(--accent); }
+  .console textarea {
+    display: block; width: 100%; box-sizing: border-box; min-height: 10rem; resize: vertical; padding: .8rem;
+    border: 0; outline: 0; background: transparent; color: var(--text); font: inherit; font-size: 1rem;
+  }
+  .console-foot { display: flex; justify-content: space-between; align-items: center; gap: .5rem; padding: .45rem .8rem; border-top: 1px solid var(--line); font-size: .82rem; color: var(--muted); }
+  .wc { padding: .1rem .55rem; border-radius: 999px; border: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+  .wc.is-ready { background: var(--ok-soft); border-color: var(--ok); color: var(--ok); font-weight: 700; }
+  .console-send { padding: .6rem; border-top: 1px solid var(--line); }
+  .console-send .btn { width: 100%; }
+
+  /* ---------- fereastra unei probe ---------- */
+  dialog.viewer, dialog.unlock {
+    margin: auto; border: 0; padding: 0; background: transparent; color: var(--text);
+    width: min(27rem, calc(100vw - 1.5rem)); max-height: calc(100dvh - 1.5rem);
+  }
+  dialog.viewer::backdrop { background: rgb(3 6 12 / .8); }
+  dialog.viewer[open] { animation: rise .25s ease-out; }
+  .viewer-close { width: 100%; margin-top: .6rem; background: var(--surface); }
+
+  .artifact { display: grid; gap: .75rem; padding: 1.1rem; border-radius: 12px; }
+  .artifact header { display: flex; align-items: center; gap: .6rem; }
+  .artifact h2 { margin: 0; font-size: 1.1rem; font-weight: 800; }
+  .artifact p { margin: 0; white-space: pre-line; }
+  .fields { display: grid; gap: .1rem .9rem; margin: 0; }
+  .fields div { display: grid; grid-template-columns: minmax(6rem, 38%) 1fr; gap: .6rem; padding: .3rem 0; border-bottom: 1px solid var(--rule); }
+  .fields dt { font-size: .85rem; color: var(--ink-soft); }
+  .fields dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
+
+  /* Hârtie: implicit pentru toate probele fizice. */
+  .artifact { --ink-soft: #6d5f43; --rule: rgb(60 46 16 / .18); background: #f3e9d2; color: #2a2316; }
+  .artifact .btn { background: #2a2316; border-color: #2a2316; color: #f3e9d2; }
+
+  .artifact-boarding_pass { padding-top: 0; }
+  .artifact-boarding_pass header { margin: 0 -1.1rem; padding: .75rem 1.1rem; background: #1d3f7a; color: #fff; border-radius: 12px 12px 0 0; }
+  .artifact-boarding_pass .fields { grid-template-columns: 1fr 1fr; }
+  .artifact-boarding_pass .fields div { display: block; }
+  .artifact-boarding_pass dd { font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+  .barcode { position: relative; height: 3rem; margin-top: .3rem; padding-top: .9rem; border-top: 2px dashed var(--rule); }
+  .barcode::after { content: ""; display: block; height: 100%; background: repeating-linear-gradient(90deg, #2a2316 0 2px, transparent 2px 5px, #2a2316 5px 9px, transparent 9px 11px, #2a2316 11px 12px, transparent 12px 16px); }
+
+  .artifact-voucher { border: 2px solid #a8864a; outline: 6px solid #f3e9d2; outline-offset: -10px; padding: 1.4rem; }
+  .artifact-voucher h2 { font-family: var(--display); }
+
+  .artifact-tag { padding-left: 2.6rem; background: #e7cf9d; position: relative; clip-path: polygon(1.6rem 0, 100% 0, 100% 100%, 1.6rem 100%, 0 calc(100% - 1.6rem), 0 1.6rem); }
+  .artifact-tag::before { content: ""; position: absolute; left: .7rem; top: 50%; width: .9rem; height: .9rem; margin-top: -.45rem; border-radius: 50%; background: #0a0f1c; box-shadow: 0 0 0 4px #b89a62; }
+
+  .artifact-policy { border-radius: 4px; border-top: 8px solid #7a2d2d; }
+  .artifact-note { border-radius: 4px 4px 22px 4px; background: #fbe98f; }
+  .artifact-message { border-radius: 20px 20px 20px 4px; background: #dff1e3; }
+
+  .artifact-email { --ink-soft: #52606f; --rule: #d5dde6; background: #fbfcfe; color: #16202b; border-top: 6px solid #2f6fd0; }
+  .artifact-email .btn { background: #16202b; border-color: #16202b; color: #fff; }
+  .reveal { padding: .75rem; border-radius: 8px; border: 2px solid #b5142f; background: #fff0f2; color: #2b0a10; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: .85rem; white-space: pre-line; overflow-wrap: anywhere; animation: rise .3s ease-out; }
+
+  /* Sala de criză: documentele de lucru sunt ferestre de consolă, nu hârtie. */
+  body[data-theme="corporate"] :is(.artifact-policy, .artifact-note, .artifact-message, .artifact-voucher) {
+    --ink-soft: var(--muted); --rule: var(--line); background: var(--surface); color: var(--text);
+    border: 1px solid var(--line); border-top: 4px solid var(--accent); border-radius: 10px; outline: 0; padding: 1.1rem;
+  }
+  body[data-theme="corporate"] .artifact-message { border-top-color: var(--crimson); }
+
+  /* ---------- camera deblocată ---------- */
+  dialog.unlock::backdrop { background: rgb(3 6 12 / .9); }
+  .unlock-card { display: grid; justify-items: center; gap: .6rem; padding: 1.6rem 1.25rem; text-align: center; background: var(--surface); border: 2px solid var(--ok); border-radius: 18px; animation: rise .35s ease-out; }
+  .unlock-seal { display: grid; place-items: center; width: 6rem; height: 6rem; border-radius: 50%; background: var(--ok-soft); color: var(--ok); animation: ring-ok 1.6s ease-out 2; }
+  .unlock-seal .icon { width: 3.2rem; height: 3.2rem; }
+  .unlock-seal .shackle { animation: unlatch .8s cubic-bezier(.3, 1.6, .5, 1) .15s backwards; }
+  .unlock h2 { margin: .4rem 0 0; font-size: 1.55rem; font-weight: 900; letter-spacing: .04em; }
+  .unlock-score { margin: 0; font-size: 2.6rem; font-weight: 900; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .unlock .btn { width: 100%; }
+
+  .debrief-title { margin: 0; font-family: var(--display); font-size: 1.15rem; color: var(--accent); font-weight: 700; }
+}
+
+@keyframes blink { 50% { opacity: .25; } }
+@keyframes ring { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent); } 70%, 100% { box-shadow: 0 0 0 10px transparent; } }
+@keyframes ring-ok { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ok) 60%, transparent); } 100% { box-shadow: 0 0 0 28px transparent; } }
+@keyframes unlatch { 0% { transform: translate(0, 2px) rotate(28deg); } 100% { transform: none; } }
+@keyframes glow { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ok) 70%, transparent); } 100% { box-shadow: 0 0 0 16px transparent; } }
+@keyframes rise { from { opacity: 0; transform: translateY(14px) scale(.98); } }
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; } }
