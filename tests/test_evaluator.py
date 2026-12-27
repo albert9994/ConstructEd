@@ -125,3 +125,39 @@ def test_llm_reply_is_validated_and_used(monkeypatch, provider):
     result = rubric_generator.generate_rubric("Scrie scuze clientului.", "Îmi cer scuze pentru întârziere.")
     assert result["source"] == provider
     assert result["rubric"]["language"] == "ro"
+
+
+@pytest.mark.parametrize("number, expected", [
+    (0, "0 cuvinte"), (1, "1 cuvânt"), (2, "2 cuvinte"), (19, "19 cuvinte"),
+    (20, "20 de cuvinte"), (100, "100 de cuvinte"), (101, "101 cuvinte"), (121, "121 de cuvinte"),
+])
+def test_romanian_agreement(number, expected):
+    assert evaluator.count_ro(number, "cuvânt", "cuvinte") == expected
+
+
+@pytest.mark.parametrize("score, opening", [
+    (0, "Răspuns incomplet — nu ai atins încă ideile-cheie din cerință."),
+    (1, "Ai prins câteva elemente, dar lipsesc idei esențiale."),
+    (9.9, "Ai prins câteva elemente, dar lipsesc idei esențiale."),
+    (10, "Direcție bună! Mai ai câteva detalii de consolidat."),
+    (15.9, "Direcție bună! Mai ai câteva detalii de consolidat."),
+    (16, "Răspuns solid și bine structurat!"),
+    (20, "Răspuns solid și bine structurat!"),
+])
+def test_feedback_opening_follows_the_score(score, opening):
+    assert evaluator._summary(score, 20, 5, [], [], [], []).startswith(opening)
+
+
+def test_old_stored_feedback_is_reworded_at_display():
+    stored = {
+        "type": "free_text", "score": 0.0, "max_score": 20.0, "word_count": 1,
+        "structure_check": {"score": 0, "max": 4, "checks": [
+            {"label": "Cel puțin 30 cuvinte", "passed": False, "detail": "Ai scris 1 cuvinte."}]},
+        "matched_concepts": [], "missed_concepts": [], "tone_traps_triggered": [],
+        "human_readable_feedback": "Un început bun. Uite ce poți întări.",
+    }
+    shown = evaluator.present_feedback(stored, is_author_view=True)
+    assert shown["structure_check"]["checks"][0] == {
+        "label": "Cel puțin 30 de cuvinte", "passed": False, "detail": "A scris 1 cuvânt."}
+    assert "Un început bun" not in shown["human_readable_feedback"]
+    assert stored["structure_check"]["checks"][0]["detail"] == "Ai scris 1 cuvinte."  # originalul rămâne neatins

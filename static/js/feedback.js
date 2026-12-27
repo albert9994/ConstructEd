@@ -1,12 +1,13 @@
 /* Afișarea feedback-ului (folosită în joc, în raport și la testarea baremului). */
 "use strict";
 
-function feedbackHTML(submission) {
+/* `author`: cine citește este profesorul/HR-ul, deci textele vorbesc despre jucător. */
+function feedbackHTML(submission, { author = false } = {}) {
   const f = submission.feedback;
   if (f.type === "objective") {
     return `<div class="note ${f.is_correct ? "note-ok" : "note-warn"}">
       <p class="m-0 font-semibold">${esc(f.human_readable_feedback)}</p>
-      <p class="m-0 mt-1 text-sm">Ai ales: ${esc(submission.answer_text)}${f.is_correct ? "" : `<br>Varianta corectă: ${esc(submission.correct_text)}`}</p>
+      <p class="m-0 mt-1 text-sm">${author ? "A ales" : "Ai ales"}: ${esc(submission.answer_text)}${f.is_correct ? "" : `<br>Varianta corectă: ${esc(submission.correct_text)}`}</p>
     </div>`;
   }
   const checks = f.structure_check.checks.map((c) =>
@@ -22,6 +23,6 @@ function feedbackHTML(submission) {
     ${matched ? `<div class="flex flex-wrap gap-1.5">${matched}</div>` : ""}
     ${missed ? `<div class="note note-warn text-sm"><b>Idei care au lipsit</b><ul class="m-0 mt-1 pl-5 list-disc">${missed}</ul></div>` : ""}
     ${checks ? `<div class="text-sm"><b>Structură (${formatScore(f.structure_check.score)} din ${formatScore(f.structure_check.max)} p)</b><ul class="m-0 mt-1 p-0 list-none">${checks}</ul></div>` : ""}
-    ${submission.answer !== undefined ? `<details class="text-sm"><summary class="cursor-pointer muted">Răspunsul tău</summary><p class="m-0 mt-1 whitespace-pre-line">${esc(submission.answer)}</p></details>` : ""}
+    ${submission.answer !== undefined ? `<details class="text-sm"><summary class="cursor-pointer muted">${author ? "Răspunsul jucătorului" : "Răspunsul tău"}</summary><p class="m-0 mt-1 whitespace-pre-line">${esc(submission.answer)}</p></details>` : ""}
   </div>`;
 }

@@ -135,8 +135,8 @@ def option_text(question: Question, option_id: str | None) -> str:
     return next((o["text"] for o in question.options_json or [] if o["id"] == option_id), option_id or "")
 
 
-def submission_view(submission: Submission, question: Question) -> dict[str, Any]:
-    feedback = dict(submission.feedback_json)
+def submission_view(submission: Submission, question: Question, is_author_view: bool = False) -> dict[str, Any]:
+    feedback = evaluator.present_feedback(submission.feedback_json, is_author_view)
     view = {
         "question_id": question.id,
         "answer": submission.submitted_answer,
@@ -151,7 +151,7 @@ def submission_view(submission: Submission, question: Question) -> dict[str, Any
     return view
 
 
-def build_report(participant: SessionParticipant) -> dict[str, Any]:
+def build_report(participant: SessionParticipant, is_author_view: bool = False) -> dict[str, Any]:
     session = participant.session
     mission = session.mission
     answered = {s.question_id: s for s in participant.submissions}
@@ -167,7 +167,7 @@ def build_report(participant: SessionParticipant) -> dict[str, Any]:
                 "prompt": question.prompt_text,
                 "competency": question.competency,
                 "points": question.points,
-                "submission": submission_view(submission, question) if submission else None,
+                "submission": submission_view(submission, question, is_author_view) if submission else None,
             }
             if submission is None and reveal and question.q_type != "free_text":
                 item["correct_text"] = option_text(question, question.correct_option_id)
@@ -188,6 +188,7 @@ def build_report(participant: SessionParticipant) -> dict[str, Any]:
         )
     value = percent(participant.total_score, participant.max_possible_score)
     return {
+        "is_author_view": is_author_view,
         "participant_id": participant.id,
         "display_name": participant.display_name,
         "mission": {"title": mission.title, "category": mission.category},

@@ -17,13 +17,13 @@ function chart(runs) {
 function changeTag(change) {
   if (change === null) return '<span class="tag">o singură rundă</span>';
   if (change === 0) return '<span class="tag">constant</span>';
-  return `<span class="tag ${change > 0 ? "tag-ok" : "tag-warn"}">${change > 0 ? "+" : ""}${change} puncte procentuale</span>`;
+  return `<span class="tag ${change > 0 ? "tag-ok" : "tag-warn"}">${change > 0 ? "+" : ""}${plural(change, "punct procentual", "puncte procentuale")}</span>`;
 }
 
 function render(p) {
   $("#profile").innerHTML = `
     <div><h1 class="m-0 text-3xl font-extrabold">${esc(p.real_name || "Jucător fără nume declarat")}</h1>
-      <p class="m-0 muted">PIN ${p.pin}, ${p.runs.length} runde în sesiunile tale</p></div>
+      <p class="m-0 muted">PIN ${p.pin}, ${plural(p.runs.length, "rundă", "runde")} în sesiunile tale</p></div>
     <section class="card"><h2 class="mt-0 text-lg font-extrabold">Scor pe runde</h2>${chart(p.runs)}
       <p class="m-0 muted text-sm">Rundele pot fi din misiuni diferite; tabelul de mai jos arată care.</p></section>
     <section class="card"><h2 class="mt-0 text-lg font-extrabold">Competențe</h2>

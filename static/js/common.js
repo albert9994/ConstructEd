@@ -57,6 +57,13 @@ async function busy(button, action) {
 
 const formatDate = (iso) => new Date(iso).toLocaleDateString("ro-RO", { day: "numeric", month: "short", year: "numeric" });
 const formatScore = (value) => Number(value).toLocaleString("ro-RO", { maximumFractionDigits: 1 });
+/* Acord românesc: 1 punct, 2 puncte, 20 de puncte, 1,5 puncte. */
+function plural(value, one, many) {
+  const number = Number(value);
+  if (Math.abs(number) === 1) return `${number} ${one}`;
+  const withDe = Number.isInteger(number) && number !== 0 && (number % 100 === 0 || number % 100 >= 20);
+  return `${formatScore(number)} ${withDe ? "de " : ""}${many}`;
+}
 const CATEGORY = { education: "Educație", corporate: "Corporate" };
 const MODE = { anonymous: "Anonim", identified: "Identificat" };
 const STATUS = { active: "Activă", paused: "În pauză", completed: "Încheiată" };

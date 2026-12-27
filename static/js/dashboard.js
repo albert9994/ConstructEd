@@ -13,7 +13,7 @@ function card(m) {
     </div>
     <h2 class="m-0 text-lg font-extrabold">${esc(m.title)}</h2>
     <p class="m-0 muted text-sm">${esc(m.description)}</p>
-    <p class="m-0 text-sm">${m.room_count} camere, ${m.question_count} întrebări, circa ${m.estimated_minutes} min, ${m.session_count} ${m.session_count === 1 ? "sesiune" : "sesiuni"}</p>
+    <p class="m-0 text-sm">${plural(m.room_count, "cameră", "camere")}, ${plural(m.question_count, "întrebare", "întrebări")}, circa ${m.estimated_minutes} min, ${plural(m.session_count, "sesiune", "sesiuni")}</p>
     ${ready ? "" : `<p class="m-0 note note-warn text-sm">${esc(m.problems.join(" "))}</p>`}
     <div class="flex flex-wrap gap-2 mt-auto">
       <button class="btn btn-sm btn-primary" data-act="launch" ${ready ? "" : "disabled"}>Lansează</button>

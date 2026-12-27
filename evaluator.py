@@ -116,6 +116,24 @@ def _round(value: float) -> float:
     return round(value + 1e-9, 1)
 
 
+def count_ro(n: int, one: str, many: str) -> str:
+    """Acord românesc: 1 cuvânt, 2 cuvinte, 20 de cuvinte, 101 cuvinte."""
+    if n == 1:
+        return f"1 {one}"
+    if n == 0 or 1 <= n % 100 <= 19:
+        return f"{n} {many}"
+    return f"{n} de {many}"
+
+
+def _min_words_check(min_words: int, word_count: int, passed: bool, is_author_view: bool) -> dict[str, Any]:
+    verb = "A scris" if is_author_view else "Ai scris"
+    return {
+        "label": f"Cel puțin {count_ro(min_words, 'cuvânt', 'cuvinte')}",
+        "passed": passed,
+        "detail": f"{verb} {count_ro(word_count, 'cuvânt', 'cuvinte')}.",
+    }
+
+
 def _enabled(items: list[dict[str, Any]] | None) -> list[dict[str, Any]]:
     return [item for item in (items or []) if item.get("enabled", True)]
 
@@ -143,13 +161,7 @@ def evaluate_free_text(answer: str, rubric: dict[str, Any], points: float) -> di
     checks: list[dict[str, Any]] = []
     min_words = int(rubric.get("min_words") or 0)
     if min_words > 0:
-        checks.append(
-            {
-                "label": f"Cel puțin {min_words} cuvinte",
-                "passed": word_count >= min_words,
-                "detail": f"Ai scris {word_count} cuvinte.",
-            }
-        )
+        checks.append(_min_words_check(min_words, word_count, word_count >= min_words, False))
     for item in _enabled(rubric.get("required_structure")):
         passed = _check_structure_item(item, raw, tokens, language)
         checks.append({"label": item.get("label", "Element cerut"), "passed": passed, "detail": ""})
@@ -210,27 +222,68 @@ def evaluate_free_text(answer: str, rubric: dict[str, Any], points: float) -> di
     }
 
 
-def _summary(score, points, word_count, matched, missed, traps, checks) -> str:
+# (prag minim, mesaj pentru jucător, mesaj pentru autor); primul prag atins câștigă.
+_BANDS = [
+    (0.8, "Răspuns solid și bine structurat!", "Răspuns solid și bine structurat."),
+    (0.5, "Direcție bună! Mai ai câteva detalii de consolidat.", "Direcție bună. Mai are câteva detalii de consolidat."),
+    (0.0, "Ai prins câteva elemente, dar lipsesc idei esențiale.", "A prins câteva elemente, dar lipsesc idei esențiale."),
+]
+_NOTHING_YET = (
+    "Răspuns incomplet — nu ai atins încă ideile-cheie din cerință.",
+    "Răspuns incomplet — nu a atins încă ideile-cheie din cerință.",
+)
+
+
+def _summary(score, points, word_count, matched, missed, traps, checks, is_author_view=False) -> str:
+    view = 1 if is_author_view else 0
     if word_count == 0:
-        return "Nu ai trimis niciun text. Data viitoare scrie măcar două fraze: fiecare idee contează."
+        return (
+            "Nu ai trimis niciun text. Data viitoare scrie măcar două fraze: fiecare idee contează.",
+            "Nu a trimis niciun text.",
+        )[view]
     ratio = score / points if points else 0
-    parts = [
-        "Răspuns foarte solid."
-        if ratio >= 0.85
-        else "Răspuns bun, mai sunt câteva detalii de adăugat."
-        if ratio >= 0.6
-        else "Un început bun. Uite ce poți întări."
-    ]
+    parts = [_NOTHING_YET[view] if score <= 0 else next(band[1 + view] for band in _BANDS if ratio >= band[0])]
     if matched:
-        parts.append("Ai acoperit: " + ", ".join(m["concept"] for m in matched) + ".")
+        covered = "A acoperit" if is_author_view else "Ai acoperit"
+        parts.append(f"{covered}: " + ", ".join(m["concept"] for m in matched) + ".")
     if missed:
         parts.append("Lipsesc: " + ", ".join(m["concept"] for m in missed) + ".")
     failed = [c["label"] for c in checks if not c["passed"]]
     if failed:
-        parts.append("La structură mai verifică: " + "; ".join(failed) + ".")
+        lead = "La structură lipsesc" if is_author_view else "La structură mai verifică"
+        parts.append(f"{lead}: " + "; ".join(failed) + ".")
     if traps:
-        parts.append("Atenție la ton: " + ", ".join(f"„{t['term']}”" for t in traps) + ".")
+        lead = "Expresii nepotrivite ca ton" if is_author_view else "Atenție la ton"
+        parts.append(f"{lead}: " + ", ".join(f"„{t['term']}”" for t in traps) + ".")
     return " ".join(parts)
+
+
+def present_feedback(feedback: dict[str, Any], is_author_view: bool = False) -> dict[str, Any]:
+    """Textele se recompun la afișare din datele salvate, așa că perspectiva (jucător sau autor),
+    acordul și pragurile se aplică și rezultatelor salvate de versiunile anterioare."""
+    if feedback.get("type") != "free_text":
+        return dict(feedback)
+    word_count = int(feedback.get("word_count") or 0)
+    checks = []
+    for check in feedback["structure_check"]["checks"]:
+        minimum = re.search(r"\d+", check["label"]) if check.get("detail") else None
+        if minimum:  # doar verificarea de lungime are detaliu
+            check = _min_words_check(int(minimum.group()), word_count, check["passed"], is_author_view)
+        checks.append(check)
+    return {
+        **feedback,
+        "structure_check": {**feedback["structure_check"], "checks": checks},
+        "human_readable_feedback": _summary(
+            feedback["score"],
+            feedback["max_score"],
+            word_count,
+            feedback["matched_concepts"],
+            feedback["missed_concepts"],
+            feedback["tone_traps_triggered"],
+            checks,
+            is_author_view,
+        ),
+    }
 
 
 def evaluate_objective(answer: str, correct_option_id: str, points: float, explanation: str) -> dict[str, Any]:

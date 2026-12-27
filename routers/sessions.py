@@ -158,7 +158,7 @@ def participant_report(participant_id: int, author: CurrentAuthor, db: DB) -> di
     participant = db.get(SessionParticipant, participant_id)
     if participant is None or participant.session.author_id != author.id:
         raise HTTPException(404, "Participantul nu există.")
-    return services.build_report(participant)
+    return services.build_report(participant, is_author_view=True)
 
 
 def _own_participations(db: Session, author: Author, player_id: int | None = None) -> list[SessionParticipant]:
