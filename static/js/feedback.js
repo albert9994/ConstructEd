@@ -21,7 +21,7 @@ function feedbackHTML(submission, { author = false } = {}) {
     <p class="m-0 font-semibold">${esc(f.human_readable_feedback)}</p>
     ${traps}
     ${matched ? `<div class="flex flex-wrap gap-1.5">${matched}</div>` : ""}
-    ${missed ? `<div class="note note-warn text-sm"><b>Idei care au lipsit</b><ul class="m-0 mt-1 pl-5 list-disc">${missed}</ul></div>` : ""}
+    ${missed ? `<div class="note note-warn text-sm"><b>${author ? "Ce mai poate întări" : "Ce mai poți întări"}</b><ul class="m-0 mt-1 pl-5 list-disc">${missed}</ul></div>` : ""}
     ${checks ? `<div class="text-sm"><b>Structură (${formatScore(f.structure_check.score)} din ${formatScore(f.structure_check.max)} p)</b><ul class="m-0 mt-1 p-0 list-none">${checks}</ul></div>` : ""}
     ${submission.answer !== undefined ? `<details class="text-sm"><summary class="cursor-pointer muted">${author ? "Răspunsul jucătorului" : "Răspunsul tău"}</summary><p class="m-0 mt-1 whitespace-pre-line">${esc(submission.answer)}</p></details>` : ""}
   </div>`;
