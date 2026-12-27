@@ -5,6 +5,8 @@ python seed.py --reset    ȘTERGE toate datele și populează din nou
 """
 from __future__ import annotations
 
+import hashlib
+import json
 import secrets
 import sys
 from datetime import timedelta
@@ -17,7 +19,7 @@ import security
 import services
 from database import Base, SessionLocal, engine, init_db, utcnow
 from models import Author, LiveSession, Mission, Question, Room, SessionParticipant, Submission
-from schemas import Rubric
+from schemas import Chest, Clue, Rubric
 
 EN_GREET = rubric_generator.GREETINGS["en"] + ["excuse me"]
 EN_CLOSE = rubric_generator.CLOSINGS["en"] + ["thank you very much", "many thanks", "thank you for your help"]
@@ -77,8 +79,21 @@ def free_text(prompt: str, data: dict, console: str, competency: str = "Comunica
     return {"q_type": "free_text", "prompt_text": prompt, "points": 20, "rubric_json": data, "competency": competency}
 
 
-def clue(kind: str, title: str, body: str, reveal_label: str = "", reveal_text: str = "") -> dict:
-    return {"kind": kind, "title": title, "body": body, "reveal_label": reveal_label, "reveal_text": reveal_text}
+def clue(
+    kind: str, title: str, body: str, reveal_label: str = "", reveal: str = "",
+    back: str = "", back_label: str = "", prop: str = "",
+) -> dict:
+    return Clue(
+        kind=kind, title=title, body=body, reveal_label=reveal_label, reveal_text=reveal,
+        back_text=back, back_label=back_label, prop=prop,
+    ).model_dump()
+
+
+def chest(kind: str, title: str, code: str, riddle: str, first: str, second: str, secret_title: str, secret: str) -> dict:
+    return Chest(
+        kind=kind, title=title, code=code, riddle=riddle, hint_first=first, hint_second=second,
+        secret_title=secret_title, secret_text=secret,
+    ).model_dump()
 
 
 EN_RUDE = "„{}” sună prea direct sau informal pentru un angajat pe care nu îl cunoști."
@@ -346,75 +361,165 @@ CRISIS = {
     ],
 }
 
-# Dosarul fiecărei camere demo: probe (în ordinea afișării) și un indiciu care nu dă răspunsul.
+# Dosarul fiecărei camere demo: decorul, probele (în ordinea din scenă), două indicii și cufărul cu cifru.
+# Cifrul se deduce numai din probele camerei. [[...]] evidențiază cu roșu în detaliul ascuns.
 DOSSIERS = {
     "Aeroportul Heathrow: verificare și detalii": {
-        "hint": "Compară orele: când a aterizat avionul tău și când a plecat legătura? Un agent te ajută mai repede dacă primește un detaliu concret.",
+        "scene": "airport",
+        "hint": "Compară orele: când a aterizat avionul tău și când a plecat legătura?",
+        "hint_detail": "Mesajul de la ghișeu are nevoie de: salut, numărul zborului, motivul întârzierii, o cerere cu “Could you please…?” și mulțumire.",
         "clues": [
+            clue("board", "Panoul de plecări",
+                 "13:55  BA 412  Edinburgh  DEPARTED\n16:20  BA 1446  Edinburgh  ON TIME\n16:45  BA 1390  Manchester  DELAYED",
+                 prop="board"),
             clue("boarding_pass", "Boarding pass",
-                 "Flight: BA 412\nFrom: London Heathrow (LHR)\nTo: Edinburgh (EDI)\nDeparture: 13:55\nGate closes: 13:35\nSeat: 23C"),
-            clue("message", "SMS de la compania aeriană",
-                 "Your incoming flight landed late, at 13:50. We could not hold your connection. Please speak to an agent before leaving the terminal."),
-            clue("note", "Panoul de plecări",
-                 "13:55 BA 412 Edinburgh: departed\n16:20 BA 1446 Edinburgh: on time\n16:45 BA 1390 Manchester: delayed"),
+                 "Flight: BA 412\nFrom: London Heathrow (LHR)\nTo: Edinburgh (EDI)\nDeparture: 13:55\nGate closes: 13:35\nSeat: 23C",
+                 back="Notat cu pixul, în grabă:\n„Servietă = locul meu (fără literă), apoi ultimele două cifre ale zborului.”",
+                 back_label="Întoarce biletul", prop="pass"),
+            clue("tag", "Valiza cu etichetă",
+                 "Item: cabin suitcase\nArrived from: Bucharest (OTP)\nLanded: 13:50\nConnection: BA 412 to Edinburgh",
+                 prop="suitcase"),
         ],
+        "chest": chest("briefcase", "Servieta diplomat", "2312",
+                       "O servietă cu cifru, uitată lângă ghișeu. Cineva și-a notat combinația cu pixul.",
+                       "Ai întors toate documentele? Unul are ceva scris pe spate.",
+                       "Numărul locului fără literă, apoi ultimele două cifre din BA 412.",
+                       "Cardul de reprogramare",
+                       "Rebooking desk, Zone C. Agents help faster when you:\n1. greet them\n2. say which flight you missed and why\n3. ask with “Could you please…?”\n4. thank them"),
     },
     "Recepția hotelului: rezolvare de probleme": {
-        "hint": "Pune confirmarea ta lângă ecranul recepției și compară rând cu rând. Apoi spune politicos ce vrei să se schimbe.",
+        "scene": "hotel",
+        "hint": "Pune voucherul tău lângă registrul recepției și compară rând cu rând.",
+        "hint_detail": "În sesizare spune ce e greșit, ce ai rezervat de fapt (tip de cameră și număr de nopți) și ce soluție vrei, politicos.",
         "clues": [
-            clue("voucher", "Voucherul tău de hotel",
-                 "Hotel: The Kingsway, London\nBooking reference: KW-58213\nRoom type: Double\nNights: 3\nBreakfast: included"),
-            clue("note", "Ecranul de la recepție",
-                 "Booking reference: KW-58213\nRoom type: Single\nNights: 1\nStatus: ready for check-in"),
-            clue("policy", "Afiș din lobby",
-                 "Questions about your booking?\nShow your confirmation at the front desk. A duty manager can review it the same evening."),
+            clue("note", "Panoul cu chei",
+                 "Room 204: single\nRoom 311: single\nRoom 507: double (last one)", prop="keys"),
+            clue("voucher", "Voucherul de rezervare",
+                 "Hotel: The Kingsway, London\nBooking reference: KW-58213\nRoom type: Double\nNights: 3\nBreakfast: included",
+                 reveal_label="Compară cu registrul",
+                 reveal="Voucher: [[3 nopți, cameră dublă]]\nRegistru: [[1 noapte, cameră single]]\nReferința KW-58213 este aceeași în ambele.",
+                 back="Scris de agenția de turism:\n„Seif: nopțile rezervate, nopțile din registru, apoi etajul ultimei camere duble (prima cifră).”",
+                 back_label="Întoarce voucherul", prop="voucher"),
+            clue("board", "Registrul de pe monitor",
+                 "Booking reference: KW-58213\nRoom type: Single\nNights: 1\nStatus: ready for check-in", prop="register"),
         ],
+        "chest": chest("safe", "Seiful recepției", "315",
+                       "Recepționerul spune că plicul cu rezervarea ta e în seif. Trei rotițe.",
+                       "Agenția ți-a lăsat un mesaj pe spatele voucherului.",
+                       "Nopțile de pe voucher, nopțile din registru, apoi prima cifră a camerei 507.",
+                       "Plicul corectat",
+                       "Duty manager: “If a guest politely shows the confirmation, we correct the booking the same evening.”\nCere exact: a double room for 3 nights."),
     },
     "Biroul de obiecte pierdute: descriere și sinteză": {
-        "hint": "Ofițerul caută după detalii: cum arată, ce are înăuntru, unde și când l-ai avut ultima dată, cum te contactează.",
+        "scene": "lostproperty",
+        "hint": "Ofițerul caută după detalii: cum arată, ce are înăuntru, unde și când l-ai avut ultima dată.",
+        "hint_detail": "Scrie: salut, obiectul cu culoare și material, conținutul, stația și ora, numărul de telefon, mulțumire.",
         "clues": [
-            clue("tag", "Eticheta rucsacului",
-                 "Item: backpack\nMaterial: leather\nColour: black\nSize: small\nMark: red label on the strap\nOwner phone: 07700 900123"),
-            clue("boarding_pass", "Bilet London Underground",
-                 "From: Paddington\nTime: 09:30\nDate: today\nZone: 1\nTicket: single"),
-            clue("note", "Lista din telefon",
-                 "In my bag today:\nLaptop\nPassport copy\nTravel documents\nHouse keys"),
+            clue("tag", "Raftul cu etichete",
+                 "Item: backpack\nMaterial: leather\nColour: black\nSize: small\nMark: red label on the strap\nOwner phone: 07700 900123",
+                 prop="shelf"),
+            clue("boarding_pass", "Bilet Underground",
+                 "From: Paddington\nTime: 09:30\nDate: today\nZone: 1\nTicket: single",
+                 back="„Am plecat din Paddington cu rucsacul în spate. În el: laptop, passport copy, documents, house keys.”",
+                 back_label="Întoarce biletul", prop="ticket"),
+            clue("message", "Telefonul de serviciu",
+                 "New voicemail: Lost Property desk\nDuration: 0:12",
+                 reveal_label="Ascultă mesajul (transcriere)",
+                 reveal="“Your locker opens with [[the time on your Tube ticket]], four digits.”", prop="phone"),
         ],
+        "chest": chest("locker", "Dulapul securizat", "0930",
+                       "Dulapul cu obiectele negre găsite astăzi. Patru rotițe.",
+                       "Telefonul de serviciu are un mesaj vocal.",
+                       "Ora de pe biletul de metrou, scrisă cu patru cifre.",
+                       "Formularul ofițerului",
+                       "Lost Property needs, in this order:\nWhat: object, colour, size, material\nInside: the contents\nWhere and when: station and time\nContact: your phone number"),
     },
     "Triaj phishing și atenție la detalii": {
+        "scene": "soc",
         "hint": "Nu te uita la numele afișat, ci la adresa din spatele lui. Verifică fiecare domeniu literă cu literă.",
+        "hint_detail": "Raportul spune: ce ai primit și când, ce e suspect (expeditor, link, presiune) și ce ai făcut sau nu ai făcut.",
         "clues": [
-            clue("email", "Email suspect",
+            clue("email", "Inbox: email suspect",
                  "De la: Director General\nSubiect: URGENT și confidențial\nPrimit: luni, 08:47\n\nSunt în ședință, nu mă suna. În următoarele 30 de minute autentifică-te pe portal și aprobă plata. Contez pe discreția ta.",
-                 "Inspectează antetul expeditorului",
-                 "From: ceo@compania-group-secure.co\nReply-To: ceo.office@mail-relay.net\nButonul „Portal companie” duce la: http://portal-compania.login-verify.net"),
-            clue("policy", "Politica de securitate",
-                 "Domeniu oficial: compania.ro\nPlăți: orice cerere se confirmă telefonic, la numărul din agendă\nMesaje suspecte: se trimit la security@compania.ro, fără alte interacțiuni"),
+                 reveal_label="Arată Raw Headers",
+                 reveal="From: ceo@[[compania-group-secure.co]]\nReply-To: office@[[ceo-corp-urgent.net]]\nButonul „Portal companie” duce la: http://portal-compania.[[login-verify.net]]\nX-Incident-ID: [[SEC-4471]]",
+                 prop="email"),
+            clue("note", "Post-it pe monitor",
+                 "Domeniu oficial: compania.ro\nPlăți: se confirmă telefonic, din agendă\nMesaje suspecte: security@compania.ro",
+                 back="„Terminalul de raportare cere ID-ul incidentului. Doar cifrele.”",
+                 back_label="Dezlipește și întoarce", prop="postit"),
+            clue("log", "Panoul de alerte SOC",
+                 "08:47  ALERTĂ  mesaj extern cu nume de director\n08:49  INFO    domeniu înregistrat acum 2 zile\n08:50  INFO    niciun click raportat",
+                 prop="alerts"),
         ],
+        "chest": chest("terminal", "Terminal criptat de raportare", "4471",
+                       "Terminalul cere ID-ul incidentului înainte să primească raportul.",
+                       "Antetul ascuns al emailului conține un identificator.",
+                       "Deschide emailul, apasă „Arată Raw Headers” și ia cifrele de la X-Incident-ID.",
+                       "Model de raport SOC",
+                       "Un raport complet: ce ai primit și la ce oră; expeditorul și linkul suspect; presiunea (termen, secret); ce ai făcut și ce NU ai făcut."),
     },
     "Client furios: diplomație și politică internă": {
+        "scene": "client",
         "hint": "Separă ce poți promite singur de ce are nevoie de aprobare sau de confirmarea Operațiunilor.",
+        "hint_detail": "Emailul are: salut, empatie, asumare („mă ocup personal”), următorul pas cu o oră fermă și încheiere.",
         "clues": [
-            clue("message", "Mesajul clientei",
-                 "De la: Doamna Marinescu, Norvik Logistic (client VIP)\nPrimit: azi, 09:30\n\nLivrarea întârzie de 5 zile. Dacă nu primesc un răspuns serios azi, reziliem contractul."),
-            clue("policy", "Fișă SLA și politică internă",
-                 "Client VIP: răspuns în aceeași zi\nPoți: confirma preluarea cazului, escalada prioritar, promite o actualizare la o oră fermă\nCompensații: se aprobă doar de director\nDate de livrare: se comunică numai după confirmarea Operațiunilor"),
-            clue("note", "Istoricul contului",
-                 "Client din: 2021\nContract: anual\nIncident anterior: rezolvat după un telefon și o actualizare scrisă"),
+            clue("message", "Escaladare VIP",
+                 "De la: Doamna Marinescu, Norvik Logistic (client VIP)\nPrimit: azi, 09:30\n\nLivrarea întârzie de 5 zile. Dacă nu primesc un răspuns serios azi, reziliem contractul.",
+                 prop="message"),
+            clue("policy", "Dosar politică SLA",
+                 "Client VIP: răspuns în aceeași zi\nPoți: confirma preluarea cazului, escalada prioritar, promite o actualizare la o oră fermă\nCompensații: se aprobă doar de director\nDate de livrare: se comunică numai după confirmarea Operațiunilor",
+                 back="Notă pe verso:\n„PIN dosar: ultimele 3 cifre ale comenzii, urmate de numărul zilelor de întârziere.”",
+                 back_label="Întoarce fișa", prop="dossier"),
+            clue("note", "Istoric comandă",
+                 "Client din: 2021\nComandă: NL-7302\nContract: anual\nIncident anterior: rezolvat după un telefon și o actualizare scrisă",
+                 prop="history"),
         ],
+        "chest": chest("dossier", "Dosar confidențial blocat cu PIN", "3025",
+                       "Dosarul conține ce a aprobat deja directorul pentru Norvik.",
+                       "Fișa SLA are ceva notat pe verso.",
+                       "Ultimele 3 cifre din NL-7302, apoi numărul zilelor de întârziere din mesajul clientei.",
+                       "Nota directorului",
+                       "Poți promite azi: escaladare prioritară și o actualizare scrisă până la ora 15:00. Nicio compensație fără aprobare."),
     },
     "Escaladare către management: fapte clare, fără dramă": {
+        "scene": "boardroom",
         "hint": "Un director caută trei lucruri: ce este în joc, de ce s-a întâmplat și ce trebuie să decidă, până când.",
+        "hint_detail": "Brief în patru rânduri: Impact (cifre), Cauza confirmată, Soluția cu cost și aprobarea cerută, ETA.",
         "clues": [
-            clue("message", "Confirmare de la Operațiuni",
-                 "De la: Operațiuni\nPrimit: azi, 11:15\n\nConfirmăm un blocaj în depozit care a oprit expedierea Norvik. Există un transport alternativ care ajunge în 48 de ore de la aprobare."),
-            clue("voucher", "Ofertă de transport alternativ",
-                 "Furnizor: curier dedicat\nCost suplimentar: 1.200 EUR\nDurată: 48 de ore\nOferta expiră: azi, 14:00"),
-            clue("policy", "Fișa contractului Norvik",
-                 "Valoare: 180.000 EUR pe an\nReziliere: posibilă după întârzieri fără plan de remediere\nCosturi suplimentare: le aprobă directorul"),
+            clue("board", "Dashboard metrici incident",
+                 "Client: Norvik Logistic\nÎntârziere: 5 zile\nContract: 180.000 EUR pe an\nRisc: reziliere fără plan de remediere",
+                 prop="dashboard"),
+            clue("log", "Log erori server depozit",
+                 "07:12  ERROR E-503  sistem de expediere indisponibil\n07:14  ERROR E-503  comanda NL-7302 neexpediată\n11:15  INFO         Operațiuni: blocaj în depozit confirmat",
+                 prop="log"),
+            clue("voucher", "Memo executiv: transport",
+                 "Furnizor: curier dedicat\nCost suplimentar: 1.200 EUR\nDurată: 48 de ore de la aprobare\nOferta expiră: azi, 14:00",
+                 back="„Canal Boardroom: ultimele două cifre ale codului de eroare, apoi ora la care expiră oferta.”",
+                 back_label="Întoarce memo-ul", prop="memo"),
         ],
+        "chest": chest("channel", "Canal securizat Boardroom", "0314",
+                       "Linia directă cu directorul. Patru cifre.",
+                       "Memo-ul executiv are o notă pe spate.",
+                       "Din E-503 iei „03”, iar oferta expiră la ora 14.",
+                       "Cum citește directorul",
+                       "Patru rânduri: Impact. Cauză (numai ce e confirmat). Soluție, cu costul și decizia cerută. ETA."),
     },
 }
+
+# Amprentele probelor livrate de versiunea anterioară: dacă autorul nu le-a modificat, primesc probele noi.
+PREVIOUS_CLUES = {
+    "Aeroportul Heathrow: verificare și detalii": "4f0c50d3686fc766",
+    "Recepția hotelului: rezolvare de probleme": "f5ca996309a021db",
+    "Biroul de obiecte pierdute: descriere și sinteză": "7da63a82bc1db7b8",
+    "Triaj phishing și atenție la detalii": "6673fdf8f7d19278",
+    "Client furios: diplomație și politică internă": "61cfcf41f77d1637",
+    "Escaladare către management: fapte clare, fără dramă": "0028ee46d05d625f",
+}
+
+
+def fingerprint(clues: list[dict]) -> str:
+    return hashlib.sha1(json.dumps(clues, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()[:16]
 
 # Povestirile din prima versiune: camerele neschimbate de autor primesc textul nou la actualizare.
 LEGACY_STORIES = {
@@ -477,6 +582,7 @@ def build_mission(author_id: int, spec: dict) -> Mission:
         room = Room(
             order_index=room_index, title=room_spec["title"], narrative_story=room_spec["story"],
             passing_score_percent=60, clues_json=dossier["clues"], hint_text=dossier["hint"],
+            hint_detail=dossier["hint_detail"], scene_key=dossier["scene"], chest_puzzle_json=dossier["chest"],
         )
         room.questions = [Question(order_index=i, **q) for i, q in enumerate(room_spec["questions"])]
         mission.rooms.append(room)
@@ -523,10 +629,10 @@ def _seed_history(db, author: Author, missions: dict[str, Mission]) -> None:
 
 
 def upgrade_demo_content() -> int:
-    """Completează dosarele misiunilor demo într-o bază creată de o versiune anterioară.
+    """Aduce misiunile demo dintr-o bază mai veche la zi (probe, decor, indicii, cufere).
 
-    Atinge numai șabloanele demo și numai camerele care nu au avut niciodată probe (NULL);
-    textele se înlocuiesc doar dacă sunt exact cele livrate inițial. Scorurile și istoricul rămân.
+    Atinge numai șabloanele demo și numai camerele create înainte de cifru (chest NULL).
+    Probele și textele se înlocuiesc doar dacă sunt exact cele livrate; scorurile și istoricul rămân.
     """
     specs = {spec["title"]: spec for spec in (LONDON, CRISIS)}
     changed = 0
@@ -536,11 +642,17 @@ def upgrade_demo_content() -> int:
             rooms = {room["title"]: room for room in specs[mission.title]["rooms"]}
             for room in mission.rooms:
                 spec = rooms.get(room.title)
-                if spec is None or room.clues_json is not None:
+                if spec is None or room.chest_puzzle_json is not None:
                     continue
                 dossier = DOSSIERS[room.title]
-                room.clues_json = dossier["clues"]
-                room.hint_text = room.hint_text or dossier["hint"]
+                if room.clues_json is None or fingerprint(room.clues_json) == PREVIOUS_CLUES[room.title]:
+                    room.clues_json = dossier["clues"]
+                    room.chest_puzzle_json = dossier["chest"]
+                    room.hint_detail = room.hint_detail or dossier["hint_detail"]
+                    room.hint_text = dossier["hint"] if not room.hint_text else room.hint_text
+                else:  # autorul are probe proprii: cifrul nostru nu s-ar putea deduce din ele
+                    room.chest_puzzle_json = {}
+                room.scene_key = room.scene_key or dossier["scene"]
                 old_story = LEGACY_STORIES.get(room.title, spec["story"].replace("BA 412", "BA 1442"))
                 if room.narrative_story == old_story:
                     room.narrative_story = spec["story"]

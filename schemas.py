@@ -103,14 +103,44 @@ class MissionIn(Strict):
     estimated_minutes: int = Field(default=20, ge=1, le=240)
 
 
+SCENES = ("airport", "hotel", "lostproperty", "soc", "client", "boardroom")
+Scene = Literal["", "airport", "hotel", "lostproperty", "soc", "client", "boardroom"]
+# Ce obiect apare în scenă pentru o probă. "" = ales după tipul probei.
+Prop = Literal[
+    "", "board", "pass", "suitcase", "keys", "voucher", "register", "shelf", "ticket", "phone",
+    "email", "postit", "alerts", "message", "dossier", "history", "dashboard", "log", "memo",
+]
+ChestKind = Literal["briefcase", "safe", "locker", "terminal", "dossier", "channel"]
+
+
+def _text(limit: int, minimum: int = 0):
+    return Annotated[str, StringConstraints(strip_whitespace=True, min_length=minimum, max_length=limit)]
+
+
+class Chest(Strict):
+    """Cufărul cu cifru al camerei. Codul rămâne pe server până e ghicit sau cerut ca ultim indiciu."""
+
+    kind: ChestKind = "safe"
+    title: _text(60, 1)
+    code: Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^[0-9]{3,4}$")]
+    riddle: _text(400) = ""
+    hint_first: _text(300) = ""
+    hint_second: _text(300) = ""
+    secret_title: _text(60, 1)
+    secret_text: _text(800, 1)
+
+
 class Clue(Strict):
     """O probă din dosarul camerei. În `body`, un rând „Etichetă: valoare” apare ca un câmp de document."""
 
-    kind: Literal["boarding_pass", "voucher", "tag", "email", "message", "policy", "note"] = "note"
+    kind: Literal["boarding_pass", "voucher", "tag", "email", "message", "policy", "note", "board", "log"] = "note"
+    prop: Prop = ""
     title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)]
     body: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1200)]
     reveal_label: Annotated[str, StringConstraints(strip_whitespace=True, max_length=60)] = ""
-    reveal_text: Annotated[str, StringConstraints(strip_whitespace=True, max_length=800)] = ""
+    reveal_text: _text(800) = ""  # [[fragment]] apare evidențiat cu roșu
+    back_text: _text(600) = ""  # dacă există, documentul poate fi întors pe spate
+    back_label: _text(60) = ""
 
     @model_validator(mode="after")
     def _reveal_pair(self) -> "Clue":
@@ -118,6 +148,10 @@ class Clue(Strict):
             self.reveal_label = ""
         elif not self.reveal_label:
             self.reveal_label = "Inspectează detaliile"
+        if not self.back_text:
+            self.back_label = ""
+        elif not self.back_label:
+            self.back_label = "Întoarce pe spate"
         return self
 
 
@@ -125,8 +159,11 @@ class RoomIn(Strict):
     title: Short
     narrative_story: str = Field(default="", max_length=4000)
     passing_score_percent: int = Field(default=60, ge=0, le=100)
-    hint_text: Annotated[str, StringConstraints(strip_whitespace=True, max_length=600)] = ""
+    hint_text: _text(600) = ""
+    hint_detail: _text(600) = ""
+    scene_key: Scene = ""
     clues: list[Clue] = Field(default_factory=list, max_length=3)
+    chest: Chest | None = None
 
     def columns(self, *, only_sent: bool = False) -> dict:
         """Valorile pentru models.Room; la editare, câmpurile netrimise rămân neschimbate."""
@@ -135,6 +172,8 @@ class RoomIn(Strict):
             data = {key: value for key, value in data.items() if key in self.model_fields_set}
         if "clues" in data:
             data["clues_json"] = data.pop("clues")
+        if "chest" in data:
+            data["chest_puzzle_json"] = data.pop("chest") or {}
         return data
 
 
@@ -206,4 +245,19 @@ class AnswerIn(Strict):
 
 
 class AdvanceIn(Strict):
+    room_index: int = Field(ge=0)
+
+
+class DiscoverIn(Strict):
+    room_index: int = Field(ge=0)
+    clue: int = Field(ge=0, le=2)
+    action: Literal["seen", "flipped", "revealed"] = "seen"
+
+
+class ChestIn(Strict):
+    room_index: int = Field(ge=0)
+    code: str = Field(pattern=r"^[0-9]{3,4}$")
+
+
+class ChestHelpIn(Strict):
     room_index: int = Field(ge=0)

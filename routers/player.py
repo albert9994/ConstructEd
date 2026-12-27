@@ -12,7 +12,7 @@ import services
 from deps import DB, CurrentPlayer, player_from_request
 from models import LiveSession, Mission, Player, Room, SessionParticipant
 from qr import access_card_png, qr_png
-from schemas import AdvanceIn, AnswerIn, JoinIn, KeyIn, PinIn
+from schemas import AdvanceIn, AnswerIn, ChestHelpIn, ChestIn, DiscoverIn, JoinIn, KeyIn, PinIn
 
 router = APIRouter(prefix="/api", tags=["jucător"])
 
@@ -194,6 +194,22 @@ def _own_participant(db: Session, player: Player, participant_id: int) -> Sessio
     return participant
 
 
+def _chest_view(chest: dict, progress: dict) -> dict:
+    """Codul și proba secretă pleacă de pe server numai când jucătorul are dreptul să le vadă."""
+    opened = progress["open"]
+    return {
+        "kind": chest["kind"],
+        "title": chest["title"],
+        "riddle": chest.get("riddle", ""),
+        "digits": len(chest["code"]),
+        "hints": [h for h in (chest.get("hint_first"), chest.get("hint_second")) if h],
+        "open": opened,
+        "helped": progress["helped"],
+        "code": chest["code"] if progress["helped"] and not opened else None,
+        "secret": {"title": chest["secret_title"], "text": chest["secret_text"]} if opened else None,
+    }
+
+
 def _play_state(participant: SessionParticipant) -> dict:
     session = participant.session
     mission = session.mission
@@ -202,13 +218,20 @@ def _play_state(participant: SessionParticipant) -> dict:
         raise HTTPException(410, "Misiunea nu mai este disponibilă.")
     index = min(participant.current_room_index, len(mission.rooms) - 1)
     room = mission.rooms[index]
+    progress = services.room_progress(participant, room)
+    needs_chest = services.chest_blocks(participant, room)
     questions = []
     locked = False  # tot ce urmează după primul lacăt nerezolvat rămâne închis
     for q in room.questions:
         submission = answered.get(q.id)
-        if submission is None and locked:
+        behind_chest = needs_chest and q is room.questions[-1]
+        if submission is None and (locked or behind_chest):
             # Cerința unui lacăt închis nu ajunge în browser.
-            questions.append({"id": q.id, "q_type": q.q_type, "points": q.points, "locked": True, "submission": None})
+            questions.append({
+                "id": q.id, "q_type": q.q_type, "points": q.points, "locked": True, "submission": None,
+                "needs_chest": behind_chest and not locked,
+            })
+            locked = True
             continue
         locked = submission is None
         item = {
@@ -240,8 +263,11 @@ def _play_state(participant: SessionParticipant) -> dict:
         "room": {
             "title": room.title,
             "story": room.narrative_story,
+            "scene": room.scene_key,
             "clues": room.clues_json or [],
-            "hint": room.hint_text,
+            "hints": [h for h in (room.hint_text, room.hint_detail) if h],
+            "chest": _chest_view(room.chest_puzzle_json, progress) if room.chest_puzzle_json else None,
+            "found": {key: progress[key] for key in ("seen", "flipped", "revealed")},
             "questions": questions,
         },
         "score": participant.total_score,
@@ -283,6 +309,8 @@ def answer(participant_id: int, data: AnswerIn, player: CurrentPlayer, db: DB) -
     answered = {s.question_id for s in participant.submissions}
     if any(q.id not in answered for q in room.questions[: room.questions.index(question)]):
         raise HTTPException(409, "Deblochează mai întâi lacătele de dinainte.")
+    if question.id not in answered and question is room.questions[-1] and services.chest_blocks(participant, room):
+        raise HTTPException(409, f"Deschide mai întâi „{room.chest_puzzle_json['title']}” din scenă.")
     text = data.answer.strip()
     if not text:
         raise HTTPException(422, "Scrie sau alege un răspuns înainte să trimiți.")
@@ -293,6 +321,57 @@ def answer(participant_id: int, data: AnswerIn, player: CurrentPlayer, db: DB) -
         "submission": services.submission_view(submission, question),
         "score": participant.total_score,
     }
+
+
+def _current_room(participant: SessionParticipant, room_index: int) -> Room:
+    """Camera în care se află jucătorul acum; refuză acțiuni rămase dintr-o pagină veche."""
+    _require_active(participant)
+    rooms = participant.session.mission.rooms
+    if participant.completed_at is not None or room_index != participant.current_room_index or room_index >= len(rooms):
+        raise HTTPException(409, "Ai trecut deja la altă cameră. Reîncarcă pagina.")
+    return rooms[room_index]
+
+
+@router.post("/play/{participant_id}/discover", status_code=204)
+def discover(participant_id: int, data: DiscoverIn, player: CurrentPlayer, db: DB) -> None:
+    """Ține minte ce probe a examinat jucătorul (inventarul rezistă la refresh și schimbarea telefonului)."""
+    participant = _own_participant(db, player, participant_id)
+    room = _current_room(participant, data.room_index)
+    if data.clue >= len(room.clues_json or []):
+        raise HTTPException(404, "Proba nu există în camera curentă.")
+
+    def mark(entry: dict) -> None:
+        for key in {"seen", data.action}:
+            entry[key] = sorted({*entry[key], data.clue})
+
+    services.update_progress(db, participant, room, mark)
+
+
+@router.post("/play/{participant_id}/chest")
+def open_chest(participant_id: int, data: ChestIn, player: CurrentPlayer, db: DB) -> dict:
+    participant = _own_participant(db, player, participant_id)
+    room = _current_room(participant, data.room_index)
+    chest = room.chest_puzzle_json
+    if not chest:
+        raise HTTPException(404, "Camera nu are cufăr.")
+    # Un cod greșit e parte din joc, nu o eroare HTTP.
+    if data.code != chest["code"]:
+        return {"open": False}
+    services.update_progress(db, participant, room, lambda entry: entry.update(open=True))
+    return {"open": True}
+
+
+@router.post("/play/{participant_id}/chest/help")
+def chest_help(participant_id: int, data: ChestHelpIn, player: CurrentPlayer, db: DB) -> dict:
+    """Ultimul indiciu: arată cifrul, ca nimeni să nu rămână blocat la oră (fără badge bonus)."""
+    participant = _own_participant(db, player, participant_id)
+    room = _current_room(participant, data.room_index)
+    chest = room.chest_puzzle_json
+    if not chest:
+        raise HTTPException(404, "Camera nu are cufăr.")
+    if not services.room_progress(participant, room)["open"]:
+        services.update_progress(db, participant, room, lambda entry: entry.update(helped=True))
+    return {"code": chest["code"]}
 
 
 @router.post("/play/{participant_id}/advance")

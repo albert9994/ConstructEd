@@ -140,7 +140,10 @@ def get_mission(mission_id: int, author: CurrentAuthor, db: DB) -> dict:
                 "narrative_story": room.narrative_story,
                 "passing_score_percent": room.passing_score_percent,
                 "hint_text": room.hint_text,
+                "hint_detail": room.hint_detail,
+                "scene_key": room.scene_key,
                 "clues": room.clues_json or [],
+                "chest": room.chest_puzzle_json or None,
                 "questions": [_question_view(q) for q in room.questions],
             }
             for room in mission.rooms
@@ -186,7 +189,10 @@ def duplicate_mission(mission_id: int, author: CurrentAuthor, db: DB) -> dict:
             narrative_story=room.narrative_story,
             passing_score_percent=room.passing_score_percent,
             hint_text=room.hint_text,
+            hint_detail=room.hint_detail,
+            scene_key=room.scene_key,
             clues_json=list(room.clues_json or []),
+            chest_puzzle_json=dict(room.chest_puzzle_json or {}),
         )
         for q in room.questions:
             new_room.questions.append(

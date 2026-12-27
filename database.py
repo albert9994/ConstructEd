@@ -9,7 +9,7 @@ from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 import config
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 
 engine = create_engine(
     config.DATABASE_URL,
@@ -48,7 +48,14 @@ def get_db() -> Iterator[Session]:
 
 # Coloane adăugate după prima versiune: {tabel: {coloană: definiție SQL}}.
 ADDED_COLUMNS = {
-    "rooms": {"clues_json": "JSON", "hint_text": "TEXT NOT NULL DEFAULT ''"},
+    "rooms": {
+        "clues_json": "JSON",
+        "hint_text": "TEXT NOT NULL DEFAULT ''",
+        "hint_detail": "TEXT NOT NULL DEFAULT ''",
+        "scene_key": "VARCHAR(20) NOT NULL DEFAULT ''",
+        "chest_puzzle_json": "JSON",
+    },
+    "session_participants": {"progress_json": "JSON"},
 }
 
 

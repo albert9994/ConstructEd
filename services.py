@@ -1,7 +1,9 @@
 """Logica de joc partajată între API și seed."""
 from __future__ import annotations
 
+import copy
 import secrets
+import threading
 import uuid
 from typing import Any
 
@@ -69,6 +71,55 @@ def new_session_code(db: Session) -> str:
         code = "".join(secrets.choice(CODE_ALPHABET) for _ in range(6))
         if db.scalar(select(LiveSession.id).where(LiveSession.session_code == code)) is None:
             return code
+
+
+SAFE_BADGE = "Spărgător de Seifuri"
+_progress_lock = threading.Lock()  # un singur proces de server (vezi README)
+
+
+def room_progress(participant: SessionParticipant, room: Room) -> dict[str, Any]:
+    saved = (participant.progress_json or {}).get(str(room.id), {})
+    return {"seen": [], "flipped": [], "revealed": [], "open": False, "helped": False, **saved}
+
+
+def update_progress(db: Session, participant: SessionParticipant, room: Room, change) -> None:
+    """Citește, modifică și salvează sub lacăt, ca două atingeri rapide să nu se suprascrie."""
+    with _progress_lock:
+        db.refresh(participant, ["progress_json"])
+        data = copy.deepcopy(participant.progress_json or {})
+        entry = {**room_progress(participant, room), **data.get(str(room.id), {})}
+        change(entry)
+        data[str(room.id)] = entry
+        participant.progress_json = data
+        db.commit()
+
+
+def chest_blocks(participant: SessionParticipant, room: Room) -> bool:
+    """Ultimul lacăt al camerei se deschide abia după cufăr (indiciile garantează că nu rămâne blocat)."""
+    return bool(room.chest_puzzle_json) and not room_progress(participant, room)["open"]
+
+
+def safes(participant: SessionParticipant) -> dict[str, int]:
+    states = []
+    for index, room in enumerate(participant.session.mission.rooms):
+        if not room.chest_puzzle_json:
+            continue
+        state = room_progress(participant, room)
+        passed = participant.completed_at is not None or index < participant.current_room_index
+        # O cameră trecută cu cufărul închis a fost jucată înainte să existe cufărul: nu se numără.
+        if state["open"] or not passed:
+            states.append(state)
+    return {
+        "total": len(states),
+        "opened": sum(s["open"] for s in states),
+        "cracked": sum(s["open"] and not s["helped"] for s in states),
+    }
+
+
+def bonus_badge(participant: SessionParticipant) -> str:
+    """Badge bonus, separat de scor: toate cuferele deschise fără să fie cerut codul."""
+    result = safes(participant)
+    return SAFE_BADGE if result["total"] and result["cracked"] == result["total"] else ""
 
 
 def refresh_totals(db: Session, participant: SessionParticipant) -> None:
@@ -199,6 +250,8 @@ def build_report(participant: SessionParticipant, is_author_view: bool = False) 
         "max_score": participant.max_possible_score,
         "percent": value,
         "rank_badge": participant.rank_badge,
+        "safes": safes(participant),
+        "bonus_badge": bonus_badge(participant),
         "rooms": rooms,
         "competencies": competency_scores(participant),
     }

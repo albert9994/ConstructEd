@@ -65,6 +65,10 @@ class Room(Base):
     # NULL doar la camerele create înainte de această coloană; camerele noi au listă (posibil goală).
     clues_json: Mapped[list[dict[str, str]] | None] = mapped_column(JSON, default=list)
     hint_text: Mapped[str] = mapped_column(Text, default="", server_default="")
+    hint_detail: Mapped[str] = mapped_column(Text, default="", server_default="")
+    scene_key: Mapped[str] = mapped_column(String(20), default="", server_default="")
+    # NULL = cameră creată înainte de cifru; {} = cameră fără cifru.
+    chest_puzzle_json: Mapped[dict[str, str] | None] = mapped_column(JSON, default=dict)
 
     mission: Mapped[Mission] = relationship(back_populates="rooms")
     questions: Mapped[list[Question]] = relationship(
@@ -129,6 +133,8 @@ class SessionParticipant(Base):
     total_score: Mapped[float] = mapped_column(default=0.0)
     max_possible_score: Mapped[float] = mapped_column(default=0.0)
     rank_badge: Mapped[str | None] = mapped_column(String(60))
+    # Explorarea pe camere: {"<room_id>": {"seen": [], "flipped": [], "revealed": [], "open": bool, "helped": bool}}
+    progress_json: Mapped[dict[str, Any] | None] = mapped_column(JSON, default=dict)
     started_at: Mapped[datetime] = mapped_column(default=utcnow)
     completed_at: Mapped[datetime | None] = mapped_column()
 

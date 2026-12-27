@@ -9,14 +9,47 @@
     <h2 class="m-0 text-xl font-extrabold">Cameră</h2>
     <div><label class="label" for="r-title">Titlu</label><input class="input" id="r-title" name="title" required maxlength="160"></div>
     <div><label class="label" for="r-story">Povestea camerei (contextul pe care îl citește jucătorul)</label><textarea class="input" id="r-story" name="narrative_story" maxlength="4000"></textarea></div>
-    <div><label class="label" for="r-pass">Prag de trecere (%)</label><input class="input" id="r-pass" name="passing_score_percent" type="number" min="0" max="100" value="60" required></div>
-    <div><label class="label" for="r-hint">Indiciu la cerere (opțional)</label><textarea class="input min-h-20!" id="r-hint" name="hint_text" maxlength="600" placeholder="Un pont care îndrumă, fără să dea răspunsul."></textarea></div>
-    <fieldset class="border-0 p-0 m-0 grid gap-2">
-      <legend class="label">Probe din dosar (opțional, cel mult 3)</legend>
-      <p class="m-0 text-sm muted">Un rând de forma „Etichetă: valoare” apare jucătorului ca un câmp de document.</p>
-      <div id="clues" class="grid gap-2"></div>
-      <button type="button" class="btn btn-sm justify-self-start" id="add-clue">Adaugă probă</button>
-    </fieldset>
+    <div class="grid sm:grid-cols-2 gap-3">
+      <div><label class="label" for="r-pass">Prag de trecere (%)</label><input class="input" id="r-pass" name="passing_score_percent" type="number" min="0" max="100" value="60" required></div>
+      <div><label class="label" for="r-scene">Decorul scenei</label><select class="input" id="r-scene" name="scene_key">
+        <option value="">Cameră neutră</option><option value="airport">Aeroport</option><option value="hotel">Recepție de hotel</option>
+        <option value="lostproperty">Obiecte pierdute</option><option value="soc">Centru de securitate</option>
+        <option value="client">Birou relații clienți</option><option value="boardroom">Sală de consiliu</option></select></div>
+    </div>
+
+    <details class="fold" id="fold-hints"><summary>Indicii în două trepte</summary>
+      <div class="grid gap-2">
+        <div><label class="label" for="r-hint">Indiciul 1: subtil</label><textarea class="input min-h-20!" id="r-hint" name="hint_text" maxlength="600" placeholder="Un pont care îndrumă, fără să dea răspunsul."></textarea></div>
+        <div><label class="label" for="r-hint2">Indiciul 2: concret</label><textarea class="input min-h-20!" id="r-hint2" name="hint_detail" maxlength="600" placeholder="Ce anume trebuie să conțină răspunsul."></textarea></div>
+      </div></details>
+
+    <details class="fold" id="fold-clues"><summary>Probe din dosar (cel mult 3)</summary>
+      <div class="grid gap-2">
+        <p class="m-0 text-sm muted">Fiecare probă devine un obiect în scenă. Un rând „Etichetă: valoare” apare ca un câmp de document.</p>
+        <div id="clues" class="grid gap-2"></div>
+        <button type="button" class="btn btn-sm justify-self-start" id="add-clue">Adaugă probă</button>
+      </div></details>
+
+    <details class="fold" id="fold-chest"><summary>Cufăr cu cifru (opțional)</summary>
+      <div class="grid gap-2">
+        <label class="flex gap-2 items-center font-semibold"><input type="checkbox" id="c-on">Camera are un cufăr</label>
+        <p class="m-0 text-sm muted">Ultimul lacăt se deschide după cufăr. Ascunde cifrul în probe; dacă un jucător se blochează, poate cere codul după cele două indicii.</p>
+        <div id="chest-fields" class="grid gap-2" hidden>
+          <div class="grid sm:grid-cols-3 gap-2">
+            <div><label class="label" for="c-kind">Tip</label><select class="input" id="c-kind">
+              <option value="safe">Seif</option><option value="briefcase">Servietă</option><option value="locker">Dulap</option>
+              <option value="terminal">Terminal</option><option value="dossier">Dosar</option><option value="channel">Canal securizat</option></select></div>
+            <div><label class="label" for="c-title">Nume</label><input class="input" id="c-title" maxlength="60"></div>
+            <div><label class="label" for="c-code">Cifru (3 sau 4 cifre)</label><input class="input" id="c-code" maxlength="4" inputmode="numeric" autocomplete="off"></div>
+          </div>
+          <div><label class="label" for="c-riddle">Ce citește jucătorul pe cufăr</label><textarea class="input min-h-16!" id="c-riddle" maxlength="400"></textarea></div>
+          <div><label class="label" for="c-hint1">Indiciu 1 pentru cifru</label><input class="input" id="c-hint1" maxlength="300"></div>
+          <div><label class="label" for="c-hint2">Indiciu 2 pentru cifru</label><input class="input" id="c-hint2" maxlength="300"></div>
+          <div><label class="label" for="c-secret-title">Proba secretă: nume</label><input class="input" id="c-secret-title" maxlength="60"></div>
+          <div><label class="label" for="c-secret">Proba secretă: conținut</label><textarea class="input min-h-24!" id="c-secret" maxlength="800"></textarea></div>
+        </div>
+      </div></details>
+
     <div class="flex gap-2 justify-end"><button type="button" class="btn" data-close>Renunță</button><button class="btn btn-primary">Salvează camera</button></div>
   </form>
 </dialog>

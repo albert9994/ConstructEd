@@ -6,7 +6,9 @@ let mission = null;
 let editingRoom = null;      // id sau null (cameră nouă)
 let editingQuestion = null;  // {roomId, id}
 let rubric = null;
-const CLUE_KINDS = { note: "Notiță", email: "Email", message: "Mesaj", policy: "Politică / SLA", boarding_pass: "Bilet / boarding pass", voucher: "Voucher / ofertă", tag: "Etichetă" };
+const CLUE_KINDS = { note: "Notiță", email: "Email", message: "Mesaj", policy: "Politică / SLA", boarding_pass: "Bilet / boarding pass", voucher: "Voucher / ofertă", tag: "Etichetă", board: "Panou / ecran", log: "Jurnal (log)" };
+const PROPS = { "": "Obiect: automat", board: "Panou afișaj", pass: "Bilet", suitcase: "Valiză", keys: "Panou cu chei", voucher: "Voucher", register: "Monitor", shelf: "Raft", ticket: "Bilet de metrou", phone: "Telefon", email: "Inbox", postit: "Post-it", alerts: "Panou alerte", message: "Mesaj", dossier: "Dosar", history: "Istoric", dashboard: "Dashboard", log: "Server", memo: "Memo" };
+const CHEST_FIELDS = { kind: "#c-kind", title: "#c-title", code: "#c-code", riddle: "#c-riddle", hint_first: "#c-hint1", hint_second: "#c-hint2", secret_title: "#c-secret-title", secret_text: "#c-secret" };
 const MAX_CLUES = 3;
 
 const locked = () => Boolean(mission.locked_reason);
@@ -39,7 +41,7 @@ function roomCard(room, index, count) {
     </div>
     <p class="m-0 muted text-sm whitespace-pre-line">${esc(room.narrative_story)}</p>
     <p class="m-0 text-sm">${plural(total, "punct", "puncte")} (${total ? Math.round(100 * free / total) : 0}% răspuns liber), prag ${room.passing_score_percent}%</p>
-    ${room.clues.length || room.hint_text ? `<div class="flex flex-wrap gap-1.5">${room.clues.map((c) => `<span class="tag">Probă: ${esc(c.title)}</span>`).join("")}${room.hint_text ? '<span class="tag">Are indiciu</span>' : ""}</div>` : ""}
+    ${room.clues.length || room.hint_text || room.chest ? `<div class="flex flex-wrap gap-1.5">${room.clues.map((c) => `<span class="tag">Probă: ${esc(c.title)}</span>`).join("")}${room.chest ? `<span class="tag">Cufăr ${esc(room.chest.code)}: ${esc(room.chest.title)}</span>` : ""}${room.hint_text ? '<span class="tag">Are indiciu</span>' : ""}</div>` : ""}
     <ul class="grid gap-2 m-0 p-0 list-none">${room.questions.map((q, i) => questionRow(q, i, room.questions.length)).join("")}</ul>
     ${locked() ? "" : '<button class="btn btn-sm justify-self-start" data-act="q-new">Adaugă întrebare</button>'}
   </section>`;
@@ -68,17 +70,23 @@ function render() {
 async function load() { mission = await api("/api/missions/" + missionId); render(); }
 
 /* ---------- camere ---------- */
+const options = (map, selected) => Object.entries(map).map(([k, v]) => `<option value="${k}" ${k === selected ? "selected" : ""}>${v}</option>`).join("");
+
 function clueFields(clue, index) {
+  const n = index + 1;
   return `<div class="card grid gap-2 p-3!" data-clue>
     <div class="flex flex-wrap gap-2">
-      <select class="input w-52!" data-field="kind" aria-label="Tipul probei ${index + 1}">${Object.entries(CLUE_KINDS).map(([k, v]) => `<option value="${k}" ${k === clue.kind ? "selected" : ""}>${v}</option>`).join("")}</select>
-      <input class="input flex-1 min-w-40" data-field="title" value="${esc(clue.title)}" maxlength="60" placeholder="Numele probei" aria-label="Numele probei ${index + 1}">
+      <select class="input w-48!" data-field="kind" aria-label="Tipul probei ${n}">${options(CLUE_KINDS, clue.kind)}</select>
+      <select class="input w-48!" data-field="prop" aria-label="Obiectul din scenă pentru proba ${n}">${options(PROPS, clue.prop || "")}</select>
+      <input class="input flex-1 min-w-40" data-field="title" value="${esc(clue.title)}" maxlength="60" placeholder="Numele probei" aria-label="Numele probei ${n}">
       <button type="button" class="btn btn-sm btn-danger" data-remove-clue>Șterge proba</button>
     </div>
-    <textarea class="input min-h-24!" data-field="body" maxlength="1200" placeholder="Conținutul documentului" aria-label="Conținutul probei ${index + 1}">${esc(clue.body)}</textarea>
-    <details ${clue.reveal_text ? "open" : ""}><summary class="cursor-pointer text-sm font-semibold">Detaliu ascuns, dezvăluit la apăsare</summary>
-      <input class="input mt-2" data-field="reveal_label" value="${esc(clue.reveal_label)}" maxlength="60" placeholder="Textul butonului, ex. Inspectează antetul" aria-label="Textul butonului pentru proba ${index + 1}">
-      <textarea class="input min-h-20! mt-2" data-field="reveal_text" maxlength="800" placeholder="Ce se vede după apăsare" aria-label="Detaliul ascuns al probei ${index + 1}">${esc(clue.reveal_text)}</textarea></details>
+    <textarea class="input min-h-24!" data-field="body" maxlength="1200" placeholder="Conținutul documentului" aria-label="Conținutul probei ${n}">${esc(clue.body)}</textarea>
+    <details ${clue.back_text || clue.reveal_text ? "open" : ""}><summary class="cursor-pointer text-sm font-semibold">Spatele documentului și detaliul ascuns</summary>
+      <input class="input mt-2" data-field="back_label" value="${esc(clue.back_label)}" maxlength="60" placeholder="Butonul de întoarcere, ex. Întoarce biletul" aria-label="Butonul de întoarcere pentru proba ${n}">
+      <textarea class="input min-h-16! mt-2" data-field="back_text" maxlength="600" placeholder="Ce scrie pe spate" aria-label="Textul de pe spatele probei ${n}">${esc(clue.back_text)}</textarea>
+      <input class="input mt-2" data-field="reveal_label" value="${esc(clue.reveal_label)}" maxlength="60" placeholder="Butonul de inspecție, ex. Arată antetul" aria-label="Textul butonului pentru proba ${n}">
+      <textarea class="input min-h-16! mt-2" data-field="reveal_text" maxlength="800" placeholder="Ce se vede după apăsare; [[text]] apare cu roșu" aria-label="Detaliul ascuns al probei ${n}">${esc(clue.reveal_text)}</textarea></details>
   </div>`;
 }
 
@@ -91,7 +99,7 @@ function drawClues(clues) {
 }
 
 $("#add-clue").addEventListener("click", () => {
-  drawClues([...readClues(), { kind: "note", title: "", body: "", reveal_label: "", reveal_text: "" }]);
+  drawClues([...readClues(), { kind: "note", prop: "", title: "", body: "", back_label: "", back_text: "", reveal_label: "", reveal_text: "" }]);
   $("[data-clue]:last-child [data-field=title]").focus();
 });
 
@@ -107,9 +115,28 @@ function openRoom(room) {
   $("#r-title").value = room?.title ?? "";
   $("#r-story").value = room?.narrative_story ?? "";
   $("#r-pass").value = room?.passing_score_percent ?? 60;
+  $("#r-scene").value = room?.scene_key ?? "";
   $("#r-hint").value = room?.hint_text ?? "";
+  $("#r-hint2").value = room?.hint_detail ?? "";
   drawClues(room?.clues ?? []);
+  const chest = room?.chest;
+  $("#c-on").checked = Boolean(chest);
+  $("#chest-fields").hidden = !chest;
+  for (const [key, selector] of Object.entries(CHEST_FIELDS)) $(selector).value = chest?.[key] ?? (key === "kind" ? "safe" : "");
+  // Secțiunile rămân pliate, ca formularul să nu fie încărcat.
+  $$("#room-form details.fold").forEach((fold) => { fold.open = false; });
   $("#room-dialog").showModal();
+}
+
+$("#c-on").addEventListener("change", (event) => { $("#chest-fields").hidden = !event.target.checked; });
+
+/* null = cameră fără cufăr; undefined = date incomplete (mesajul a fost deja afișat). */
+function readChest() {
+  if (!$("#c-on").checked) return null;
+  const chest = Object.fromEntries(Object.entries(CHEST_FIELDS).map(([key, selector]) => [key, $(selector).value.trim()]));
+  if (!/^[0-9]{3,4}$/.test(chest.code)) { toast("Cifrul are 3 sau 4 cifre.", "bad"); return undefined; }
+  if (!chest.title || !chest.secret_title || !chest.secret_text) { toast("Cufărul are nevoie de nume și de o probă secretă.", "bad"); return undefined; }
+  return chest;
 }
 
 $("#room-form").addEventListener("submit", (event) => {
@@ -119,6 +146,8 @@ $("#room-form").addEventListener("submit", (event) => {
     data.passing_score_percent = Number(data.passing_score_percent);
     data.clues = readClues().filter((c) => c.title || c.body || c.reveal_text); // blocurile goale se ignoră
     if (data.clues.some((c) => !c.title || !c.body)) return toast("Fiecare probă are nevoie de nume și conținut.", "bad");
+    data.chest = readChest();
+    if (data.chest === undefined) return;
     if (editingRoom) await api("/api/rooms/" + editingRoom, { method: "PUT", body: data });
     else await api(`/api/missions/${missionId}/rooms`, { method: "POST", body: data });
     $("#room-dialog").close();
