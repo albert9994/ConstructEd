@@ -29,6 +29,16 @@
     --ok: #5fd6a4; --ok-soft: #10302a; --warn: #f3c265; --warn-soft: #33280f;
     --bad: #ff8796; --bad-soft: #3a1a22;
   }
+  /* Hârtia e albă: raportul se printează în tema luminoasă, oricare ar fi ecranul. */
+  @media print {
+    body[data-theme] {
+      color-scheme: light;
+      --bg: #fff; --surface: #fff; --sunken: #eef0f5; --line: #c9cfdc; --text: #111827; --muted: #4b5568;
+      --accent: #2f55d4; --accent-text: #fff; --accent-soft: #eef1fc;
+      --ok: #17704a; --ok-soft: #e2f4ea; --warn: #8a5300; --warn-soft: #fff1d6; --bad: #b42318; --bad-soft: #fdebe9;
+      -webkit-print-color-adjust: exact; print-color-adjust: exact;
+    }
+  }
   body {
     margin: 0; min-height: 100vh; background: var(--bg); color: var(--text);
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
@@ -105,6 +115,9 @@
   .table { width: 100%; border-collapse: collapse; font-size: .94rem; }
   .table th { text-align: left; font-size: .82rem; color: var(--muted); font-weight: 650; padding: .45rem .6rem; }
   .table td { padding: .6rem; border-top: 1px solid var(--line); vertical-align: middle; }
+  .fold { border: 1px solid var(--line); border-radius: 10px; padding: 0 .9rem; }
+  .fold > summary { cursor: pointer; font-weight: 700; min-height: 44px; display: list-item; padding-top: .6rem; }
+  .fold > div { padding-bottom: .9rem; }
   .seg { display: inline-flex; background: var(--sunken); border: 1px solid var(--line); border-radius: 12px; padding: 3px; gap: 3px; }
   .seg button { border: 0; background: transparent; color: var(--muted); font: inherit; font-weight: 650; padding: .45rem .9rem; border-radius: 9px; cursor: pointer; }
   .seg button[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgb(20 33 61 / .18); }
@@ -121,3 +134,43 @@
 }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+
+@layer components {
+  .print-only { display: none; }
+}
+
+@media print {
+  @page { margin: 14mm; }
+  header, nav, .btn, #toasts, .no-print, .confetti, .finale-seal, dialog { display: none !important; }
+  .print-only { display: block !important; }
+  main { max-width: none !important; padding: 0 !important; }
+  .card { break-inside: avoid-page; box-shadow: none; }
+  details > summary { list-style: none; }
+  tr, .note { break-inside: avoid; }
+}
+
+/* ---------- Mod Proiector: se citește din ultima bancă ---------- */
+@layer components {
+  .projector { box-sizing: border-box; min-height: 100vh; display: grid; grid-template-rows: auto auto 1fr auto; gap: 1.5vh; padding: 2vh 3vw; text-align: center; }
+  .proj-head { grid-row: 1; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; text-align: left; }
+  .proj-head h1 { margin: 0; font-size: clamp(1.3rem, 2.4vw, 2.4rem); font-weight: 850; }
+  .proj-state { grid-row: 2; margin: 0; padding: .4rem; border-radius: 12px; background: var(--warn-soft); color: var(--warn); font-size: clamp(1.6rem, 4vw, 3.5rem); font-weight: 900; }
+  .proj-join { grid-row: 3; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 3vh 6vw; }
+  .proj-join img { width: min(56vh, 40vw, 34rem); min-width: 15rem; aspect-ratio: 1; background: #fff; border-radius: 18px; border: 1px solid var(--line); }
+  .proj-label { margin: 0; color: var(--muted); font-size: clamp(1.1rem, 2vw, 1.8rem); font-weight: 650; }
+  .proj-code { margin: 0; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: clamp(3.5rem, 10vw, 10rem); font-weight: 900; line-height: 1.05; letter-spacing: .08em; }
+  .proj-url { margin: 0 0 2vh; font-size: clamp(1rem, 1.8vw, 1.7rem); overflow-wrap: anywhere; max-width: 40ch; margin-inline: auto; }
+  .proj-count { margin: 0; font-size: clamp(1.2rem, 2.4vw, 2.2rem); }
+  .proj-count b { font-size: 2.2em; color: var(--accent); font-variant-numeric: tabular-nums; }
+  .proj-classes { grid-row: 4; }
+  .proj-map { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 1rem; list-style: none; margin: 0; padding: 0; }
+  .proj-node { display: grid; justify-items: center; gap: .2rem; padding: 1.5vh .8rem; background: var(--surface); border: 2px solid var(--line); border-radius: 18px; }
+  .proj-node.has-players { border-color: var(--accent); }
+  .proj-node.is-escape.has-players { border-color: var(--ok); background: var(--ok-soft); }
+  .proj-dot .icon { width: 2rem; height: 2rem; color: var(--accent); }
+  .is-escape .proj-dot .icon { color: var(--ok); }
+  .proj-number { font-size: clamp(2.6rem, 6vw, 5.5rem); line-height: 1; font-variant-numeric: tabular-nums; }
+  .proj-name { font-weight: 800; font-size: 1.25rem; }
+  .proj-title { font-size: .9rem; color: var(--muted); }
+  .proj-node .bar { width: 100%; }
+}

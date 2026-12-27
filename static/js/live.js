@@ -62,9 +62,8 @@ $("#resume").addEventListener("click", (e) => setStatus(e.target, "active"));
 $("#end").addEventListener("click", (e) => {
   if (confirm("Închei sesiunea? Jucătorii nu mai pot răspunde și primesc raportul.")) setStatus(e.target, "completed");
 });
-$("#project").addEventListener("click", () => {
-  if (document.fullscreenElement) document.exitFullscreen();
-  else $("#board").requestFullscreen?.().catch(showError);
+window.addEventListener("beforeprint", () => {
+  $("#printed").textContent = `Sumarul sesiunii ${$("#code").textContent}, printat la ${new Date().toLocaleString("ro-RO")}.`;
 });
 
 poll();

@@ -4,21 +4,24 @@
 <div id="live" data-session="{{ session_id }}" class="grid grid-cols-1 gap-4">
   <div class="flex flex-wrap items-center justify-between gap-3">
     <div><h1 class="m-0 text-2xl font-extrabold" id="title">Se încarcă…</h1><div class="flex gap-1.5 mt-1" id="tags"></div></div>
-    <div class="flex gap-2" id="controls">
+    <div class="flex flex-wrap gap-2" id="controls">
+      <a class="btn" id="project" href="/sesiuni/{{ session_id }}/proiector" target="_blank" rel="noopener">Mod Proiector</a>
+      <a class="btn" href="/api/sessions/{{ session_id }}/export.csv" download>Exportă CSV</a>
+      <button type="button" class="btn" data-print>Printează / Salvează PDF</button>
       <button class="btn" id="pause" hidden>Pauză</button>
       <button class="btn btn-primary" id="resume" hidden>Reia sesiunea</button>
       <button class="btn btn-danger" id="end" hidden>Încheie sesiunea</button>
     </div>
   </div>
+  <p class="m-0 print-only" id="printed"></p>
   <p class="m-0 note note-bad" id="warning" hidden></p>
   <p class="m-0 note note-warn" id="offline" hidden>Am pierdut legătura cu serverul. Reîncerc…</p>
 
-  <section class="card flex flex-wrap items-center justify-center gap-8 text-center" id="board">
+  <section class="card no-print flex flex-wrap items-center justify-center gap-8 text-center" id="board">
     <div>
       <p class="m-0 muted">Cod de cameră</p>
       <div class="board-code" id="code"></div>
       <p class="m-0 mt-2 text-lg break-all" id="url"></p>
-      <button class="btn mt-3" id="project">Proiectează pe ecran</button>
     </div>
     <img id="qr" alt="Cod QR pentru intrarea în cameră" class="w-56 h-56 bg-white rounded-xl" src="/api/sessions/{{ session_id }}/qr.png">
   </section>

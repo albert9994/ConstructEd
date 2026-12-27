@@ -1,10 +1,13 @@
 """Sesiuni live, monitorizare și analiză longitudinală (doar autori)."""
 from __future__ import annotations
 
+from datetime import datetime, timezone
+
 from fastapi import APIRouter, HTTPException, Request, Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
+import export
 import netinfo
 import services
 from deps import DB, CurrentAuthor
@@ -135,6 +138,16 @@ def live(session_id: int, request: Request, author: CurrentAuthor, db: DB) -> di
         "warning": netinfo.phone_access_warning(request),
         "participants": participants,
         "heatmap": heatmap,
+        # Pentru videoproiector: doar numere, fără nume și scoruri.
+        "class_map": [
+            {
+                "number": number,
+                "title": room.title,
+                "count": sum(not p["completed"] and p["room_number"] == number for p in participants),
+            }
+            for number, room in enumerate(rooms, start=1)
+        ],
+        "escaped": sum(p["completed"] for p in participants),
     }
 
 
@@ -145,6 +158,20 @@ def change_status(session_id: int, data: StatusIn, author: CurrentAuthor, db: DB
         raise HTTPException(409, "Sesiunea este deja încheiată.")
     services.set_session_status(db, session, data.status)
     return {"status": session.status}
+
+
+@router.get("/sessions/{session_id}/export.csv")
+def export_csv(session_id: int, author: CurrentAuthor, db: DB) -> Response:
+    session = _own_session(db, author, session_id)
+    stamp = datetime.now(timezone.utc).astimezone().strftime("%Y-%m-%d")
+    return Response(
+        export.session_csv(session),
+        media_type="text/csv; charset=utf-8",
+        headers={
+            "Content-Disposition": f'attachment; filename="constructed-{session.session_code}-{stamp}.csv"',
+            "Cache-Control": "no-store",
+        },
+    )
 
 
 @router.get("/sessions/{session_id}/qr.png")

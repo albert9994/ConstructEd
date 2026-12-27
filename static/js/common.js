@@ -77,7 +77,11 @@ const store = {
   del(key) { try { localStorage.removeItem(key); } catch { /* ignorat */ } },
 };
 
+/* În PDF apar și răspunsurile pliate. */
+window.addEventListener("beforeprint", () => $$("details").forEach((d) => { d.open = true; }));
+
 document.addEventListener("click", async (event) => {
+  if (event.target.closest("[data-print]")) window.print();
   if (event.target.closest("[data-logout]")) {
     await api("/api/auth/logout", { method: "POST" }).catch(() => {});
     location.href = "/";

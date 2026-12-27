@@ -56,6 +56,11 @@ def live(session_id: int, request: Request, db: DB):
     return _author_page(request, db, "live.html", nav="sessions", session_id=session_id)
 
 
+@router.get("/sesiuni/{session_id}/proiector")
+def projector(session_id: int, request: Request, db: DB):
+    return _author_page(request, db, "projector.html", nav="sessions", session_id=session_id)
+
+
 @router.get("/jucatori")
 def players(request: Request, db: DB):
     return _author_page(request, db, "players.html", nav="players")

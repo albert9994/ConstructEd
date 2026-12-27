@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Mod Proiector · ConstructEd{% endblock %}
+{% block body %}
+<main class="projector" id="projector" data-session="{{ session_id }}">
+  <header class="proj-head">
+    <h1 id="title">Se încarcă…</h1>
+    <div class="flex gap-2">
+      <button type="button" class="btn" id="fullscreen">Ecran complet</button>
+      <a class="btn" href="/sesiuni/{{ session_id }}">Închide</a>
+    </div>
+  </header>
+  <p class="proj-state" id="state" role="status" hidden></p>
+  <section class="proj-join" id="join">
+    <img id="qr" alt="Cod QR pentru intrarea în sesiune" src="/api/sessions/{{ session_id }}/qr.png">
+    <div>
+      <p class="proj-label">Cod de sesiune</p>
+      <p class="proj-code" id="code"></p>
+      <p class="proj-url" id="url"></p>
+      <p class="proj-count"><b id="count">0</b> <span id="count-label">conectați</span></p>
+    </div>
+  </section>
+  <section class="proj-classes" aria-label="Harta clasei">
+    <ol class="proj-map" id="class-map"></ol>
+  </section>
+</main>
+{% endblock %}
+{% block scripts %}
+<script src="/static/js/icons.js"></script>
+<script src="/static/js/projector.js"></script>
+{% endblock %}
