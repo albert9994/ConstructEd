@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Intră în joc · ConstructEd{% endblock %}
+{% block body %}
+<main class="max-w-md mx-auto px-4 py-6 grid gap-5">
+  <a href="/" class="font-extrabold no-underline">ConstructEd</a>
+
+  <section id="who" hidden class="grid gap-3">
+    <h1 class="text-3xl font-extrabold m-0">Cine ești?</h1>
+    <p class="m-0 muted">PIN-ul tău de 4 cifre îți păstrează progresul pe orice telefon sau laptop.</p>
+    <button class="btn btn-lg btn-primary" id="new-player">Prima dată aici</button>
+    <button class="btn btn-lg" id="have-pin">Am deja un PIN</button>
+    <form id="pin-form" class="card grid gap-3" hidden>
+      <label class="label" for="pin">PIN-ul tău</label>
+      <input class="input input-code" id="pin" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required autocomplete="off">
+      <button class="btn btn-primary">Continuă</button>
+      <p class="m-0 text-sm muted">Ai legitimația salvată? Scanează codul QR de pe ea cu camera telefonului.</p>
+    </form>
+  </section>
+
+  <section id="ticket" hidden class="grid gap-3">
+    <h1 class="text-3xl font-extrabold m-0">Legitimația ta de acces</h1>
+    <div class="ticket">
+      <div class="p-4"><img id="qr" alt="Codul QR al legitimației tale" class="w-52 h-52 mx-auto rounded-lg bg-white"></div>
+      <div class="stub"><div class="text-sm">PIN</div><div class="pin" id="new-pin"></div></div>
+    </div>
+    <p class="m-0 note note-warn text-sm">Salvează imaginea sau fă o captură de ecran. Cu PIN-ul ăsta revii data viitoare.</p>
+    <a class="btn" href="/api/player/card.png" download>Salvează legitimația</a>
+    <button class="btn btn-lg btn-primary" id="ticket-done">Am salvat-o, mergi mai departe</button>
+  </section>
+
+  <section id="room" hidden class="grid gap-4">
+    <div class="flex items-center justify-between gap-3">
+      <p class="m-0">Ești conectat cu PIN <b id="me-pin"></b></p>
+      <button class="btn btn-sm" id="switch">Nu sunt eu</button>
+    </div>
+    <form id="code-form" class="card grid gap-3">
+      <label class="label" for="code">Codul camerei</label>
+      <input class="input input-code" id="code" maxlength="6" minlength="6" required autocomplete="off" autocapitalize="characters" spellcheck="false">
+      <button class="btn btn-primary" id="code-next">Caută camera</button>
+    </form>
+    <form id="name-form" class="card grid gap-3" hidden>
+      <div><h2 class="m-0 text-xl font-extrabold" id="mission-title"></h2><p class="m-0 mt-1 muted text-sm" id="mode-help"></p></div>
+      <label class="label" for="name" id="name-label"></label>
+      <input class="input" id="name" maxlength="60" autocomplete="off" required>
+      <button class="btn btn-lg btn-primary">Începe misiunea</button>
+    </form>
+    <div id="games" class="grid gap-2"></div>
+    <details class="text-sm">
+      <summary class="cursor-pointer muted">Arată legitimația mea</summary>
+      <img id="my-qr" alt="Codul QR al legitimației tale" class="w-44 h-44 bg-white rounded-lg mt-2" loading="lazy">
+      <a class="btn btn-sm mt-2" href="/api/player/card.png" download>Salvează legitimația</a>
+    </details>
+  </section>
+</main>
+{% endblock %}
+{% block scripts %}<script src="/static/js/join.js"></script>{% endblock %}

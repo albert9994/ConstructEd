@@ -1,0 +1,50 @@
+{% extends "author_base.html" %}
+{% block title %}Misiuni · ConstructEd{% endblock %}
+{% block main %}
+<div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+  <h1 class="m-0 text-3xl font-extrabold">Misiuni</h1>
+  <button class="btn btn-primary" id="new-mission">Misiune nouă</button>
+</div>
+<div class="seg mb-4" role="group" aria-label="Filtru categorie">
+  <button data-filter="" aria-pressed="true">Toate</button>
+  <button data-filter="education" aria-pressed="false">Educație</button>
+  <button data-filter="corporate" aria-pressed="false">Corporate</button>
+</div>
+<div id="missions" class="grid gap-4 md:grid-cols-2"></div>
+
+<dialog class="sheet" id="launch">
+  <form id="launch-form" class="grid gap-4">
+    <h2 class="m-0 text-xl font-extrabold">Lansează o sesiune live</h2>
+    <p class="m-0" id="launch-title"></p>
+    <fieldset class="grid gap-2 border-0 p-0 m-0">
+      <legend class="label">Cum apar jucătorii în cameră?</legend>
+      <label class="choice"><input type="radio" name="identity_mode" value="anonymous" checked>
+        <span><b>Anonim</b><br><span class="muted text-sm">Fiecare își alege un nickname. Progresul rămâne legat de PIN.</span></span></label>
+      <label class="choice"><input type="radio" name="identity_mode" value="identified">
+        <span><b>Identificat</b><br><span class="muted text-sm">Numele real este obligatoriu. Pentru evaluări și audit.</span></span></label>
+    </fieldset>
+    <div class="flex gap-2 justify-end">
+      <button type="button" class="btn" data-close>Renunță</button>
+      <button class="btn btn-primary">Lansează sesiunea</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="sheet" id="create">
+  <form id="create-form" class="grid gap-3">
+    <h2 class="m-0 text-xl font-extrabold">Misiune nouă</h2>
+    <div><label class="label" for="c-title">Titlu</label><input class="input" id="c-title" name="title" required maxlength="160"></div>
+    <div><label class="label" for="c-desc">Descriere scurtă</label><textarea class="input" id="c-desc" name="description" maxlength="2000"></textarea></div>
+    <div class="grid sm:grid-cols-2 gap-3">
+      <div><label class="label" for="c-cat">Categorie</label><select class="input" id="c-cat" name="category">
+        <option value="education">Educație</option><option value="corporate" {% if author.role_type == "hr" %}selected{% endif %}>Corporate</option></select></div>
+      <div><label class="label" for="c-min">Durată estimată (minute)</label><input class="input" id="c-min" name="estimated_minutes" type="number" min="1" max="240" value="20" required></div>
+    </div>
+    <div class="flex gap-2 justify-end">
+      <button type="button" class="btn" data-close>Renunță</button>
+      <button class="btn btn-primary">Creează și adaugă camere</button>
+    </div>
+  </form>
+</dialog>
+{% endblock %}
+{% block scripts %}<script src="/static/js/dashboard.js"></script>{% endblock %}

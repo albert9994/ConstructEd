@@ -1,0 +1,132 @@
+/* Ordinea straturilor: utilitarele Tailwind trebuie să poată suprascrie componentele. */
+@layer theme, base, components, utilities;
+
+@layer base {
+  :root {
+    --bg: #f3f5fb; --surface: #ffffff; --sunken: #e9edf7; --line: #d6dceb;
+    --text: #14213d; --muted: #56617e;
+    --accent: #2f55d4; --accent-text: #ffffff; --accent-soft: #e6ebfc;
+    --ok: #17704a; --ok-soft: #e2f4ea; --warn: #8a5300; --warn-soft: #fff1d6;
+    --bad: #b42318; --bad-soft: #fdebe9;
+    --radius: 14px;
+  }
+  /* Educație: indicatoare de aeroport (galben de semnalizare pe bleumarin). */
+  body[data-theme="education"] { --accent: #ffc400; --accent-text: #14213d; --accent-soft: #fff3c2; --bg: #f6f7fb; }
+  /* Corporate: sală de criză, întunecată și sobră. */
+  body[data-theme="corporate"] {
+    color-scheme: dark;
+    --bg: #0e131b; --surface: #171e2a; --sunken: #111824; --line: #2b3648;
+    --text: #e9edf5; --muted: #9ba7bd;
+    --accent: #ff6b5e; --accent-text: #1a0b09; --accent-soft: #3a1f22;
+    --ok: #6fd3a3; --ok-soft: #14322a; --warn: #f2c063; --warn-soft: #352a13;
+    --bad: #ff8d84; --bad-soft: #3b1d1f;
+  }
+  body {
+    margin: 0; min-height: 100vh; background: var(--bg); color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+    line-height: 1.55; -webkit-text-size-adjust: 100%;
+  }
+  h1, h2, h3 { line-height: 1.2; letter-spacing: -0.015em; text-wrap: balance; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+  a { color: inherit; }
+}
+
+@layer components {
+  /* Fără asta, un text lung pe un rând lățește toată grila peste ecran. */
+  .grid > * { min-width: 0; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.1rem; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: .45rem;
+    min-height: 44px; padding: .55rem 1.05rem; border-radius: 10px; border: 1px solid var(--line);
+    background: var(--surface); color: var(--text); font-weight: 650; cursor: pointer; text-decoration: none;
+  }
+  .btn:hover:not(:disabled) { border-color: var(--muted); }
+  .btn:disabled { opacity: .55; cursor: default; }
+  .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+  .btn-primary:hover:not(:disabled) { border-color: var(--text); }
+  .btn-danger { color: var(--bad); }
+  .btn-sm { min-height: 34px; padding: .25rem .65rem; font-size: .875rem; border-radius: 8px; }
+  .btn-lg { min-height: 56px; font-size: 1.1rem; }
+  .label { display: block; font-weight: 650; font-size: .92rem; margin-bottom: .3rem; }
+  .input {
+    width: 100%; box-sizing: border-box; min-height: 46px; padding: .6rem .8rem; font: inherit; font-size: 1rem;
+    color: var(--text); background: var(--sunken); border: 1px solid var(--line); border-radius: 10px;
+  }
+  textarea.input { min-height: 8rem; resize: vertical; }
+  .input-code {
+    text-align: center; font-size: 2rem; font-weight: 800; letter-spacing: .28em; text-transform: uppercase;
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; min-height: 68px;
+  }
+  .muted { color: var(--muted); }
+  .tag {
+    display: inline-flex; align-items: center; padding: .1rem .55rem; border-radius: 999px;
+    background: var(--sunken); border: 1px solid var(--line); font-size: .8rem; font-weight: 600;
+  }
+  .tag-ok { background: var(--ok-soft); color: var(--ok); border-color: transparent; }
+  .tag-warn { background: var(--warn-soft); color: var(--warn); border-color: transparent; }
+  .tag-bad { background: var(--bad-soft); color: var(--bad); border-color: transparent; }
+  .chip {
+    display: inline-flex; align-items: center; gap: .25rem; padding: .15rem .25rem .15rem .6rem;
+    border-radius: 8px; background: var(--sunken); border: 1px solid var(--line); font-size: .875rem;
+  }
+  .chip button { border: 0; background: none; cursor: pointer; color: var(--muted); min-width: 24px; min-height: 24px; font-size: 1rem; }
+  .note { border-radius: 10px; padding: .7rem .9rem; background: var(--accent-soft); }
+  .note-ok { background: var(--ok-soft); }
+  .note-warn { background: var(--warn-soft); }
+  .note-bad { background: var(--bad-soft); }
+  .bar { height: 9px; background: var(--sunken); border-radius: 999px; overflow: hidden; }
+  .bar > span { display: block; height: 100%; background: var(--accent); border-radius: inherit; }
+
+  /* Traseul camerelor: stații legate printr-o linie. */
+  .route { display: flex; list-style: none; margin: 0; padding: 0; }
+  .route li { flex: 1; position: relative; text-align: center; font-size: .78rem; color: var(--muted); }
+  .route li::before {
+    content: ""; position: absolute; top: 10px; left: -50%; width: 100%; height: 4px; background: var(--line);
+  }
+  .route li:first-child::before { display: none; }
+  .route li b {
+    position: relative; display: grid; place-items: center; width: 24px; height: 24px; margin: 0 auto .2rem;
+    border-radius: 50%; border: 3px solid var(--line); background: var(--surface); font-size: .75rem;
+  }
+  .route li.done::before, .route li.current::before { background: var(--accent); }
+  .route li.done b { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+  .route li.current { color: var(--text); font-weight: 700; }
+  .route li.current b { border-color: var(--accent); }
+
+  .story { white-space: pre-line; border-left: 5px solid var(--accent); }
+  .choice {
+    display: flex; gap: .7rem; align-items: flex-start; width: 100%; text-align: left; padding: .8rem .9rem;
+    border: 2px solid var(--line); border-radius: 12px; background: var(--surface); color: inherit; cursor: pointer;
+  }
+  .choice:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+  .choice input { margin-top: .3rem; accent-color: var(--accent); }
+
+  /* Legitimația: un bilet cu perforație. */
+  .ticket { background: #14213d; color: #fff; border-radius: 18px; overflow: hidden; text-align: center; }
+  .ticket .stub { border-top: 3px dashed #7785ab; padding: 1rem; }
+  .ticket .pin { font-size: 3.6rem; font-weight: 850; letter-spacing: .3em; padding-left: .3em; font-variant-numeric: tabular-nums; }
+  .board-code {
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-weight: 850; line-height: 1;
+    font-size: clamp(2.6rem, 9vw, 6rem); letter-spacing: .12em;
+  }
+
+  .table { width: 100%; border-collapse: collapse; font-size: .94rem; }
+  .table th { text-align: left; font-size: .82rem; color: var(--muted); font-weight: 650; padding: .45rem .6rem; }
+  .table td { padding: .6rem; border-top: 1px solid var(--line); vertical-align: middle; }
+  .seg { display: inline-flex; background: var(--sunken); border: 1px solid var(--line); border-radius: 12px; padding: 3px; gap: 3px; }
+  .seg button { border: 0; background: transparent; color: var(--muted); font: inherit; font-weight: 650; padding: .45rem .9rem; border-radius: 9px; cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgb(20 33 61 / .18); }
+
+  dialog.sheet {
+    width: min(760px, calc(100vw - 1.5rem)); max-height: calc(100vh - 1.5rem); margin: auto; padding: 1.25rem;
+    border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--text);
+  }
+  dialog.sheet::backdrop { background: rgb(9 14 28 / .6); }
+
+  #toasts { position: fixed; left: 50%; bottom: 1rem; transform: translateX(-50%); width: min(92vw, 30rem); z-index: 60; display: grid; gap: .5rem; }
+  .toast { padding: .75rem 1rem; border-radius: 10px; background: #14213d; color: #fff; box-shadow: 0 8px 24px rgb(0 0 0 / .25); }
+  .toast-bad { background: #8f1d13; }
+}
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }

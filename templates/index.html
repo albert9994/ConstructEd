@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block body %}
+<main class="min-h-screen max-w-xl mx-auto px-4 py-8 flex flex-col justify-center gap-7">
+  <div>
+    <p class="m-0 font-extrabold text-xl">ConstructEd</p>
+    <h1 class="text-4xl sm:text-5xl font-extrabold mt-3 mb-2">Scrie codul de pe ecran</h1>
+    <p class="m-0 muted">Intri în camera profesorului sau a trainerului de pe telefon, fără cont și fără parolă.</p>
+  </div>
+  <form id="code-form" class="grid gap-3">
+    <label for="code" class="label">Codul camerei (6 caractere)</label>
+    <input id="code" class="input input-code" maxlength="6" minlength="6" required autocomplete="off" autocapitalize="characters" spellcheck="false">
+    <button class="btn btn-lg btn-primary">Intru în cameră</button>
+  </form>
+  <div class="flex flex-wrap gap-3">
+    <a class="btn" href="/intra">Am PIN sau vreau unul</a>
+    <a class="btn" href="/autor">Sunt profesor sau trainer</a>
+  </div>
+</main>
+{% endblock %}
+{% block scripts %}
+<script>
+  $("#code-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    location.href = "/intra?cod=" + encodeURIComponent($("#code").value.trim().toUpperCase());
+  });
+</script>
+{% endblock %}

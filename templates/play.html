@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Misiune în curs · ConstructEd{% endblock %}
+{% block body %}
+<header class="sticky top-0 z-20 bg-(--surface) border-b border-(--line)">
+  <div class="max-w-2xl mx-auto px-4 pt-2 pb-2">
+    <div class="flex items-center justify-between gap-3 text-sm">
+      <b class="truncate" id="who"></b>
+      <span class="whitespace-nowrap"><span id="timer" class="tag" title="Timp orientativ"></span> <span class="tag" id="score"></span></span>
+    </div>
+    <ol class="route mt-2" id="route" aria-label="Progresul camerelor"></ol>
+  </div>
+</header>
+<main class="max-w-2xl mx-auto px-4 py-5 grid gap-4" id="stage" data-participant="{{ participant_id }}">
+  <p class="muted">Se încarcă misiunea…</p>
+</main>
+<div id="paused" hidden class="fixed inset-0 z-30 grid place-items-center p-6 bg-(--bg)/95 text-center" role="alertdialog" aria-label="Sesiune în pauză">
+  <div><h2 class="text-3xl font-extrabold">Pauză</h2><p class="muted">Organizatorul a oprit temporar sesiunea. Progresul tău e salvat și jocul continuă singur.</p></div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="/static/js/feedback.js"></script>
+<script src="/static/js/play.js"></script>
+{% endblock %}

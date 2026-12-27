@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Raport personal · ConstructEd{% endblock %}
+{% block body %}
+<main class="max-w-2xl mx-auto px-4 py-6 grid gap-4" id="report" data-url="{{ report_url }}">
+  <p class="muted">Se pregătește raportul…</p>
+</main>
+<p class="max-w-2xl mx-auto px-4 pb-8">
+  {% if author %}<a class="btn" href="/jucatori">Înapoi la jucători</a>{% else %}<a class="btn" href="/intra">Înapoi la camerele mele</a>{% endif %}
+</p>
+{% endblock %}
+{% block scripts %}
+<script src="/static/js/feedback.js"></script>
+<script src="/static/js/report.js"></script>
+{% endblock %}

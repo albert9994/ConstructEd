@@ -1,0 +1,26 @@
+{% extends "author_base.html" %}
+{% block title %}Jucători · ConstructEd{% endblock %}
+{% block main %}
+<h1 class="mt-0 text-3xl font-extrabold">Jucători</h1>
+<p class="muted">Un profil pentru fiecare PIN: sesiunile anonime și cele cu nume real, împreună.</p>
+<label class="label" for="search">Caută după PIN, nume sau nickname</label>
+<input class="input max-w-sm mb-3" id="search" type="search">
+<div class="card overflow-x-auto"><table class="table"><thead><tr><th>PIN</th><th>Nume real</th><th>Nickname-uri folosite</th><th>Sesiuni</th><th>Medie</th><th>Ultima dată</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+{% endblock %}
+{% block scripts %}
+<script>
+  let players = [];
+  function render() {
+    const needle = $("#search").value.trim().toLowerCase();
+    const found = players.filter((p) => !needle || [p.pin, p.real_name, ...p.nicknames].join(" ").toLowerCase().includes(needle));
+    $("#rows").innerHTML = found.map((p) => `<tr>
+      <td class="font-mono font-bold">${p.pin}</td><td>${p.real_name ? esc(p.real_name) : '<span class="muted">necunoscut</span>'}</td>
+      <td>${p.nicknames.map((n) => `<span class="tag">${esc(n)}</span>`).join(" ")}</td><td>${p.sessions}</td>
+      <td>${p.average_percent === null ? "" : p.average_percent + "%"}</td><td class="whitespace-nowrap">${formatDate(p.last_played)}</td>
+      <td><a class="btn btn-sm" href="/jucatori/${p.id}">Evoluție</a></td></tr>`).join("")
+      || '<tr><td colspan="7" class="muted">Niciun jucător găsit.</td></tr>';
+  }
+  $("#search").addEventListener("input", render);
+  api("/api/players").then((data) => { players = data; render(); }).catch(showError);
+</script>
+{% endblock %}
