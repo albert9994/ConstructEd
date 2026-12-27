@@ -1,0 +1,213 @@
+"""Logica de joc partajată între API și seed."""
+from __future__ import annotations
+
+import secrets
+import uuid
+from typing import Any
+
+from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+import evaluator
+from database import utcnow
+from models import LiveSession, Mission, Player, Question, Room, SessionParticipant, Submission
+
+# Fără 0/O, 1/I/L: codul se copiază ușor de pe tablă.
+CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
+
+BADGES = {
+    "education": [(85, "Comunicare Exemplară"), (70, "Navigator Încrezător"), (50, "Explorer în Progres"), (0, "Explorer în Formare")],
+    "corporate": [(85, "Strategist de Criză"), (70, "Coordonator de Incident"), (50, "Analist Operațional"), (0, "Profil în Dezvoltare")],
+}
+
+
+def percent(score: float, maximum: float) -> int:
+    return round(100 * score / maximum) if maximum else 0
+
+
+def badge_for(category: str, value: int) -> str:
+    return next(name for threshold, name in BADGES[category] if value >= threshold)
+
+
+def mission_max_score(mission: Mission) -> float:
+    return float(sum(q.points for room in mission.rooms for q in room.questions))
+
+
+def mission_problems(mission: Mission) -> list[str]:
+    """De ce nu poate fi lansată misiunea (listă goală = gata de lansare)."""
+    if not mission.rooms:
+        return ["Adaugă cel puțin o cameră."]
+    return [f"Camera „{room.title}” nu are întrebări." for room in mission.rooms if not room.questions]
+
+
+def create_player(db: Session, pin: str | None = None) -> Player:
+    for _ in range(50):
+        candidate = pin
+        if candidate is None:
+            used = set(db.scalars(select(Player.access_pin)))
+            free = 10000 - len(used)
+            if free <= 0:
+                raise RuntimeError("Toate cele 10.000 de PIN-uri sunt folosite.")
+            candidate = f"{secrets.randbelow(10000):04d}"
+            if candidate in used:
+                continue
+        player = Player(player_uuid=str(uuid.uuid4()), access_pin=candidate)
+        db.add(player)
+        try:
+            db.commit()
+            return player
+        except IntegrityError:
+            db.rollback()
+            if pin is not None:
+                raise
+    raise RuntimeError("Nu am putut genera un PIN unic. Încearcă din nou.")
+
+
+def new_session_code(db: Session) -> str:
+    while True:
+        code = "".join(secrets.choice(CODE_ALPHABET) for _ in range(6))
+        if db.scalar(select(LiveSession.id).where(LiveSession.session_code == code)) is None:
+            return code
+
+
+def refresh_totals(db: Session, participant: SessionParticipant) -> None:
+    """Scorul e mereu suma răspunsurilor salvate (fără actualizări incrementale pierdute)."""
+    participant.total_score = round(
+        db.scalar(
+            select(func.coalesce(func.sum(Submission.score_awarded), 0.0)).where(
+                Submission.participant_id == participant.id
+            )
+        ),
+        1,
+    )
+
+
+def submit_answer(db: Session, participant: SessionParticipant, question: Question, room: Room, answer: str) -> Submission:
+    """O singură încercare per întrebare; o retrimitere întoarce răspunsul deja salvat."""
+    existing = select(Submission).where(
+        Submission.participant_id == participant.id, Submission.question_id == question.id
+    )
+    saved = db.scalar(existing)
+    if saved:
+        return saved
+    result = evaluator.evaluate(question, answer, room.passing_score_percent)
+    submission = Submission(
+        participant_id=participant.id,
+        question_id=question.id,
+        room_id=room.id,
+        submitted_answer=answer,
+        score_awarded=result["score"],
+        max_score=result["max_score"],
+        is_passed=result["is_passed"],
+        feedback_json=result,
+    )
+    db.add(submission)
+    try:
+        db.flush()
+    except IntegrityError:
+        db.rollback()
+        return db.scalar(existing)
+    refresh_totals(db, participant)
+    db.commit()
+    return submission
+
+
+def finish_participant(participant: SessionParticipant) -> None:
+    mission = participant.session.mission
+    participant.completed_at = utcnow()
+    participant.rank_badge = badge_for(mission.category, percent(participant.total_score, participant.max_possible_score))
+
+
+def set_session_status(db: Session, session: LiveSession, status: str) -> None:
+    session.status = status
+    if status == "completed":
+        session.ended_at = utcnow()
+        for participant in session.participants:
+            if participant.rank_badge is None:  # neterminat: badge pe ce a rezolvat
+                participant.rank_badge = badge_for(
+                    session.mission.category, percent(participant.total_score, participant.max_possible_score)
+                )
+    db.commit()
+
+
+def option_text(question: Question, option_id: str | None) -> str:
+    return next((o["text"] for o in question.options_json or [] if o["id"] == option_id), option_id or "")
+
+
+def submission_view(submission: Submission, question: Question) -> dict[str, Any]:
+    feedback = dict(submission.feedback_json)
+    view = {
+        "question_id": question.id,
+        "answer": submission.submitted_answer,
+        "score": submission.score_awarded,
+        "max_score": submission.max_score,
+        "is_passed": submission.is_passed,
+        "feedback": feedback,
+    }
+    if question.q_type != "free_text":
+        view["answer_text"] = option_text(question, submission.submitted_answer)
+        view["correct_text"] = option_text(question, question.correct_option_id)
+    return view
+
+
+def build_report(participant: SessionParticipant) -> dict[str, Any]:
+    session = participant.session
+    mission = session.mission
+    answered = {s.question_id: s for s in participant.submissions}
+    reveal = session.status == "completed" or participant.completed_at is not None
+    rooms = []
+    for number, room in enumerate(mission.rooms, start=1):
+        items = []
+        for question in room.questions:
+            submission = answered.get(question.id)
+            item: dict[str, Any] = {
+                "question_id": question.id,
+                "q_type": question.q_type,
+                "prompt": question.prompt_text,
+                "competency": question.competency,
+                "points": question.points,
+                "submission": submission_view(submission, question) if submission else None,
+            }
+            if submission is None and reveal and question.q_type != "free_text":
+                item["correct_text"] = option_text(question, question.correct_option_id)
+            items.append(item)
+        score = round(sum(answered[q.id].score_awarded for q in room.questions if q.id in answered), 1)
+        maximum = float(sum(q.points for q in room.questions))
+        rooms.append(
+            {
+                "number": number,
+                "title": room.title,
+                "score": score,
+                "max_score": maximum,
+                "percent": percent(score, maximum),
+                "passed": percent(score, maximum) >= room.passing_score_percent,
+                "passing_percent": room.passing_score_percent,
+                "questions": items,
+            }
+        )
+    value = percent(participant.total_score, participant.max_possible_score)
+    return {
+        "participant_id": participant.id,
+        "display_name": participant.display_name,
+        "mission": {"title": mission.title, "category": mission.category},
+        "identity_mode": session.identity_mode,
+        "session_status": session.status,
+        "completed": participant.completed_at is not None,
+        "score": participant.total_score,
+        "max_score": participant.max_possible_score,
+        "percent": value,
+        "rank_badge": participant.rank_badge,
+        "rooms": rooms,
+        "competencies": competency_scores(participant),
+    }
+
+
+def competency_scores(participant: SessionParticipant) -> list[dict[str, Any]]:
+    totals: dict[str, list[float]] = {}
+    for submission in participant.submissions:
+        name = submission.question.competency or "General"
+        bucket = totals.setdefault(name, [0.0, 0.0])
+        bucket[0] += submission.score_awarded
+        bucket[1] += submission.max_score
+    return [{"name": n, "percent": percent(s, m)} for n, (s, m) in sorted(totals.items())]

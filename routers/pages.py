@@ -1,0 +1,92 @@
+"""Paginile HTML. Datele se încarcă din API; aici doar verificăm accesul."""
+from __future__ import annotations
+
+from fastapi import APIRouter, Request
+from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.templating import Jinja2Templates
+
+import config
+from deps import DB, author_from_request, player_from_request
+
+router = APIRouter(include_in_schema=False)
+templates = Jinja2Templates(directory=config.BASE_DIR / "templates")
+
+
+def render(request: Request, name: str, status_code: int = 200, **context) -> HTMLResponse:
+    return templates.TemplateResponse(request, name, context, status_code=status_code)
+
+
+def _author_page(request: Request, db, name: str, **context):
+    author = author_from_request(request, db)
+    if author is None:
+        return RedirectResponse("/autor", status_code=303)
+    return render(request, name, author=author, **context)
+
+
+@router.get("/")
+def home(request: Request):
+    return render(request, "index.html")
+
+
+@router.get("/autor")
+def auth_page(request: Request, db: DB):
+    if author_from_request(request, db):
+        return RedirectResponse("/dashboard", status_code=303)
+    demo = {"email": config.DEMO_EMAIL, "password": config.DEMO_PASSWORD} if config.DEMO_MODE else None
+    return render(request, "auth.html", demo=demo, allow_registration=config.ALLOW_REGISTRATION)
+
+
+@router.get("/dashboard")
+def dashboard(request: Request, db: DB):
+    return _author_page(request, db, "dashboard.html", nav="missions")
+
+
+@router.get("/misiuni/{mission_id}")
+def editor(mission_id: int, request: Request, db: DB):
+    return _author_page(request, db, "editor.html", nav="missions", mission_id=mission_id)
+
+
+@router.get("/sesiuni")
+def sessions(request: Request, db: DB):
+    return _author_page(request, db, "sessions.html", nav="sessions")
+
+
+@router.get("/sesiuni/{session_id}")
+def live(session_id: int, request: Request, db: DB):
+    return _author_page(request, db, "live.html", nav="sessions", session_id=session_id)
+
+
+@router.get("/jucatori")
+def players(request: Request, db: DB):
+    return _author_page(request, db, "players.html", nav="players")
+
+
+@router.get("/jucatori/{player_id}")
+def player_detail(player_id: int, request: Request, db: DB):
+    return _author_page(request, db, "player_detail.html", nav="players", player_id=player_id)
+
+
+@router.get("/rezultate/{participant_id}")
+def author_report(participant_id: int, request: Request, db: DB):
+    return _author_page(
+        request, db, "report.html", nav="players", report_url=f"/api/participants/{participant_id}/report"
+    )
+
+
+@router.get("/intra")
+def join_page(request: Request):
+    return render(request, "join.html")
+
+
+@router.get("/joc/{participant_id}")
+def play_page(participant_id: int, request: Request, db: DB):
+    if player_from_request(request, db) is None:
+        return RedirectResponse("/intra", status_code=303)
+    return render(request, "play.html", participant_id=participant_id)
+
+
+@router.get("/raport/{participant_id}")
+def report_page(participant_id: int, request: Request, db: DB):
+    if player_from_request(request, db) is None:
+        return RedirectResponse("/intra", status_code=303)
+    return render(request, "report.html", nav=None, author=None, report_url=f"/api/play/{participant_id}/report")
