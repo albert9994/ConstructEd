@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block body %}
-<main class="min-h-screen max-w-4xl mx-auto px-4 py-6 flex flex-col justify-center gap-6">
+<main class="min-h-dvh max-w-4xl mx-auto px-4 py-6 flex flex-col justify-center gap-6">
   <header>
     <p class="m-0 font-extrabold text-xl">ConstructEd</p>
     <h1 class="text-3xl sm:text-4xl font-extrabold mt-2 mb-0 text-balance">Lecții și simulări care se joacă ca un escape room</h1>
@@ -24,7 +24,7 @@
 </main>
 {% endblock %}
 {% block scripts %}
-<script>
+<script nonce="{{ request.state.csp_nonce }}">
   $("#code-form").addEventListener("submit", (event) => {
     event.preventDefault();
     location.href = "/intra?cod=" + encodeURIComponent($("#code").value.trim().toUpperCase());

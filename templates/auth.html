@@ -29,7 +29,7 @@
 </main>
 {% endblock %}
 {% block scripts %}
-<script>
+<script nonce="{{ request.state.csp_nonce }}">
   $$("[data-tab]").forEach((tab) => tab.addEventListener("click", () => {
     $$("[data-tab]").forEach((t) => t.setAttribute("aria-pressed", String(t === tab)));
     $("#login").hidden = tab.dataset.tab !== "login";

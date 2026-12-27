@@ -28,7 +28,6 @@ class Player(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     player_uuid: Mapped[str] = mapped_column(String(36), unique=True)
     access_pin: Mapped[str] = mapped_column(String(4), unique=True)
-    known_real_name: Mapped[str | None] = mapped_column(String(80))
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
 
     participations: Mapped[list[SessionParticipant]] = relationship(back_populates="player")

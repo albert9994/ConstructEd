@@ -84,14 +84,22 @@ class RateLimiter:
             hits.popleft()
         return hits
 
-    def check(self, request: Request) -> None:
+    def attempt(self, request: Request) -> float:
+        """Numără încercarea înainte de a o verifica, ca cererile paralele să nu treacă toate de limită."""
         with self._lock:
-            if len(self._trim(client_key(request))) >= self.limit:
+            hits = self._trim(client_key(request))
+            if len(hits) >= self.limit:
                 raise HTTPException(429, "Prea multe încercări. Așteaptă câteva minute și încearcă din nou.")
+            stamp = time.monotonic()
+            hits.append(stamp)
+            return stamp
 
-    def record(self, request: Request) -> None:
+    def refund(self, request: Request, stamp: float) -> None:
+        """O încercare reușită nu se numără."""
         with self._lock:
-            self._trim(client_key(request)).append(time.monotonic())
+            hits = self._trim(client_key(request))
+            if stamp in hits:
+                hits.remove(stamp)
 
 
 def client_key(request: Request) -> str:

@@ -8,7 +8,7 @@
 <div class="card overflow-x-auto"><table class="table stack"><thead><tr><th>PIN</th><th>Nume real</th><th>Nickname-uri folosite</th><th>Sesiuni</th><th>Medie</th><th>Ultima dată</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
 {% endblock %}
 {% block scripts %}
-<script>
+<script nonce="{{ request.state.csp_nonce }}">
   let players = [];
   function render() {
     const needle = $("#search").value.trim().toLowerCase();

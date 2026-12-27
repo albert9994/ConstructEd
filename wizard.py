@@ -13,7 +13,6 @@ import logging
 import os
 import random
 import re
-from typing import Any
 
 import mission_io
 import rubric_generator

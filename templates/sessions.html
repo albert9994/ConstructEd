@@ -5,7 +5,7 @@
 <div class="card overflow-x-auto"><table class="table stack"><thead><tr><th>Cod</th><th>Misiune</th><th>Mod</th><th>Stare</th><th>Jucători</th><th>Data</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
 {% endblock %}
 {% block scripts %}
-<script>
+<script nonce="{{ request.state.csp_nonce }}">
   api("/api/sessions").then((sessions) => {
     $("#rows").innerHTML = sessions.map((s) => `<tr>
       <td class="font-mono font-bold">${esc(s.session_code)}</td><td>${esc(s.mission_title)}</td><td>${MODE[s.identity_mode]}</td>

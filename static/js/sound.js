@@ -10,7 +10,7 @@ const sound = (() => {
     const Audio = window.AudioContext || window.webkitAudioContext;
     if (muted || !Audio || (navigator.userActivation && !navigator.userActivation.hasBeenActive)) return null;
     context ||= new Audio();
-    if (context.state === "suspended") context.resume();
+    if (context.state !== "running") context.resume(); // iOS are și starea „interrupted”
     return context;
   }
 
@@ -30,6 +30,18 @@ const sound = (() => {
     oscillator.start(start);
     oscillator.stop(start + duration + 0.02);
   }
+
+  /* iOS Safari pornește sunetul doar dintr-un gest. Îl deblocăm la primul tap oriunde pe pagină,
+     ca sunetele venite fără atingere (mesajul organizatorului) să se audă. */
+  function unlock() {
+    const ctx = audio();
+    if (!ctx || ctx.state === "running") return;
+    const source = ctx.createBufferSource();
+    source.buffer = ctx.createBuffer(1, 1, 22050); // o mostră de liniște
+    source.connect(ctx.destination);
+    source.start(0);
+  }
+  for (const type of ["pointerup", "touchend", "click", "keydown"]) document.addEventListener(type, unlock, { capture: true, passive: true });
 
   return {
     get muted() { return muted; },

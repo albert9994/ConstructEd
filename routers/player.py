@@ -1,6 +1,8 @@
 """Fluxul jucătorului: identitate fără cont, intrare în cameră, joc și raport."""
 from __future__ import annotations
 
+import unicodedata
+
 from fastapi import APIRouter, HTTPException, Request, Response
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -47,33 +49,35 @@ def _player_view(db: Session, player: Player) -> dict:
 
 @router.post("/player/new", status_code=201)
 def new_player(request: Request, response: Response, db: DB) -> dict:
-    security.new_players.check(request)
+    security.new_players.attempt(request)
     player = services.create_player(db)
-    security.new_players.record(request)
     security.set_login_cookie(request, response, "player", player.id)
     return _player_view(db, player)
 
 
-def _enter(request: Request, response: Response, db: Session, player: Player | None, message: str) -> dict:
+def _enter(
+    request: Request, response: Response, db: Session, player: Player | None, message: str, attempt: float
+) -> dict:
     if player is None:
-        security.pin_failures.record(request)
         raise HTTPException(404, message)
+    security.pin_failures.refund(request, attempt)
     security.set_login_cookie(request, response, "player", player.id)
     return _player_view(db, player)
 
 
 @router.post("/player/login")
 def pin_login(data: PinIn, request: Request, response: Response, db: DB) -> dict:
-    security.pin_failures.check(request)
+    attempt = security.pin_failures.attempt(request)
     player = db.scalar(select(Player).where(Player.access_pin == data.pin))
-    return _enter(request, response, db, player, "Nu găsesc acest PIN. Verifică cifrele sau alege „Prima dată aici”.")
+    message = "Nu găsesc acest PIN. Verifică cifrele sau alege „Prima dată aici”."
+    return _enter(request, response, db, player, message, attempt)
 
 
 @router.post("/player/resume")
 def key_login(data: KeyIn, request: Request, response: Response, db: DB) -> dict:
-    security.pin_failures.check(request)
+    attempt = security.pin_failures.attempt(request)
     player = db.scalar(select(Player).where(Player.player_uuid == data.key))
-    return _enter(request, response, db, player, "Legitimația nu mai este valabilă. Intră cu PIN-ul.")
+    return _enter(request, response, db, player, "Legitimația nu mai este valabilă. Intră cu PIN-ul.", attempt)
 
 
 @router.post("/player/logout", status_code=204)
@@ -105,11 +109,11 @@ def my_card(request: Request, player: CurrentPlayer) -> Response:
 
 
 def _session_by_code(request: Request, db: Session, code: str) -> LiveSession:
-    security.code_failures.check(request)
+    attempt = security.code_failures.attempt(request)
     session = db.scalar(select(LiveSession).where(LiveSession.session_code == code.strip().upper()))
     if session is None:
-        security.code_failures.record(request)
         raise HTTPException(404, "Nu există nicio cameră cu acest cod. Verifică literele de pe ecran.")
+    security.code_failures.refund(request, attempt)
     return session
 
 
@@ -137,6 +141,22 @@ def lookup_code(code: str, request: Request, db: DB) -> dict:
     }
 
 
+# Caractere care nu se văd pe ecran, deși nu sunt clasificate ca „de control”.
+_BLANK = {"\u115f", "\u1160", "\u3164", "\uffa0", "\u2800"}
+
+
+def _clean_name(raw: str) -> str:
+    """Scoate caracterele invizibile sau care inversează textul; „Ș” scris în două feluri devine același."""
+    text = " ".join(unicodedata.normalize("NFKC", raw).split())
+    # U+200D leagă emoji compuse, deci rămâne în nume (dar nu contează la comparare, vezi _name_key).
+    kept = (c for c in text if c == "\u200d" or (c not in _BLANK and unicodedata.category(c) not in {"Cc", "Cf", "Co", "Cs"}))
+    return " ".join("".join(kept).split()).strip("\u200d ")
+
+
+def _name_key(name: str) -> str:
+    return "".join(c for c in name if c != "\u200d" and not "\ufe00" <= c <= "\ufe0f").casefold()
+
+
 @router.post("/join")
 def join(data: JoinIn, request: Request, player: CurrentPlayer, db: DB) -> dict:
     session = _session_by_code(request, db, data.code)
@@ -146,14 +166,14 @@ def join(data: JoinIn, request: Request, player: CurrentPlayer, db: DB) -> dict:
     if session.status == "completed":
         raise HTTPException(410, "Sesiunea s-a încheiat. Cere un cod nou.")
 
-    name = " ".join(data.display_name.split())
+    name = _clean_name(data.display_name)
     identified = session.identity_mode == "identified"
     if identified and (len(name) < 3 or len(name.split()) < 2):
         raise HTTPException(422, "Scrie numele real complet (prenume și nume).")
     if not identified and not 2 <= len(name) <= 24:
         raise HTTPException(422, "Alege un nickname de 2 până la 24 de caractere.")
 
-    key = name.casefold()
+    key = _name_key(name)
     if identified:
         key = f"{key}#{player.id}"  # doi elevi pot avea același nume
     participant = SessionParticipant(
@@ -164,8 +184,6 @@ def join(data: JoinIn, request: Request, player: CurrentPlayer, db: DB) -> dict:
         max_possible_score=services.mission_max_score(session.mission),
     )
     db.add(participant)
-    if identified:
-        player.known_real_name = name
     try:
         db.commit()
     except IntegrityError:
@@ -319,6 +337,10 @@ def answer(participant_id: int, data: AnswerIn, player: CurrentPlayer, db: DB) -
     if question.q_type != "free_text" and text not in {o["id"] for o in question.options_json}:
         raise HTTPException(422, "Alege una dintre variante.")
     submission = services.submit_answer(db, participant, question, room, text)
+    if submission is None:  # sesiunea s-a oprit cât timp se evalua răspunsul
+        db.refresh(participant.session, ["status"])
+        _require_active(participant)
+        raise HTTPException(409, "Sesiunea tocmai și-a schimbat starea. Trimite din nou.")
     return {
         "submission": services.submission_view(submission, question),
         "score": participant.total_score,

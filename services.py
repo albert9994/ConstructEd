@@ -7,7 +7,7 @@ import threading
 import uuid
 from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -146,8 +146,13 @@ def refresh_totals(db: Session, participant: SessionParticipant) -> None:
     )
 
 
-def submit_answer(db: Session, participant: SessionParticipant, question: Question, room: Room, answer: str) -> Submission:
-    """O singură încercare per întrebare; o retrimitere întoarce răspunsul deja salvat."""
+def submit_answer(
+    db: Session, participant: SessionParticipant, question: Question, room: Room, answer: str
+) -> Submission | None:
+    """O singură încercare per întrebare; o retrimitere întoarce răspunsul deja salvat.
+
+    None = sesiunea nu mai e activă, deci nu s-a salvat nimic.
+    """
     existing = select(Submission).where(
         Submission.participant_id == participant.id, Submission.question_id == question.id
     )
@@ -171,6 +176,11 @@ def submit_answer(db: Session, participant: SessionParticipant, question: Questi
     except IntegrityError:
         db.rollback()
         return db.scalar(existing)
+    # După flush ținem lacătul de scriere: o pauză sau o încheiere nu se mai poate strecura până la commit.
+    status = db.scalar(select(LiveSession.status).where(LiveSession.id == participant.session_id))
+    if status != "active":
+        db.rollback()
+        return None
     refresh_totals(db, participant)
     db.commit()
     return submission
@@ -182,16 +192,34 @@ def finish_participant(participant: SessionParticipant) -> None:
     participant.rank_badge = badge_for(mission.category, percent(participant.total_score, participant.max_possible_score))
 
 
-def set_session_status(db: Session, session: LiveSession, status: str) -> None:
-    session.status = status
+def set_session_status(db: Session, session: LiveSession, status: str) -> bool:
+    """False dacă sesiunea era deja încheiată.
+
+    Condiția stă chiar în UPDATE, ca o „Reluare” trimisă simultan să nu redeschidă o sesiune încheiată.
+    """
+    values: dict[str, Any] = {"status": status}
     if status == "completed":
-        session.ended_at = utcnow()
-        for participant in session.participants:
+        values["ended_at"] = utcnow()
+    changed = db.execute(
+        update(LiveSession).where(LiveSession.id == session.id, LiveSession.status != "completed").values(**values)
+    ).rowcount
+    if not changed:
+        db.rollback()
+        return False
+    if status == "completed":
+        # Recitim scorurile abia acum, cu lacătul de scriere luat, ca badge-ul să vadă toate răspunsurile.
+        participants = db.scalars(
+            select(SessionParticipant)
+            .where(SessionParticipant.session_id == session.id)
+            .execution_options(populate_existing=True)
+        )
+        for participant in participants:
             if participant.rank_badge is None:  # neterminat: badge pe ce a rezolvat
                 participant.rank_badge = badge_for(
                     session.mission.category, percent(participant.total_score, participant.max_possible_score)
                 )
     db.commit()
+    return True
 
 
 def option_text(question: Question, option_id: str | None) -> str:

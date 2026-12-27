@@ -2,12 +2,18 @@ import csv
 import io
 import json
 import re
+from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import func, select
 
+import security
 import seed
+import services
+from database import SessionLocal
 from main import app
+from models import LiveSession, SessionParticipant, Submission
 
 
 @pytest.fixture(scope="module")
@@ -669,3 +675,136 @@ def test_british_museum_mission_can_be_played_to_the_end(teacher):
         client.post(f"/api/play/{pid}/advance", json={"room_index": index})
     assert codes == ["2217", "946", "3510"]
     teacher.post(f"/api/sessions/{session['id']}/status", json={"status": "completed"})
+
+
+# ---------- audit de securitate și cazuri limită ----------
+def _raw_client():
+    return TestClient(app)
+
+
+def _mission(teacher, word):
+    return next(m for m in teacher.get("/api/missions").json() if m["is_template"] and word in m["title"])
+
+
+@pytest.fixture(autouse=True)
+def fresh_limits():
+    """Limitatoarele sunt în memorie și comune testelor: fiecare test pornește de la zero."""
+    for limiter in (security.login_failures, security.pin_failures, security.code_failures, security.new_players):
+        limiter._hits.clear()
+
+
+@pytest.mark.parametrize("limiter, request_for", [
+    ("login_failures", lambda c, i: c.post("/api/auth/login", json={"email": "profesor@demo.ro", "password": f"gresit{i}xx"})),
+    ("pin_failures", lambda c, i: c.post("/api/player/login", json={"pin": f"{3000 + i}"})),
+    ("code_failures", lambda c, i: c.get(f"/api/room-code/ZZ{i:04d}")),
+])
+def test_parallel_guesses_cannot_exceed_the_limit(teacher, limiter, request_for):
+    limit = getattr(security, limiter).limit
+    with ThreadPoolExecutor(30) as pool:
+        codes = list(pool.map(lambda i: request_for(_raw_client(), i).status_code, range(limit * 3)))
+    assert sum(code != 429 for code in codes) == limit
+
+
+def test_successful_logins_do_not_use_up_the_limit(teacher):
+    for _ in range(security.login_failures.limit + 3):
+        response = _raw_client().post("/api/auth/login", json={"email": "profesor@demo.ro", "password": "demo1234"})
+        assert response.status_code == 200
+
+
+def test_real_name_does_not_leak_to_another_author(teacher):
+    mission = _mission(teacher, "London")
+    declared = teacher.post("/api/sessions", json={"mission_id": mission["id"], "identity_mode": "identified"}).json()
+    player = _raw_client()
+    player.post("/api/player/new")
+    player.post("/api/join", json={"code": declared["session_code"], "display_name": "Elena Confidentiala"}).raise_for_status()
+
+    other = _raw_client()
+    other.post("/api/auth/register", json={
+        "email": "alt@autor.ro", "password": "parola1234", "full_name": "Alt Autor", "role_type": "teacher",
+    }).raise_for_status()
+    anonymous = other.post("/api/sessions", json={"mission_id": mission["id"], "identity_mode": "anonymous"}).json()
+    player.post("/api/join", json={"code": anonymous["session_code"], "display_name": "Baterie"}).raise_for_status()
+
+    row = other.get("/api/players").json()[0]
+    assert row["real_name"] is None
+    history = other.get(f"/api/players/{row['id']}/history")
+    assert history.json()["real_name"] is None and "Elena" not in history.text
+    mine = next(p for p in teacher.get("/api/players").json() if p["id"] == row["id"])
+    assert mine["real_name"] == "Elena Confidentiala"
+
+
+def test_demo_history_is_still_seeded(teacher):
+    rows = {p["pin"]: p for p in teacher.get("/api/players").json()}
+    assert rows["1024"]["real_name"] == "Andrei Popescu" and rows["2048"]["real_name"] == "Maria Ionescu"
+    assert rows["1024"]["average_percent"] > 0
+
+
+@pytest.mark.parametrize("first, twin", [
+    ("Ana", "An\u200ba"), ("Ana", "\uff21\uff2e\uff21"), ("Ana", "a\u0000na"), ("\u0218tefan", "S\u0326tefan"),
+    ("Ana", "An\u200da"), ("Ana", "Ana\u3164"),
+])
+def test_lookalike_nicknames_are_taken(teacher, first, twin):
+    session = teacher.post("/api/sessions", json={"mission_id": _mission(teacher, "London")["id"], "identity_mode": "anonymous"}).json()
+    answers = []
+    for name in (first, twin):
+        player = _raw_client()
+        player.post("/api/player/new")
+        answers.append(player.post("/api/join", json={"code": session["session_code"], "display_name": name}).status_code)
+    assert answers == [200, 409]
+
+
+def test_invisible_nickname_is_refused_and_emoji_survive(teacher):
+    session = teacher.post("/api/sessions", json={"mission_id": _mission(teacher, "London")["id"], "identity_mode": "anonymous"}).json()
+    player = _raw_client()
+    player.post("/api/player/new")
+    body = {"code": session["session_code"], "display_name": "\u200b\u200b\u202e"}
+    assert player.post("/api/join", json=body).status_code == 422
+    family = "\U0001F468\u200d\U0001F469\u200d\U0001F467"
+    player.post("/api/join", json={**body, "display_name": f"Ana {family}"}).raise_for_status()
+    assert teacher.get(f"/api/sessions/{session['id']}/live").json()["participants"][0]["display_name"] == f"Ana {family}"
+
+
+def test_ended_session_cannot_be_reopened_or_written_to(teacher):
+    session = teacher.post("/api/sessions", json={"mission_id": _mission(teacher, "London")["id"], "identity_mode": "anonymous"}).json()
+    player = _raw_client()
+    player.post("/api/player/new")
+    joined = player.post("/api/join", json={"code": session["session_code"], "display_name": "Ultimul"}).json()
+    with SessionLocal() as db:
+        # Ce vede o cerere care a citit starea înainte de încheiere: condiția din bază trebuie să o oprească.
+        stale = db.get(LiveSession, session["id"])
+        participant = db.get(SessionParticipant, joined["participant_id"])
+        room = stale.mission.rooms[0]
+        teacher.post(f"/api/sessions/{session['id']}/status", json={"status": "completed"}).raise_for_status()
+        assert stale.status == "active"  # obiectul din memorie e învechit
+        assert services.submit_answer(db, participant, room.questions[0], room, "A") is None
+    with SessionLocal() as db:
+        assert db.scalar(select(func.count()).select_from(Submission).where(Submission.participant_id == joined["participant_id"])) == 0
+    with SessionLocal() as db:
+        stale = db.get(LiveSession, session["id"])
+        stale.status = "paused"
+        db.expunge(stale)
+        assert services.set_session_status(db, stale, "active") is False
+
+
+@pytest.mark.parametrize("method, path, body", [
+    ("get", "/api/play/{n}", None), ("get", "/api/sessions/{n}/live", None), ("get", "/api/missions/{n}", None),
+    ("get", "/api/players/{n}/history", None), ("delete", "/api/questions/{n}", None),
+    ("post", "/api/sessions", {"mission_id": "{n}", "identity_mode": "anonymous"}),
+])
+def test_huge_ids_are_not_server_errors(teacher, method, path, body):
+    teacher.post("/api/player/new")
+    n = 10**30
+    if body:
+        body = {**body, "mission_id": n}
+    response = teacher.request(method.upper(), path.format(n=n), json=body)
+    assert response.status_code == 404
+
+
+def test_pages_send_a_content_policy_and_no_api_docs(teacher):
+    for path in ("/", "/dashboard", "/sesiuni", "/jucatori"):
+        response = teacher.get(path)
+        nonce = response.headers["content-security-policy"].split("'nonce-")[1].split("'")[0]
+        assert response.text.count("<script nonce=") == response.text.count(f'<script nonce="{nonce}">')
+        assert "<script>" not in response.text
+    for path in ("/docs", "/redoc", "/openapi.json"):
+        assert teacher.get(path).status_code == 404

@@ -43,14 +43,14 @@ def register(data: RegisterIn, request: Request, response: Response, db: DB) -> 
 
 @router.post("/login")
 def login(data: LoginIn, request: Request, response: Response, db: DB) -> dict:
-    security.login_failures.check(request)
+    attempt = security.login_failures.attempt(request)
     author = db.scalar(select(Author).where(Author.email == data.email))
     valid = security.verify_password(data.password, author.password_hash if author else _DUMMY_HASH)
     if author and not config.DEMO_MODE and author.email == config.DEMO_EMAIL:
         valid = False
     if not (author and valid):
-        security.login_failures.record(request)
         raise HTTPException(401, "Email sau parolă greșită.")
+    security.login_failures.refund(request, attempt)
     security.set_login_cookie(request, response, "author", author.id)
     return _view(author)
 

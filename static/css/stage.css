@@ -32,8 +32,6 @@
   .scene-box { margin: 0 -.55rem .8rem; }
   .story { margin: 0; white-space: pre-line; max-width: 68ch; }
 
-  .section-title { margin: 0 0 .5rem; font-size: 1.05rem; font-weight: 800; }
-
   /* ---------- scena cu obiecte ---------- */
   .scene { position: relative; aspect-ratio: 1 / .92; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
   .backdrop { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -74,7 +72,7 @@
   @media (min-width: 1150px) {
     .inventory {
       left: auto; right: max(1rem, calc(50vw - 36rem)); bottom: auto; top: 9.5rem; width: 13rem; flex-direction: column; align-items: stretch;
-      padding: .75rem; border: 1px solid var(--line); border-radius: var(--radius); box-shadow: none; max-height: calc(100vh - 11rem);
+      padding: .75rem; border: 1px solid var(--line); border-radius: var(--radius); box-shadow: none; max-height: calc(100vh - 11rem); max-height: calc(100dvh - 11rem);
     }
     .inv-items { flex-direction: column; overflow-x: visible; overflow-y: auto; }
     .inv-item { max-width: none; }

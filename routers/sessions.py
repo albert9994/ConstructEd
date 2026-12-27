@@ -155,9 +155,8 @@ def live(session_id: int, request: Request, author: CurrentAuthor, db: DB) -> di
 @router.post("/sessions/{session_id}/status")
 def change_status(session_id: int, data: StatusIn, author: CurrentAuthor, db: DB) -> dict:
     session = _own_session(db, author, session_id)
-    if session.status == "completed":
+    if not services.set_session_status(db, session, data.status):
         raise HTTPException(409, "Sesiunea este deja încheiată.")
-    services.set_session_status(db, session, data.status)
     return {"status": session.status}
 
 
@@ -218,6 +217,12 @@ def _own_participations(db: Session, author: Author, player_id: int | None = Non
     return list(db.scalars(query))
 
 
+def _declared_name(items: list[SessionParticipant]) -> str | None:
+    """Numele real doar din sesiunile identificate ale acestui autor, niciodată din ale altora."""
+    names = [p.display_name for p in items if p.session.identity_mode == "identified"]
+    return names[-1] if names else None
+
+
 @router.get("/players")
 def list_players(author: CurrentAuthor, db: DB) -> list[dict]:
     grouped: dict[int, list[SessionParticipant]] = {}
@@ -231,7 +236,7 @@ def list_players(author: CurrentAuthor, db: DB) -> list[dict]:
             {
                 "id": player.id,
                 "pin": player.access_pin,
-                "real_name": player.known_real_name,
+                "real_name": _declared_name(items),
                 "nicknames": sorted({p.display_name for p in items if p.session.identity_mode == "anonymous"}),
                 "sessions": len(items),
                 "average_percent": round(sum(scored) / len(scored)) if scored else None,
@@ -274,7 +279,7 @@ def player_history(player_id: int, author: CurrentAuthor, db: DB) -> dict:
     return {
         "id": player.id,
         "pin": player.access_pin,
-        "real_name": player.known_real_name,
+        "real_name": _declared_name(items),
         "created_at": player.created_at.isoformat() + "Z",
         "runs": runs,
         "competencies": [

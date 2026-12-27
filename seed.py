@@ -18,7 +18,7 @@ import rubric_generator
 import security
 import services
 from database import Base, SessionLocal, engine, init_db, utcnow
-from models import Author, LiveSession, Mission, Question, Room, SessionParticipant, Submission
+from models import Author, LiveSession, Mission, Question, Room, SessionParticipant
 from schemas import Chest, Clue, Rubric
 
 EN_GREET = rubric_generator.GREETINGS["en"] + ["excuse me"]
@@ -762,7 +762,7 @@ HISTORY = [
     },
 ]
 
-REAL_NAMES = {"1024": "Andrei Popescu", "2048": "Maria Ionescu"}
+PLAYER_PINS = ("1024", "2048")
 
 
 def build_mission(author_id: int, spec: dict) -> Mission:
@@ -787,19 +787,14 @@ def build_mission(author_id: int, spec: dict) -> Mission:
 
 
 def _seed_history(db, author: Author, missions: dict[str, Mission]) -> None:
-    players = {}
-    for pin, name in REAL_NAMES.items():
-        player = services.create_player(db, pin=pin)
-        player.known_real_name = name
-        players[pin] = player
-    db.commit()
+    players = {pin: services.create_player(db, pin=pin) for pin in PLAYER_PINS}
 
     for run in HISTORY:
         mission = missions[run["mission"]]
         start = utcnow() - timedelta(days=run["days_ago"])
         session = LiveSession(
             mission_id=mission.id, author_id=author.id, session_code=run["code"],
-            identity_mode=run["mode"], status="completed", created_at=start, ended_at=start + timedelta(minutes=30),
+            identity_mode=run["mode"], status="active", created_at=start,  # încheiată după răspunsuri
         )
         db.add(session)
         db.flush()
@@ -822,6 +817,7 @@ def _seed_history(db, author: Author, missions: dict[str, Mission]) -> None:
             db.refresh(participant)
             services.finish_participant(participant)
             participant.completed_at = start + timedelta(minutes=18)
+        session.status, session.ended_at = "completed", start + timedelta(minutes=30)
         db.commit()
 
 

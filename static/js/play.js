@@ -354,6 +354,7 @@ function turn(index, step, value) {
 }
 
 async function tryCode(button) {
+  if (button.disabled) return; // Enter apăsat repetat pe rotiță
   button.disabled = true;
   try {
     const result = await api(base + "/chest", { method: "POST", body: { room_index: state.room_index, code: dials.join("") } });
@@ -401,7 +402,7 @@ $("#chest").addEventListener("click", async (event) => {
   const attempt = event.target.closest("[data-try]");
   if (attempt) await tryCode(attempt);
   const hint = event.target.closest("[data-chest-hint]");
-  if (hint) await chestHint(hint);
+  if (hint && event.detail < 2) await chestHint(hint); // al doilea click dintr-un dublu-click nu cere alt indiciu
   if (event.target.closest("[data-close-chest]") || event.target.id === "chest") $("#chest").close();
 });
 
@@ -530,7 +531,7 @@ $("#stage").addEventListener("click", async (event) => {
   const spot = event.target.closest("[data-clue-index]");
   if (spot) showItem(spot.dataset.clueIndex);
   if (event.target.closest("[data-open-chest]")) showChest();
-  if (event.target.closest("[data-room-hint]")) {
+  if (event.target.closest("[data-room-hint]") && event.detail < 2) {
     store.set(hintKey("room"), String(hintLevel("room") + 1));
     hintOpen = true;
     $(".hint").outerHTML = hintHTML(); // doar sertarul, restul ecranului rămâne cum e

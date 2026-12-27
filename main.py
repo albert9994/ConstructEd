@@ -6,6 +6,7 @@ Dezvoltare (doar pe acest calculator):                      uvicorn main:app --r
 from __future__ import annotations
 
 import logging
+import secrets
 from contextlib import asynccontextmanager
 from urllib.parse import urlsplit
 
@@ -32,7 +33,8 @@ async def lifespan(_app: FastAPI):
     yield
 
 
-app = FastAPI(title="ConstructEd", version="1.0.0", lifespan=lifespan)
+# Fără /docs și /openapi.json: paginile acelea încarcă scripturi de pe un CDN și expun toată schema API-ului.
+app = FastAPI(title="ConstructEd", version="1.0.0", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 app.mount("/static", StaticFiles(directory=config.BASE_DIR / "static"), name="static")
 for module in (auth, missions, sessions, player, pages):
     app.include_router(module.router)
@@ -45,7 +47,14 @@ async def same_origin_and_headers(request: Request, call_next):
         origin = request.headers.get("origin")
         if origin and urlsplit(origin).netloc != request.headers.get("host"):
             return JSONResponse({"detail": "Cerere respinsă: origine străină."}, status_code=403)
+    nonce = request.state.csp_nonce = secrets.token_urlsafe(16)
     response = await call_next(request)
+    # A doua barieră contra XSS: rulează doar scripturile noastre, nimic injectat în pagină.
+    response.headers.setdefault(
+        "Content-Security-Policy",
+        f"default-src 'self'; script-src 'self' 'nonce-{nonce}'; style-src 'self' 'unsafe-inline'; "
+        "img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+    )
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("X-Frame-Options", "DENY")
     response.headers.setdefault("Referrer-Policy", "same-origin")
@@ -70,6 +79,12 @@ async def http_error(request: Request, exc: StarletteHTTPException):
     if exc.status_code == 404 and not request.url.path.startswith("/api/"):
         return pages.render(request, "error.html", status_code=404)
     return JSONResponse({"detail": exc.detail}, status_code=exc.status_code)
+
+
+@app.exception_handler(OverflowError)
+async def id_out_of_range(_request: Request, _exc: OverflowError) -> JSONResponse:
+    """Un ID mai mare decât încape în SQLite nu poate exista."""
+    return JSONResponse({"detail": "Identificator inexistent."}, status_code=404)
 
 
 @app.get("/health", include_in_schema=False)
