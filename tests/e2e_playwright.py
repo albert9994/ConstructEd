@@ -5,6 +5,7 @@
 
 Creează sesiuni și un jucător nou în baza de date a serverului testat.
 """
+import json
 import re
 import sys
 from pathlib import Path
@@ -139,7 +140,7 @@ def open_probe(page, title: str, *, expected: str, flip: str = "", shots: str = 
 def spam_report(browser, teacher, device: str) -> None:
     """Un răspuns de 0 puncte: mesajul e sincer și se adresează cititorului potrivit."""
     api = teacher.request
-    mission = next(m for m in api.get(BASE + "/api/missions?category=education").json() if m["is_template"])
+    mission = next(m for m in api.get(BASE + "/api/missions").json() if m["is_template"] and m["title"] == seed.LONDON["title"])
     session = api.post(BASE + "/api/sessions", data={"mission_id": mission["id"], "identity_mode": "anonymous"}).json()
     context = browser.new_context()
     page = context.new_page()
@@ -164,6 +165,61 @@ def spam_report(browser, teacher, device: str) -> None:
     expect(teacher.locator("#report")).to_contain_text("A scris 1 cuvânt.")
     expect(teacher.locator("#report")).not_to_contain_text("Ai scris")
     context.close()
+
+
+def museum_run(teacher, phone, device: str) -> None:
+    teacher.goto(BASE + "/dashboard")
+    teacher.locator("article", has_text="British Museum").filter(has_text="Șablon").get_by_role("button", name="Lansează").click()
+    teacher.get_by_role("button", name="Lansează sesiunea").click()
+    expect(teacher.locator("#code")).to_have_text(re.compile(r"^[A-Z2-9]{6}$"))
+    phone.goto(f"{BASE}/intra?cod={teacher.locator('#code').inner_text()}")
+    phone.locator("#name").fill(f"Detectiv {device}"[:24])
+    phone.get_by_role("button", name="Începe misiunea").click()
+    expect(phone.locator(".hotspot")).to_have_count(4)
+    shot(phone, f"{device}-11-muzeu")
+    no_side_scroll(phone, "muzeu camera 1")
+    spot(phone, "E-mailul curatoarei").click()
+    phone.get_by_role("button", name="Vezi și postscriptumul").click()
+    expect(phone.locator("#clue .face-back")).to_contain_text("last check")
+    phone.get_by_role("button", name="Închide proba").click()
+    for number, room in enumerate(seed.MUSEUM["rooms"]):
+        expect(phone.locator("h1")).to_contain_text(room["title"])
+        no_side_scroll(phone, f"muzeu camera {number + 1}")
+        answer_room(phone, room)
+        expect(phone.locator("#unlock")).to_contain_text("40 / 40")
+        phone.locator("#unlock [data-advance]").click()
+    expect(phone.locator("#report h1")).to_have_text("Comunicare Exemplară")
+    shot(phone, f"{device}-11b-muzeu-raport")
+
+
+def dashboard_tools(teacher, device: str) -> None:
+    """Export, import (inclusiv fișier stricat) și asistentul de misiuni."""
+    teacher.goto(BASE + "/dashboard")
+    cards = teacher.locator("#missions article")
+    card = cards.filter(has_text="British Museum").filter(has_text="Șablon")
+    with teacher.expect_download() as download:
+        card.get_by_role("link", name="Exportă JSON").click()
+    raw = Path(download.value.path()).read_bytes()
+    assert json.loads(raw)["format"] == "constructed-mission" and download.value.suggested_filename.endswith(".json")
+    before = cards.count()
+    teacher.locator("#import-file").set_input_files(files=[{"name": "stricat.json", "mimeType": "application/json", "buffer": b"{nu e json"}])
+    expect(teacher.locator("#import-error")).to_contain_text("nu este un fișier JSON valid")
+    expect(cards).to_have_count(before)
+    teacher.locator("#import-file").set_input_files(files=[{"name": "muzeu.json", "mimeType": "application/json", "buffer": raw}])
+    expect(cards).to_have_count(before + 1)
+    expect(teacher.locator("#import-error")).to_be_hidden()
+
+    teacher.get_by_role("button", name="Creează cu Asistentul").click()
+    teacher.locator("#w-topic").fill(f"Fotosinteza ({device})")
+    teacher.locator("#w-notions").fill("clorofila = pigmentul verde\nstomate = porii frunzei\nglucoza = zahărul produs")
+    shot(teacher, "12-asistent", full=False)
+    teacher.get_by_role("button", name="Generează misiunea").click()
+    expect(teacher).to_have_url(re.compile(r"/misiuni/\d+$"))
+    expect(teacher.locator("#editor")).to_contain_text("Schiță creată din șabloanele locale")
+    expect(teacher.locator("[data-room]")).to_have_count(3)
+    expect(teacher.locator("#editor")).to_contain_text("se potrivește noțiunii")
+    no_side_scroll(teacher, "schiță în editor")
+    shot(teacher, "12b-schita")
 
 
 PLAYER_VIEWPORTS = ["iphone", "mobil", "desktop"]
@@ -243,7 +299,14 @@ def run(browser, device: str, settings: dict) -> None:
     phone_ctx = browser.new_context(**settings)
     phone = phone_ctx.new_page()
     watch(phone, "elev")
-    phone.goto(f"{BASE}/intra?cod={code}")
+    phone.goto(BASE + "/")
+    expect(phone.get_by_role("heading", name="Intru într-o misiune")).to_be_visible()
+    expect(phone.get_by_role("heading", name="Sunt Profesor / HR")).to_be_visible()
+    no_side_scroll(phone, "pagina de start")
+    shot(phone, f"{device}-03a-start")
+    phone.locator("#code").fill(code.lower())
+    phone.get_by_role("button", name="Intru în cameră").click()
+    expect(phone).to_have_url(f"{BASE}/intra?cod={code}")
     phone.get_by_role("button", name="Prima dată aici").click()
     expect(phone.locator("#new-pin")).to_have_text(re.compile(r"^\d{4}$"))
     pin = phone.locator("#new-pin").inner_text()
@@ -312,6 +375,31 @@ def run(browser, device: str, settings: dict) -> None:
     expect(phone.locator("#clue")).to_be_hidden()  # fereastra probei nu rămâne peste pauză
     teacher.get_by_role("button", name="Reia sesiunea").click()
     expect(phone.locator("#paused")).to_be_hidden(timeout=10000)
+
+    # 6a. walkie-talkie: mesaj scris, închis, apoi mesaj rapid peste o probă deschisă
+    banner = phone.locator("#broadcast")
+    teacher.locator("#radio-text").fill("Uitați-vă <b>atent</b> la voucher!")
+    teacher.get_by_role("button", name="Trimite", exact=True).click()
+    expect(teacher.locator("#radio-last")).to_contain_text("Uitați-vă <b>atent</b>")
+    expect(banner).to_be_visible(timeout=10000)
+    expect(banner).to_contain_text("Transmisie Coordonator")
+    expect(banner).to_contain_text("Uitați-vă <b>atent</b> la voucher!")  # text, nu HTML
+    no_side_scroll(phone, "mesaj de la organizator")
+    shot(phone, f"{device}-06c-statie", full=False)
+    banner.get_by_role("button", name="Închide mesajul").click()
+    expect(banner).to_be_hidden()
+    phone.reload()
+    expect(phone.locator(".story")).to_be_visible()
+    phone.wait_for_timeout(1000)
+    expect(banner).to_be_hidden()  # închis rămâne închis
+    phone.locator(".hotspot:not(.is-chest)").first.click()
+    teacher.get_by_role("button", name="Mai aveți 5 minute!").click()
+    expect(banner).to_be_visible(timeout=10000)
+    expect(phone.locator("#clue #broadcast")).to_have_count(1)  # deasupra ferestrei modale
+    banner.get_by_role("button", name="Închide mesajul").click()  # și se poate închide de acolo
+    expect(banner).to_be_hidden()
+    expect(phone.locator("#clue")).to_be_visible()
+    phone.get_by_role("button", name="Închide proba").click()
 
     # 6b. Mod Proiector și export CSV
     session_url = teacher.url
@@ -414,6 +502,9 @@ def run(browser, device: str, settings: dict) -> None:
     expect(phone.locator("#badge")).to_contain_text("INCIDENT ACTIV")
     shot(phone, f"{device}-09-corporate")
     no_side_scroll(phone, "corporate camera 1")
+    teacher.get_by_role("button", name="Mai aveți 5 minute!").click()
+    expect(phone.locator("#broadcast")).to_contain_text("Alertă Command Center", timeout=10000)
+    phone.locator("[data-close-broadcast]").click()
     spot(phone, "Inbox: email suspect").click()
     expect(phone.locator("#clue")).not_to_contain_text("ceo-corp-urgent.net")
     shot(phone, f"{device}-09b-email", full=False)
@@ -429,6 +520,14 @@ def run(browser, device: str, settings: dict) -> None:
     phone.locator("#unlock [data-advance]").click()
     expect(phone.locator("h1")).to_contain_text("Client furios")
     no_side_scroll(phone, "corporate")
+    for number in (1, 2):
+        answer_room(phone, seed.CRISIS["rooms"][number])
+        phone.locator("#unlock [data-advance]").click()
+    expect(phone.locator("#report h1")).to_be_visible()
+
+    # 10b. misiunea British Museum, toate cele 3 camere
+    museum_run(teacher, phone, device)
+    dashboard_tools(teacher, device)
 
     # 11. link din QR-ul legitimației: autentificare fără PIN
     key_ctx = browser.new_context()

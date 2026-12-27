@@ -6,8 +6,9 @@
 flowchart TD
     subgraph autor["La pregătire (Game Master)"]
         edit["Editor de misiuni:<br>camere, probe, cifru, indicii, barem"]
-        ai["Asistent AI, opțional<br>(propune baremul; autorul îl verifică)"]
+        ai["Asistent: model AI (opțional) sau șabloane locale<br>(schiță de misiune și barem; autorul le verifică)"]
         ai -.-> edit
+        file["Fișier JSON<br>(export / import)"] <--> edit
     end
     edit --> live["Sesiune live: cod + QR"]
     live --> auth["Intrare fără parolă:<br>QR sau cod, apoi PIN de 4 cifre"]
@@ -55,6 +56,10 @@ sequenceDiagram
 - **Refresh sau alt telefon:** obiectele examinate, cufărul deschis și răspunsurile sunt în baza de date. Ciorna unui răspuns netrimis și treapta de indiciu deschisă rămân în browserul respectiv.
 - **Textul de pe spatele unui document** ajunge în browser odată cu proba. Cine știe să deschidă uneltele de dezvoltator îl poate citi; cifrul în sine nu este trimis.
 
+## Walkie-talkie
+
+Mesajul organizatorului se salvează pe sesiune (text, număr de ordine, oră). Telefoanele îl preiau prin interogarea de stare pe care o fac oricum la 4 secunde, deci nu e nevoie de WebSockets. Închiderea bannerului se ține minte în browser; un mesaj nou îl redeschide. Se păstrează doar ultimul mesaj.
+
 ## Componente
 
 | Fișier | Rol |
@@ -62,6 +67,7 @@ sequenceDiagram
 | `routers/player.py` | jocul: stare, descoperiri, cufăr, răspunsuri, avansare |
 | `routers/sessions.py`, `export.py` | sesiuni live, proiector, CSV |
 | `services.py`, `evaluator.py` | punctaj, badge-uri, progres, raport |
+| `mission_io.py`, `wizard.py` | export / import validat strict și schițele de misiuni |
 | `seed.py` | misiunile demo: scene, probe, cifruri, indicii |
 | `static/js/play.js`, `scenes.js` | ecranul de joc și desenele SVG |
 | `static/js/sound.js`, `confetti.js` | sunet sintetizat (Web Audio) și confetti, fără fișiere externe |

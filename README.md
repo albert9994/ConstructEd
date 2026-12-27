@@ -32,9 +32,9 @@ Terminalul afișează două adrese: una pentru calculator (`http://localhost:800
 |---|---|
 | Autor | `profesor@demo.ro` / `demo1234` (buton „Completează date demo”) |
 | Jucători cu istoric | PIN `1024` (Andrei Popescu), PIN `2048` (Maria Ionescu) |
-| Misiuni | „Operațiunea London Express” (educație), „Audit de Criză” (corporate) |
+| Misiuni | „Operațiunea London Express” și „Enigma de la British Museum” (educație), „Audit de Criză” (corporate) |
 
-`python seed.py --reset`, cu serverul oprit, șterge tot și readuce datele inițiale.
+`python seed.py --reset`, cu serverul oprit, șterge tot și readuce datele inițiale. Pentru o prezentare, urmează [`DEMO_SCRIPT.md`](DEMO_SCRIPT.md).
 
 ## Ce face jucătorul
 
@@ -49,6 +49,9 @@ Sunetele sunt generate în browser și se opresc din butonul de difuzor. Probele
 ## Ce face Game Master-ul
 
 - Lansează o sesiune **anonimă** sau **identificată** și urmărește progresul live (actualizare la 3 secunde), cu pauză și încheiere.
+- **Walkie-talkie:** trimite un mesaj (scris sau din cele rapide) tuturor jucătorilor din sesiune. Apare în câteva secunde ca banner, cu un sunet scurt dacă nu e pe mut. Cine intră în joc după mai mult de 10 minute nu mai vede mesajul vechi.
+- **Creează cu Asistentul:** categorie, subiect, nivel și ton dau o schiță de 3 camere. Cu `GEMINI_API_KEY` sau `OPENAI_API_KEY` o scrie un model AI (verifică tot ce produce, inclusiv dacă cifrurile reies din probe). Fără cheie vine din șabloane: întrebările verifică metoda de lucru, iar din noțiunile scrise ca „termen = explicație” (cel puțin 3) se fac grile din materie.
+- **Exportă / Importă JSON:** o misiune întreagă într-un fișier de cel mult 500 KB, de dat unui coleg. Importul refuză fișierele cu câmpuri necunoscute, tipuri greșite sau cod HTML. Fișierul conține răspunsurile și cifrurile, deci nu-l trimite elevilor.
 - **Mod Proiector:** QR mare, cod, numărul de conectați și câți sunt în fiecare cameră sau au evadat. Fără nume și fără note pe ecran.
 - **Exportă CSV:** participanți, PIN, punctaj pe cameră, total, badge-uri și ora. Separatorul e `;` și zecimalele au virgulă, ca în Excel cu setări românești.
 - **Printează / Salvează PDF:** sumarul sesiunii sau raportul unui jucător.
@@ -72,7 +75,7 @@ Sunetele sunt generate în browser și se opresc din butonul de difuzor. Probele
 
 ## Actualizare dintr-o versiune mai veche
 
-Oprește serverul, fă o copie (`cp -r data ../constructed-data-backup`), apoi pornește versiunea nouă. Coloanele noi se adaugă singure, fără ștergeri, iar camerele demo primesc scenele și cuferele. Textele demo pe care le-ai modificat rămân neschimbate. Copiile de misiuni făcute înainte nu primesc cufere: adaugă-le din editor sau duplică din nou șablonul.
+Oprește serverul, fă o copie (`cp -r data ../constructed-data-backup`), apoi pornește versiunea nouă. Coloanele noi se adaugă singure, fără ștergeri, camerele demo primesc scenele și cuferele, iar misiunea de la British Museum apare în listă (dacă o ștergi, revine la următoarea pornire). Textele demo pe care le-ai modificat rămân neschimbate. Copiile de misiuni făcute înainte nu primesc cufere: adaugă-le din editor sau duplică din nou șablonul.
 
 ## Evaluarea răspunsurilor (`evaluator.py`)
 
@@ -86,11 +89,11 @@ Fiecare întrebare are o singură încercare. Pragul camerei nu blochează acces
 
 **Limită de știut:** evaluarea caută cuvinte și expresii, nu înțelege sensul. O înșiruire de cuvinte-cheie poate lua punctaj. Pentru note oficiale, verifică răspunsurile din raport.
 
-## Barem automat (`rubric_generator.py`)
+## Barem automat (`rubric_generator.py`) și asistentul de misiuni (`wizard.py`)
 
 Folosit doar când configurezi o întrebare. Cu `GEMINI_API_KEY` sau `OPENAI_API_KEY` în `.env` cere baremul unui LLM; fără cheie sau la eroare folosește un generator local, mai simplu. Verifică bifele, adaugă aliasuri și probează cu „Testează baremul”.
 
-Cu cheie API, cerința și răspunsul ideal ajung la furnizorul ales. Nu trimite date personale.
+Cu cheie API, cerința și răspunsul ideal (la barem) sau subiectul și noțiunile (la asistent) ajung la furnizorul ales. Nu trimite date personale.
 
 ## Securitate și limite
 
@@ -117,7 +120,8 @@ Testele de telefon folosesc emulare de iPhone în Chromium, nu Safari.
 
 ```
 main.py  config.py  database.py  models.py  schemas.py  security.py  deps.py
-services.py  evaluator.py  rubric_generator.py  seed.py  export.py  qr.py  netinfo.py
+services.py  evaluator.py  rubric_generator.py  wizard.py  mission_io.py
+seed.py  export.py  qr.py  netinfo.py
 routers/     auth, missions, sessions, player, pages
 templates/   pagini Jinja2
 static/      CSS, JavaScript, Tailwind (licență MIT)

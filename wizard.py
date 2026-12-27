@@ -167,7 +167,11 @@ def _clue(kind: str, prop: str, title: str, body: str, back: str = "") -> dict:
 
 
 def _digits(rng: random.Random) -> list[str]:
-    return [str(rng.randint(12, 48)) for _ in range(6)]
+    return [str(rng.randint(12, 48)) for _ in range(5)]
+
+
+def _hour(rng: random.Random) -> str:
+    return str(rng.randint(10, 18))
 
 
 def _topic_terms(topic: str) -> list[str]:
@@ -178,7 +182,7 @@ def _topic_terms(topic: str) -> list[str]:
 def _education(data: WizardIn, rng: random.Random) -> list[dict]:
     topic, level = data.topic, LEVELS[data.level]
     pairs, notions = parse_notions(data.notions)
-    n = _digits(rng)
+    n, hour = _digits(rng), _hour(rng)
     opening = TONES[data.tone]["open"]
     key = notions[0] if notions else topic[:60]
     topic_concept = _concept("Numește tema sau noțiunile", _topic_terms(topic) + notions)
@@ -250,11 +254,11 @@ def _education(data: WizardIn, rng: random.Random) -> list[dict]:
             "hint_text": "Invitația are două numere utile, iar memo-ul spune ordinea.",
             "hint_detail": "În răspuns: situația, apoi pașii („mai întâi …, apoi …, la final …”).",
             "clues": [
-                _clue("voucher", "ticket", "Invitația finală", f"Birou: {n[4]}\nOra: {n[5][-1]}:00"),
-                _clue("note", "memo", "Memo de pe birou", "Ultimul cifru are trei cifre.",
+                _clue("voucher", "ticket", "Invitația finală", f"Birou: {n[4]}\nOra: {hour}:00"),
+                _clue("note", "memo", "Memo de pe birou", "Mapa se deschide cu patru cifre.",
                       "„Numărul biroului, apoi ora (doar ora).”"),
             ],
-            "chest": _chest("briefcase", "Mapa finală", n[4] + n[5][-1], "Mapa de pe birou are trei rotițe.",
+            "chest": _chest("briefcase", "Mapa finală", n[4] + hour, "Mapa de pe birou are patru rotițe.",
                             "Întoarce memo-ul.", "Numărul biroului, apoi ora de pe invitație.",
                             "Ultimul pas", "Leagă răspunsul de o situație pe care ai trăit-o sau o poți imagina clar."),
         },
@@ -285,7 +289,7 @@ def _education(data: WizardIn, rng: random.Random) -> list[dict]:
 def _corporate(data: WizardIn, rng: random.Random) -> list[dict]:
     topic, level = data.topic, LEVELS[data.level]
     pairs, _notions = parse_notions(data.notions)
-    n = _digits(rng)
+    n, hour = _digits(rng), _hour(rng)
     opening = TONES[data.tone]["open"]
     competencies = ["Judecată procedurală", "Empatie și diplomație", "Sinteză și planificare"]
 
@@ -354,11 +358,11 @@ def _corporate(data: WizardIn, rng: random.Random) -> list[dict]:
             "hint_text": "Agenda ședinței ascunde ultimul cifru.",
             "hint_detail": "Rezumatul: impact, cauza probabilă, doi pași cu responsabil și termen.",
             "clues": [
-                _clue("board", "board", "Agenda ședinței", f"Sala: {n[4]}\nOra: {n[5][-1]}:00"),
-                _clue("message", "phone", "Mesaj de la asistentă", "Proiectorul cere un cod de trei cifre.",
+                _clue("board", "board", "Agenda ședinței", f"Sala: {n[4]}\nOra: {hour}:00"),
+                _clue("message", "phone", "Mesaj de la asistentă", "Proiectorul cere un cod de patru cifre.",
                       "„Numărul sălii, apoi ora (doar ora).”"),
             ],
-            "chest": _chest("channel", "Canalul conducerii", n[4] + n[5][-1], "Canalul securizat cere trei cifre.",
+            "chest": _chest("channel", "Canalul conducerii", n[4] + hour, "Canalul securizat cere patru cifre.",
                             "Întoarce mesajul asistentei.", "Numărul sălii, apoi ora ședinței.",
                             "Ce citește conducerea", "Întâi impactul, apoi cauza, apoi deciziile de care ai nevoie."),
         },
