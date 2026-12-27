@@ -40,10 +40,45 @@ def no_side_scroll(page, name: str) -> None:
         problems.append(f"{name}: pagina depășește ecranul cu {overflow}px pe orizontală")
 
 
-def answer_room(page, room_spec, check_refresh: bool = False, shots: str = "") -> None:
+def enter_code(page, code: str) -> None:
+    for index, digit in enumerate(code):
+        page.locator(f'[data-dial="{index}"]').press(digit)
+    page.locator("#chest [data-try]").click()
+
+
+def crack_chest(page, room_spec, shots: str = "") -> None:
+    """Întâi un cod greșit, apoi cel corect; proba secretă ajunge în inventar."""
+    chest = seed.DOSSIERS[room_spec["title"]]["chest"]
+    code = chest["code"]
+    page.locator(".hotspot.is-chest").click()
+    dialog = page.locator("#chest")
+    expect(dialog.locator(".dial")).to_have_count(len(code))
+    expect(dialog).not_to_contain_text(chest["secret_title"])
+    dialog.locator('[data-step="0:1"]').click()  # rotița se învârte și cu butoanele
+    expect(dialog.locator('[data-dial="0"]')).to_have_text("1")
+    enter_code(page, "9" * len(code))
+    expect(dialog.locator(".chest-message")).to_contain_text("Cod greșit")
+    no_side_scroll(page, "cufăr")
+    if shots:
+        shot(page, shots + "-cufar-gresit", full=False)
+    enter_code(page, code)
+    expect(dialog.locator(".chest-card.is-open")).to_contain_text(chest["secret_title"])
+    if shots:
+        shot(page, shots + "-cufar-deschis", full=False)
+    dialog.locator("[data-close-chest]").click()
+    expect(dialog).to_be_hidden()
+    expect(page.locator(".hotspot.is-chest")).to_contain_text("Deschis")
+    expect(page.locator("#inventory")).to_contain_text(chest["secret_title"])
+
+
+def answer_room(page, room_spec, check_refresh: bool = False, shots: str = "", chest_done: bool = False) -> None:
     """Rezolvă lacătele pe rând; la final trebuie să apară ecranul de deblocare."""
     questions = room_spec["questions"]
     for index, spec in enumerate(questions):
+        if index == len(questions) - 1 and not chest_done:
+            expect(page.locator(".lock.needs-chest")).to_have_count(1)
+            expect(page.locator("form[data-question]")).to_have_count(0)
+            crack_chest(page, room_spec, shots)
         expect(page.locator(".lock.is-active")).to_have_count(1)
         expect(page.locator(".lock.is-locked")).to_have_count(len(questions) - index - 1)
         form = page.locator("form[data-question]")
@@ -63,7 +98,7 @@ def answer_room(page, room_spec, check_refresh: bool = False, shots: str = "") -
                 expect(page.locator("form[data-question] textarea")).to_have_value(text)
         else:
             page.locator(f'input[name="answer"][value="{spec["correct_option_id"]}"]').check()
-        form.locator("button").click()
+        form.locator(".btn-primary").click()
         expect(page.locator(".lock.just-unlocked")).to_have_count(1)
         if shots and spec["q_type"] == "free_text":
             shot(page, shots + "-feedback")
@@ -75,25 +110,70 @@ def answer_room(page, room_spec, check_refresh: bool = False, shots: str = "") -
     expect(page.locator("#unlock")).to_be_visible()
 
 
-def open_probe(page, title: str, *, expected: str, shots: str = "") -> None:
-    page.locator(".probe", has_text=title).click()
+def spot(page, title: str):
+    return page.locator(".hotspot", has_text=title)
+
+
+def open_probe(page, title: str, *, expected: str, flip: str = "", shots: str = "") -> None:
+    spot(page, title).click()
     expect(page.locator("#clue")).to_be_visible()
     expect(page.locator("#clue")).to_contain_text(expected)
     no_side_scroll(page, f"proba {title}")
     if shots:
         shot(page, shots, full=False)
+    if flip:
+        back = page.locator("#clue .face-back")
+        expect(back).to_be_hidden()
+        page.get_by_role("button", name="Întoarce biletul").click()
+        expect(back).to_be_visible()
+        expect(back).to_contain_text(flip)
+        if shots:
+            shot(page, shots + "-spate", full=False)
     page.get_by_role("button", name="Închide proba").click()
     expect(page.locator("#clue")).to_be_hidden()
-    expect(page.locator(".probe", has_text=title)).to_contain_text("Examinată")
+    expect(spot(page, title)).to_contain_text("Inspectat")
+    expect(page.locator("#inventory")).to_contain_text(title)
 
 
-PLAYER_VIEWPORTS = {
+# „iphone” este emulare în Chromium (ecran, atingere, user agent), nu Safari real.
+def spam_report(browser, teacher, device: str) -> None:
+    """Un răspuns de 0 puncte: mesajul e sincer și se adresează cititorului potrivit."""
+    api = teacher.request
+    mission = next(m for m in api.get(BASE + "/api/missions?category=education").json() if m["is_template"])
+    session = api.post(BASE + "/api/sessions", data={"mission_id": mission["id"], "identity_mode": "anonymous"}).json()
+    context = browser.new_context()
+    page = context.new_page()
+    watch(page, "spam")
+    page.goto(BASE + "/intra")
+    page.request.post(BASE + "/api/player/new")
+    pid = page.request.post(BASE + "/api/join", data={"code": session["session_code"], "display_name": f"Zero {device}"}).json()["participant_id"]
+    code = seed.DOSSIERS[seed.LONDON["rooms"][0]["title"]]["chest"]["code"]
+    page.request.post(f"{BASE}/api/play/{pid}/chest", data={"room_index": 0, "code": code})
+    questions = page.request.get(f"{BASE}/api/play/{pid}").json()["room"]["questions"]
+    for question, answer in zip(questions, ["A", "A", "hhhjh"]):
+        page.request.post(f"{BASE}/api/play/{pid}/answer", data={"question_id": question["id"], "answer": answer})
+    api.post(f"{BASE}/api/sessions/{session['id']}/status", data={"status": "completed"})
+
+    page.goto(f"{BASE}/raport/{pid}")
+    expect(page.locator("#report")).to_contain_text("Răspuns incomplet")
+    expect(page.locator("#report")).to_contain_text("Ce mai poți întări")
+    expect(page.locator("#report")).to_contain_text("Ai scris 1 cuvânt.")
+    expect(page.locator("#report")).not_to_contain_text("Un început bun")
+    teacher.goto(f"{BASE}/rezultate/{pid}")
+    expect(teacher.locator("#report")).to_contain_text("Ce mai poate întări")
+    expect(teacher.locator("#report")).to_contain_text("A scris 1 cuvânt.")
+    expect(teacher.locator("#report")).not_to_contain_text("Ai scris")
+    context.close()
+
+
+PLAYER_VIEWPORTS = ["iphone", "mobil", "desktop"]
+VIEWPORTS = {
     "mobil": {"viewport": {"width": 360, "height": 740}, "is_mobile": True, "has_touch": True},
     "desktop": {"viewport": {"width": 1366, "height": 850}},
 }
 
 
-def run(browser, device: str) -> None:
+def run(browser, device: str, settings: dict) -> None:
     teacher = browser.new_context(viewport={"width": 1366, "height": 900}).new_page()
     watch(teacher, "profesor")
 
@@ -111,6 +191,10 @@ def run(browser, device: str) -> None:
     expect(teacher).to_have_url(re.compile(r"/misiuni/\d+$"))
     teacher.locator('[data-act="r-edit"]').first.click()
     expect(teacher.locator("[data-clue]")).to_have_count(3)
+    expect(teacher.locator("#c-code")).to_be_hidden()  # secțiunile sunt pliate
+    for fold in ("#fold-hints", "#fold-clues", "#fold-chest"):
+        teacher.locator(f"{fold} > summary").click()
+    expect(teacher.locator("#c-code")).to_have_value("2312")
     teacher.locator("[data-remove-clue]").last.click()
     teacher.locator("#add-clue").click()
     last = teacher.locator("[data-clue]").last
@@ -118,9 +202,12 @@ def run(browser, device: str) -> None:
     last.locator('[data-field="title"]').fill("Regulament intern")
     last.locator('[data-field="body"]').fill("Program: 09:00 - 17:00")
     teacher.locator("#r-hint").fill("Citește toate probele.")
+    teacher.locator("#c-title").fill("Servieta mea")
+    teacher.locator("#c-code").fill("4207")
     shot(teacher, "02a-editor-camera", full=False)
     teacher.get_by_role("button", name="Salvează camera").click()
     expect(teacher.get_by_text("Probă: Regulament intern")).to_be_visible()
+    expect(teacher.get_by_text("Cufăr 4207: Servieta mea")).to_be_visible()
 
     teacher.locator('[data-act="q-new"]').first.click()
     teacher.locator("#q-type").select_option("free_text")
@@ -153,7 +240,7 @@ def run(browser, device: str) -> None:
     teacher.wait_for_function("document.querySelector('#qr').naturalWidth > 100")
 
     # 4. jucător nou pe telefon
-    phone_ctx = browser.new_context(**PLAYER_VIEWPORTS[device])
+    phone_ctx = browser.new_context(**settings)
     phone = phone_ctx.new_page()
     watch(phone, "elev")
     phone.goto(f"{BASE}/intra?cod={code}")
@@ -182,17 +269,29 @@ def run(browser, device: str) -> None:
     expect(phone.locator("#map .node.is-locked")).to_have_count(2)
     shot(phone, f"{device}-04-camera1")
     no_side_scroll(phone, "camera 1")
-    open_probe(phone, "Boarding pass", expected="BA 412", shots=f"{device}-04b-boarding")
-    open_probe(phone, "SMS", expected="13:50", shots=f"{device}-04c-sms")
-    expect(phone.locator(".hint p")).to_be_hidden()
+    expect(phone.locator(".hotspot")).to_have_count(4)
+    mute = phone.locator("#mute")
+    mute.click()
+    expect(mute).to_have_attribute("aria-pressed", "true")
+    mute.click()
+    open_probe(phone, "Boarding pass", expected="BA 412", flip="Servietă", shots=f"{device}-04b-boarding")
+    open_probe(phone, "Valiza cu etichetă", expected="13:50", shots=f"{device}-04c-valiza")
+    expect(phone.locator(".hint p")).to_have_count(0)
     phone.get_by_text("Cere un indiciu").click()
-    expect(phone.locator(".hint p")).to_be_visible()
-    phone.reload()
-    expect(phone.locator(".probe", has_text="Boarding pass")).to_contain_text("Examinată")
+    phone.get_by_role("button", name="Arată indiciul 1").click()
+    expect(phone.locator(".hint p")).to_have_count(1)
+    phone.get_by_role("button", name="Vreau un indiciu mai concret").click()
+    expect(phone.locator(".hint p")).to_have_count(2)
+    phone.reload()  # inventarul vine de pe server
+    expect(spot(phone, "Boarding pass")).to_contain_text("Inspectat")
+    expect(phone.locator("#inv-count")).to_have_text("2")
+    phone.locator("#inventory [data-item]").first.click()
+    expect(phone.locator("#clue")).to_be_visible()
+    phone.get_by_role("button", name="Închide proba").click()
 
     # 5. camera 1, cu refresh în mijloc
     answer_room(phone, seed.LONDON["rooms"][0], check_refresh=True, shots=f"{device}-05")
-    expect(phone.locator("#unlock")).to_contain_text("CAMERĂ DEBLOCATĂ")
+    expect(phone.locator("#unlock")).to_contain_text("UȘĂ DEBLOCATĂ")
     expect(phone.locator("#unlock")).to_contain_text("40 / 40")
     shot(phone, f"{device}-05b-deblocat", full=False)
     phone.get_by_role("button", name="Revezi lacătele").click()
@@ -207,12 +306,33 @@ def run(browser, device: str) -> None:
     expect(teacher.locator("#participants")).to_contain_text("Camera 2/3", timeout=8000)
     shot(teacher, "06-live")
     no_side_scroll(teacher, "monitorizare live")
-    phone.locator(".probe").first.click()
+    phone.locator(".hotspot:not(.is-chest)").first.click()
     teacher.get_by_role("button", name="Pauză").click()
     expect(phone.locator("#paused")).to_be_visible(timeout=10000)
     expect(phone.locator("#clue")).to_be_hidden()  # fereastra probei nu rămâne peste pauză
     teacher.get_by_role("button", name="Reia sesiunea").click()
     expect(phone.locator("#paused")).to_be_hidden(timeout=10000)
+
+    # 6b. Mod Proiector și export CSV
+    session_url = teacher.url
+    with teacher.context.expect_page() as popup:
+        teacher.get_by_role("link", name="Mod Proiector").click()
+    projector = popup.value
+    watch(projector, "proiector")
+    expect(projector.locator("#code")).to_have_text(code)
+    expect(projector.locator(".proj-node")).to_have_count(4)
+    expect(projector.locator(".proj-node").nth(1).locator(".proj-number")).to_have_text("1")
+    expect(projector.locator("#projector")).not_to_contain_text("Baterie")  # fără nume pe ecranul clasei
+    projector.wait_for_function("document.querySelector('#qr').naturalWidth > 100")
+    above = projector.evaluate("document.querySelector('.proj-map').getBoundingClientRect().top > document.querySelector('#qr').getBoundingClientRect().bottom - 2")
+    assert above, "harta clasei trebuie să stea sub codul QR"
+    shot(projector, "06b-proiector", full=False)
+    projector.close()
+    with teacher.expect_download() as export:
+        teacher.get_by_role("link", name="Exportă CSV").click()
+    data = Path(export.value.path()).read_bytes()
+    assert data.startswith(b"\xef\xbb\xbf") and "Baterie <b>x</b>" in data.decode("utf-8-sig")
+    assert teacher.url == session_url
 
     # 7. același PIN pe alt „dispozitiv” reia din camera 2
     laptop_ctx = browser.new_context(viewport={"width": 1280, "height": 800})
@@ -234,6 +354,12 @@ def run(browser, device: str) -> None:
     expect(phone.locator("#report h1")).to_have_text("Comunicare Exemplară")
     expect(phone.locator("#report")).to_contain_text("100%")
     expect(phone.locator("#report")).to_contain_text("Dosarul final")
+    expect(phone.locator("#report")).to_contain_text("Ai evadat!")
+    expect(phone.locator("#report")).to_contain_text("Spărgător de Seifuri")
+    expect(phone.get_by_role("button", name="Printează / Salvează PDF")).to_be_visible()
+    phone.emulate_media(media="print")
+    expect(phone.locator("[data-print]")).to_be_hidden()
+    phone.emulate_media(media="screen")
     expect(phone.locator("#report")).to_contain_text("Răspunsul tău")
     expect(phone.locator("body")).to_have_attribute("data-theme", "education")
     shot(phone, f"{device}-07-raport")
@@ -258,6 +384,8 @@ def run(browser, device: str) -> None:
     stray = teacher.evaluate("(document.querySelector('#report').innerText.match(/%[A-Za-z]+/g) || []).join()")
     assert not stray, f"caractere rătăcite lângă %: {stray}"
     shot(teacher, "07b-raport-autor")
+
+    spam_report(browser, teacher, device)
 
     teacher.goto(BASE + "/jucatori")
     teacher.locator("#search").fill("1024")
@@ -286,16 +414,17 @@ def run(browser, device: str) -> None:
     expect(phone.locator("#badge")).to_contain_text("INCIDENT ACTIV")
     shot(phone, f"{device}-09-corporate")
     no_side_scroll(phone, "corporate camera 1")
-    phone.locator(".probe", has_text="Email suspect").click()
-    expect(phone.locator("#clue")).not_to_contain_text("compania-group-secure.co")
+    spot(phone, "Inbox: email suspect").click()
+    expect(phone.locator("#clue")).not_to_contain_text("ceo-corp-urgent.net")
     shot(phone, f"{device}-09b-email", full=False)
-    phone.get_by_role("button", name="Inspectează antetul expeditorului").click()
-    expect(phone.locator(".reveal")).to_contain_text("compania-group-secure.co")
+    phone.get_by_role("button", name="Arată Raw Headers").click()
+    expect(phone.locator(".reveal mark", has_text="ceo-corp-urgent.net")).to_be_visible()
+    expect(phone.locator(".reveal")).to_contain_text("SEC-4471")
     no_side_scroll(phone, "antet email")
     shot(phone, f"{device}-09c-antet", full=False)
     phone.get_by_role("button", name="Închide proba").click()
     answer_room(phone, seed.CRISIS["rooms"][0], shots=f"{device}-09d")
-    expect(phone.locator("#unlock")).to_contain_text("ETAPĂ CONSOLIDATĂ")
+    expect(phone.locator("#unlock")).to_contain_text("ETAPĂ SECURIZATĂ")
     shot(phone, f"{device}-09e-etapa", full=False)
     phone.locator("#unlock [data-advance]").click()
     expect(phone.locator("h1")).to_contain_text("Client furios")
@@ -321,7 +450,7 @@ with sync_playwright() as p:
     browser = p.chromium.launch()
     for device in PLAYER_VIEWPORTS:
         print(f"Jucător pe {device}…", flush=True)
-        run(browser, device)
+        run(browser, device, VIEWPORTS.get(device) or p.devices["iPhone 13"])
     browser.close()
 
 if problems:
