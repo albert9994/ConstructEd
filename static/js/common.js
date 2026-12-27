@@ -77,6 +77,17 @@ const store = {
   del(key) { try { localStorage.removeItem(key); } catch { /* ignorat */ } },
 };
 
+/* Pe telefon tabelele devin fișe: fiecare celulă își ia eticheta din capul de tabel. */
+function labelCells() {
+  for (const table of $$("table.stack")) {
+    const heads = $$("thead th", table).map((th) => th.textContent.trim());
+    for (const row of $$("tbody tr", table)) {
+      [...row.cells].forEach((cell, i) => { if (cell.colSpan === 1 && heads[i]) cell.dataset.label = heads[i]; });
+    }
+  }
+}
+new MutationObserver(labelCells).observe(document.body, { childList: true, subtree: true });
+
 /* În PDF apar și răspunsurile pliate. */
 window.addEventListener("beforeprint", () => $$("details").forEach((d) => { d.open = true; }));
 

@@ -34,6 +34,7 @@ async function lookup() {
       : "Sesiune anonimă: colegii văd doar nickname-ul. Organizatorul poate vedea progresul legat de PIN-ul tău.";
     $("#name-label").textContent = identified ? "Numele tău real (prenume și nume)" : "Alege un nickname pentru această rundă";
     $("#name").value = identified ? store.get("ce-real-name-" + player.pin) || "" : "";
+    $("#name").maxLength = identified ? 60 : 24; // aceleași limite ca pe server
     $("#name").placeholder = identified ? "ex. Ana Popescu" : "ex. Baterie";
     $("#name-form").hidden = false;
     $("#name").focus();

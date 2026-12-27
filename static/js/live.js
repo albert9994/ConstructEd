@@ -21,7 +21,7 @@ function render(s) {
   $("#count").textContent = s.participants.length;
 
   $("#participants").innerHTML = s.participants.map((p) => `<tr>
-    <td class="font-semibold">${esc(p.display_name)}</td>
+    <td class="font-semibold wrap-any">${esc(p.display_name)}</td>
     <td><div class="flex items-center gap-2"><div class="bar flex-1"><span style="width:${Math.round(100 * p.answered / s.question_count)}%"></span></div>
       <span class="text-sm whitespace-nowrap">${p.completed ? "Terminat" : `Camera ${p.room_number}/${s.room_count}`}</span></div>
       <div class="muted text-xs">${p.answered} din ${s.question_count} răspunsuri</div></td>
@@ -33,7 +33,7 @@ function render(s) {
   $("#heatmap").innerHTML = s.heatmap.map((h) => `
     <div class="flex items-center gap-3 rounded-lg px-3 py-2" style="background:${heatColor(h.error_percent)}">
       <b class="whitespace-nowrap">${h.label}</b>
-      <span class="flex-1 min-w-0 truncate" title="${esc(h.prompt)}">${esc(h.prompt)}</span>
+      <span class="flex-1 min-w-0 clamp-2" title="${esc(h.prompt)}">${esc(h.prompt)}</span>
       <span class="text-sm whitespace-nowrap">${h.error_percent === null ? "fără răspunsuri" : `${h.error_percent}% greșit (${h.answered})`}</span>
     </div>`).join("");
 }

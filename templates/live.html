@@ -21,14 +21,14 @@
     <div>
       <p class="m-0 muted">Cod de cameră</p>
       <div class="board-code" id="code"></div>
-      <p class="m-0 mt-2 text-lg break-all" id="url"></p>
+      <p class="text-sm sm:text-base m-0 mt-2 text-lg break-all" id="url"></p>
     </div>
     <img id="qr" alt="Cod QR pentru intrarea în cameră" class="w-56 h-56 bg-white rounded-xl" src="/api/sessions/{{ session_id }}/qr.png">
   </section>
 
   <section class="card">
     <h2 class="mt-0 text-lg font-extrabold">Participanți <span class="tag" id="count">0</span></h2>
-    <div class="overflow-x-auto"><table class="table"><thead><tr><th>Nume în sesiune</th><th class="w-2/5">Progres</th><th>Scor</th><th></th></tr></thead><tbody id="participants"></tbody></table></div>
+    <div class="overflow-x-auto"><table class="table stack"><thead><tr><th>Nume în sesiune</th><th class="w-2/5">Progres</th><th>Scor</th><th></th></tr></thead><tbody id="participants"></tbody></table></div>
   </section>
 
   <section class="card">

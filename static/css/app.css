@@ -115,6 +115,26 @@
   .table { width: 100%; border-collapse: collapse; font-size: .94rem; }
   .table th { text-align: left; font-size: .82rem; color: var(--muted); font-weight: 650; padding: .45rem .6rem; }
   .table td { padding: .6rem; border-top: 1px solid var(--line); vertical-align: middle; }
+  /* Nume lungi fără spații (nickname-uri) nu au voie să lățească pagina. */
+  .wrap-any { overflow-wrap: anywhere; }
+  .clamp-2 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  @media screen and (max-width: 639px) {
+    .table.stack thead { display: none; }
+    .table.stack, .table.stack tbody, .table.stack tr, .table.stack td { display: block; }
+    .table.stack tr { padding: .6rem 0; border-top: 1px solid var(--line); }
+    .table.stack tr:first-child { border-top: 0; }
+    .table.stack td { border: 0; padding: .15rem 0; overflow-wrap: anywhere; }
+    .table.stack td[data-label]:not(:empty)::before { content: attr(data-label) ": "; color: var(--muted); font-size: .8rem; font-weight: 650; }
+    .table.stack td:last-child:not([colspan]) { display: flex; flex-wrap: wrap; gap: .5rem; padding-top: .45rem; }
+    .table.stack td:last-child::before { content: none; }
+  }
+  /* Pe ecrane tactile, orice control mic primește o țintă de cel puțin 44px. */
+  @media (pointer: coarse) {
+    .btn-sm, .seg button { min-height: 44px; }
+    summary.cursor-pointer { min-height: 44px; align-content: center; }
+    .brand { display: inline-flex; align-items: center; min-height: 44px; }
+    .chip button { min-width: 36px; min-height: 36px; }
+  }
   .fold { border: 1px solid var(--line); border-radius: 10px; padding: 0 .9rem; }
   .fold > summary { cursor: pointer; font-weight: 700; min-height: 44px; display: list-item; padding-top: .6rem; }
   .fold > div { padding-bottom: .9rem; }

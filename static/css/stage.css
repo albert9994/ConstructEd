@@ -65,7 +65,7 @@
   .inv-title b { font-size: 1.1rem; color: var(--accent); line-height: 1.1; }
   .inv-items { display: flex; gap: .4rem; overflow-x: auto; min-width: 0; flex: 1; scrollbar-width: thin; }
   .inv-item {
-    flex: none; display: inline-flex; align-items: center; gap: .35rem; min-height: 44px; max-width: 11rem; padding: .3rem .6rem;
+    flex: none; display: inline-flex; align-items: center; gap: .35rem; min-height: 44px; max-width: 14rem; padding: .3rem .6rem;
     border: 1px solid var(--line); border-radius: 10px; background: var(--sunken); color: var(--text); font: inherit; font-size: .78rem; font-weight: 650; cursor: pointer;
   }
   .inv-item .icon { color: var(--accent); }
@@ -80,8 +80,9 @@
     .inv-item { max-width: none; }
     .inv-item span { white-space: normal; text-align: left; }
   }
-  .console-inventory { display: flex; overflow-x: auto; align-items: center; gap: .35rem; padding: .5rem .8rem; border-bottom: 1px solid var(--line); font-size: .78rem; color: var(--muted); }
-  .mute { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border: 1px solid var(--line); border-radius: 50%; background: var(--sunken); color: var(--text); cursor: pointer; }
+  @media (max-width: 639px) { .console-inventory > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+  .console-inventory { position: relative; display: flex; overflow-x: auto; align-items: center; gap: .35rem; padding: .5rem .8rem; border-bottom: 1px solid var(--line); font-size: .78rem; color: var(--muted); }
+  .mute { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border: 1px solid var(--line); border-radius: 50%; background: var(--sunken); color: var(--text); cursor: pointer; }
 
   .hint { border: 1px dashed var(--line); border-radius: 10px; padding: 0 .9rem; }
   .hint summary { display: flex; align-items: center; gap: .5rem; min-height: 44px; cursor: pointer; font-weight: 650; }
@@ -100,7 +101,8 @@
   .lock-points { margin-left: auto; font-size: .85rem; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
   .lock-body { display: grid; gap: .75rem; padding: 0 .9rem .9rem; }
   .prompt { margin: 0; white-space: pre-line; font-size: 1.05rem; font-weight: 650; }
-  .lock.is-locked { opacity: .55; border-style: dashed; }
+  .lock.is-locked { background: transparent; border-style: dashed; }
+  .lock.is-locked h2 { color: var(--muted); }
   .lock.is-active { border-color: var(--accent); }
   .lock.is-active .lock-icon { background: var(--accent-soft); color: var(--accent); }
   .lock.is-active .lock-state { color: var(--accent); font-weight: 700; }
@@ -122,7 +124,8 @@
     border: 0; outline: 0; background: transparent; color: var(--text); font: inherit; font-size: 1rem;
   }
   .console-foot { display: flex; justify-content: space-between; align-items: center; gap: .5rem; padding: .45rem .8rem; border-top: 1px solid var(--line); font-size: .82rem; color: var(--muted); }
-  .wc { padding: .1rem .55rem; border-radius: 999px; border: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+  .console-foot > span:last-child { text-align: right; }
+  .wc { white-space: nowrap; padding: .1rem .55rem; border-radius: 999px; border: 1px solid var(--line); font-variant-numeric: tabular-nums; }
   .wc.is-ready { background: var(--ok-soft); border-color: var(--ok); color: var(--ok); font-weight: 700; }
   .console-send { padding: .6rem; border-top: 1px solid var(--line); }
   .console-send .btn { width: 100%; }
@@ -157,7 +160,7 @@
   .fields dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
 
   /* Hârtie: implicit pentru toate probele fizice. */
-  .artifact { --ink-soft: #6d5f43; --rule: rgb(60 46 16 / .18); background: #f3e9d2; color: #2a2316; }
+  .artifact { --ink-soft: #5c4f36; --rule: rgb(60 46 16 / .18); background: #f3e9d2; color: #2a2316; }
   .artifact .btn { background: #2a2316; border-color: #2a2316; color: #f3e9d2; }
 
   .artifact-boarding_pass { padding-top: 0; }
@@ -253,3 +256,8 @@
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; } }
 
 @media (min-width: 640px) { .scene { aspect-ratio: 4 / 3; } }
+
+/* Bara de inventar e fixă jos: derularea spre un câmp sau un buton trebuie să se oprească deasupra ei. */
+@media (max-width: 1149px) {
+  html:has(#inventory) { scroll-padding-bottom: calc(5.5rem + env(safe-area-inset-bottom)); }
+}

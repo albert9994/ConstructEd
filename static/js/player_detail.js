@@ -33,7 +33,7 @@ function render(p) {
         <div class="bar mt-1"><span style="width:${c.latest}%"></span></div>
         <div class="muted text-xs mt-1">${c.points.map((pt) => pt.percent + "%").join(", apoi ")}</div></div>`).join("")}</div></section>
     <section class="card overflow-x-auto"><h2 class="mt-0 text-lg font-extrabold">Istoric</h2>
-      <table class="table"><thead><tr><th>Data</th><th>Misiune</th><th>A jucat ca</th><th>Scor</th><th>Badge</th><th></th></tr></thead><tbody>
+      <table class="table stack"><thead><tr><th>Data</th><th>Misiune</th><th>A jucat ca</th><th>Scor</th><th>Badge</th><th></th></tr></thead><tbody>
       ${[...p.runs].reverse().map((r) => `<tr><td class="whitespace-nowrap">${formatDate(r.date)}</td><td>${esc(r.mission_title)}</td>
         <td>${esc(r.display_name)} <span class="tag">${MODE[r.identity_mode]}</span></td>
         <td class="whitespace-nowrap">${formatScore(r.score)} / ${formatScore(r.max_score)} (${r.percent}%)</td>

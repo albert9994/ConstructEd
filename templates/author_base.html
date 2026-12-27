@@ -2,13 +2,13 @@
 {% block body %}
 <header class="border-b border-(--line) bg-(--surface)">
   <div class="max-w-6xl mx-auto px-4 py-2 flex flex-wrap items-center gap-x-5 gap-y-1">
-    <a href="/dashboard" class="font-extrabold text-lg no-underline">ConstructEd</a>
+    <a href="/dashboard" class="brand font-extrabold text-lg no-underline">ConstructEd</a>
     <nav class="flex gap-1 order-last w-full sm:order-none sm:w-auto" aria-label="Principal">
       {% for key, href, label in [("missions","/dashboard","Misiuni"), ("sessions","/sesiuni","Sesiuni live"), ("players","/jucatori","Jucători")] %}
       <a href="{{ href }}" class="btn btn-sm border-transparent {% if nav == key %}bg-(--accent-soft){% endif %}" {% if nav == key %}aria-current="page"{% endif %}>{{ label }}</a>
       {% endfor %}
     </nav>
-    <span class="ml-auto muted text-sm">{{ author.full_name }} ({{ "HR / L&D" if author.role_type == "hr" else "profesor" }})</span>
+    <span class="ml-auto min-w-0 truncate muted text-sm max-sm:max-w-[9rem]">{{ author.full_name }} ({{ "HR / L&D" if author.role_type == "hr" else "profesor" }})</span>
     <button class="btn btn-sm" data-logout>Ieși</button>
   </div>
 </header>

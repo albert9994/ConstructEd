@@ -36,7 +36,7 @@ function render(r) {
     <section class="card text-center grid gap-2">
       ${finaleHTML(r)}
       <p class="m-0 muted">${esc(r.mission.title)}</p>
-      <p class="m-0">${esc(r.display_name)}</p>
+      <p class="m-0 wrap-any">${esc(r.display_name)}</p>
       <h1 class="m-0 text-3xl font-extrabold">${esc(r.rank_badge || "Raport intermediar")}</h1>
       <p class="m-0 text-5xl font-extrabold">${r.percent}%</p>
       <p class="m-0 muted">${formatScore(r.score)} din ${plural(r.max_score, "punct", "puncte")}</p>
