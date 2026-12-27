@@ -3,8 +3,14 @@
 {% block main %}
 <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
   <h1 class="m-0 text-3xl font-extrabold">Misiuni</h1>
-  <button class="btn btn-primary" id="new-mission">Misiune nouă</button>
+  <div class="flex flex-wrap gap-2 max-sm:w-full">
+    <button class="btn btn-primary max-sm:w-full" id="open-wizard">Creează cu Asistentul</button>
+    <button class="btn max-sm:flex-1" id="new-mission">Misiune nouă</button>
+    <button class="btn max-sm:flex-1" id="import-mission">Importă Misiune JSON</button>
+    <input type="file" id="import-file" accept=".json,application/json" hidden>
+  </div>
 </div>
+<p class="note note-bad wrap-any" id="import-error" role="alert" hidden></p>
 <div class="seg mb-4" role="group" aria-label="Filtru categorie">
   <button data-filter="" aria-pressed="true">Toate</button>
   <button data-filter="education" aria-pressed="false">Educație</button>
@@ -43,6 +49,30 @@
     <div class="flex gap-2 justify-end">
       <button type="button" class="btn" data-close>Renunță</button>
       <button class="btn btn-primary">Creează și adaugă camere</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="sheet" id="wizard" aria-labelledby="wizard-title">
+  <form id="wizard-form" class="grid gap-3">
+    <h2 class="m-0 text-xl font-extrabold" id="wizard-title">Creează cu Asistentul</h2>
+    <p class="m-0 muted text-sm">Primești o schiță cu 3 camere, probe, cifruri și întrebări, pe care o editezi cum vrei.
+      {% if not has_ai %}Fără cheie AI, întrebările verifică metoda de lucru; adaugă noțiuni mai jos ca să primești grile din materia ta.{% endif %}</p>
+    <div class="grid sm:grid-cols-2 gap-3">
+      <div><label class="label" for="w-cat">Categorie</label><select class="input" id="w-cat" name="category">
+        <option value="education">Educație</option><option value="corporate" {% if author.role_type == "hr" %}selected{% endif %}>Corporate</option></select></div>
+      <div><label class="label" for="w-level">Nivel</label><select class="input" id="w-level" name="level">
+        <option value="incepator">Începător</option><option value="intermediar" selected>Intermediar</option><option value="avansat">Avansat</option></select></div>
+    </div>
+    <div><label class="label" for="w-topic">Subiect sau temă</label>
+      <input class="input" id="w-topic" name="topic" required minlength="3" maxlength="100" placeholder="ex. Present Perfect vs Past Simple"></div>
+    <div><label class="label" for="w-tone">Ton</label><select class="input" id="w-tone" name="tone">
+      <option value="mister">Mister</option><option value="aventura">Aventură</option><option value="serios">Serios</option></select></div>
+    <div><label class="label" for="w-notions">Noțiuni din lecție (opțional)</label>
+      <textarea class="input min-h-24!" id="w-notions" name="notions" maxlength="2000" placeholder="Câte una pe rând: termen = explicație"></textarea></div>
+    <div class="flex gap-2 justify-end">
+      <button type="button" class="btn" data-close>Renunță</button>
+      <button class="btn btn-primary" id="wizard-go">Generează misiunea</button>
     </div>
   </form>
 </dialog>

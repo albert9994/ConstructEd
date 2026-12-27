@@ -18,7 +18,7 @@ async function api(path, { method = "GET", body } = {}) {
     response = await fetch(path, {
       method,
       headers: body === undefined ? {} : { "Content-Type": "application/json" },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined || typeof body === "string" ? body : JSON.stringify(body), // text = fișier JSON trimis ca atare
       credentials: "same-origin",
     });
   } catch {

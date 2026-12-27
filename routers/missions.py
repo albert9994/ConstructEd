@@ -1,18 +1,22 @@
 """Misiuni, camere, întrebări și asistentul de barem."""
 from __future__ import annotations
 
-from typing import Literal
+import json
+import re
+from typing import Annotated, Literal
 
-from fastapi import APIRouter, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
 import evaluator
+import mission_io
 import rubric_generator
 import services
+import wizard
 from deps import DB, CurrentAuthor
 from models import Author, LiveSession, Mission, Question, Room, SessionParticipant, Submission
-from schemas import MissionIn, MoveIn, QuestionIn, RoomIn, RubricPreview, RubricRequest
+from schemas import MissionIn, MoveIn, QuestionIn, RoomIn, RubricPreview, RubricRequest, WizardIn
 
 router = APIRouter(prefix="/api", tags=["misiuni"])
 
@@ -124,6 +128,48 @@ def create_mission(data: MissionIn, author: CurrentAuthor, db: DB) -> dict:
     db.add(mission)
     db.commit()
     return {"id": mission.id}
+
+
+async def _file_body(request: Request) -> bytes:
+    """Citește fișierul importat fără să accepte mai mult decât limita."""
+    body = bytearray()
+    async for chunk in request.stream():
+        body += chunk
+        if len(body) > mission_io.MAX_FILE_BYTES:
+            raise HTTPException(413, "Fișierul e prea mare (cel mult 500 KB).")
+    return bytes(body)
+
+
+@router.post("/missions/import", status_code=201)
+def import_mission(raw: Annotated[bytes, Depends(_file_body)], author: CurrentAuthor, db: DB) -> dict:
+    try:
+        data = mission_io.parse_file(raw)
+    except ValueError as exc:
+        raise HTTPException(422, f"Fișierul nu a fost importat. {exc}") from None
+    mission = mission_io.create_mission(db, author.id, data)
+    return {"id": mission.id, "title": mission.title}
+
+
+@router.post("/missions/wizard", status_code=201)
+def create_with_wizard(data: WizardIn, author: CurrentAuthor, db: DB) -> dict:
+    try:
+        mission_io.check_text(data.model_dump())
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from None
+    draft, source, note = wizard.generate(data)
+    mission = mission_io.create_mission(db, author.id, draft)
+    return {"id": mission.id, "source": source, "note": note}
+
+
+@router.get("/missions/{mission_id}/export")
+def export_mission(mission_id: int, author: CurrentAuthor, db: DB) -> Response:
+    mission = _visible(db, author, mission_id)
+    slug = re.sub(r"[^a-z0-9]+", "-", evaluator.strip_diacritics(mission.title.lower())).strip("-")[:60] or "misiune"
+    return Response(
+        json.dumps(mission_io.export_mission(mission), ensure_ascii=False, indent=2),
+        media_type="application/json",
+        headers={"Content-Disposition": f'attachment; filename="{slug}.json"', "Cache-Control": "no-store"},
+    )
 
 
 @router.get("/missions/{mission_id}")

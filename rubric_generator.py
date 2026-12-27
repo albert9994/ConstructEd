@@ -189,7 +189,7 @@ IDEAL ANSWER:
 """
 
 
-def _call_gemini(instructions: str, key: str) -> str:
+def _call_gemini(instructions: str, key: str, timeout: float = TIMEOUT) -> str:
     model = os.getenv("GEMINI_MODEL") or "gemini-3.5-flash-lite"
     response = httpx.post(
         GEMINI_URL.format(model=model),
@@ -198,14 +198,14 @@ def _call_gemini(instructions: str, key: str) -> str:
             "contents": [{"role": "user", "parts": [{"text": instructions}]}],
             "generationConfig": {"responseMimeType": "application/json"},
         },
-        timeout=TIMEOUT,
+        timeout=timeout,
     )
     response.raise_for_status()
     parts = response.json()["candidates"][0]["content"]["parts"]
     return "".join(part.get("text", "") for part in parts)
 
 
-def _call_openai(instructions: str, key: str) -> str:
+def _call_openai(instructions: str, key: str, timeout: float = TIMEOUT) -> str:
     model = os.getenv("OPENAI_MODEL") or "gpt-6-luna"
     response = httpx.post(
         OPENAI_URL,
@@ -215,7 +215,7 @@ def _call_openai(instructions: str, key: str) -> str:
             "messages": [{"role": "user", "content": instructions}],
             "response_format": {"type": "json_object"},
         },
-        timeout=TIMEOUT,
+        timeout=timeout,
     )
     response.raise_for_status()
     return response.json()["choices"][0]["message"]["content"]

@@ -1,5 +1,7 @@
 import csv
 import io
+import json
+import re
 
 import pytest
 from fastapi.testclient import TestClient
@@ -25,7 +27,8 @@ def new_player():
 
 
 def launch(teacher, category="education", mode="anonymous"):
-    mission = next(m for m in teacher.get("/api/missions", params={"category": category}).json() if m["is_template"])
+    title = (seed.LONDON if category == "education" else seed.CRISIS)["title"]
+    mission = next(m for m in teacher.get("/api/missions", params={"category": category}).json() if m["is_template"] and m["title"] == title)
     session = teacher.post("/api/sessions", json={"mission_id": mission["id"], "identity_mode": mode})
     assert session.status_code == 201, session.text
     return session.json()
@@ -37,6 +40,14 @@ def join(teacher, name, category="education", mode="anonymous"):
     reply = client.post("/api/join", json={"code": session["session_code"], "display_name": name})
     assert reply.status_code == 200, reply.text
     return session, client, reply.json()["participant_id"], pin
+
+
+def join_mission(teacher, spec, name):
+    mission = next(m for m in teacher.get("/api/missions").json() if m["is_template"] and m["title"] == spec["title"])
+    session = teacher.post("/api/sessions", json={"mission_id": mission["id"], "identity_mode": "anonymous"}).json()
+    client, pin = new_player()
+    pid = client.post("/api/join", json={"code": session["session_code"], "display_name": name}).json()["participant_id"]
+    return session, client, pid, pin
 
 
 def chest_code(state):
@@ -274,6 +285,9 @@ def test_old_database_is_upgraded_without_losing_data(teacher):
     from models import Mission, Room, Submission
 
     launch(teacher)  # aplicația a pornit, datele demo există
+    with SessionLocal() as db:  # bazele vechi nu aveau misiunea de la muzeu
+        db.delete(db.scalar(select(Mission).where(Mission.title == seed.MUSEUM["title"])))
+        db.commit()
     with SessionLocal() as db:
         templates = db.scalars(select(Mission.id).where(Mission.is_template.is_(True))).all()
         scores = [s.score_awarded for s in db.scalars(select(Submission).order_by(Submission.id))]
@@ -296,6 +310,8 @@ def test_old_database_is_upgraded_without_losing_data(teacher):
     init_db()  # a doua rulare nu trebuie să dea eroare
     assert seed.upgrade_demo_content() == 6
     assert seed.upgrade_demo_content() == 0
+    assert seed.add_missing_templates() == 1
+    assert seed.add_missing_templates() == 0
     with SessionLocal() as db:
         assert db.get(Room, crisis_room.id).narrative_story == seed.CRISIS["rooms"][0]["story"]
         assert db.get(Room, custom_room.id).narrative_story == "Povestea mea."  # modificarea autorului rămâne
@@ -371,7 +387,7 @@ def test_safe_badge_only_without_revealed_codes(teacher):
 
 
 def test_author_edits_the_chest(teacher):
-    mission = next(m for m in teacher.get("/api/missions", params={"category": "education"}).json() if m["is_template"])
+    mission = next(m for m in teacher.get("/api/missions").json() if m["is_template"] and m["title"] == seed.LONDON["title"])
     copy = teacher.post(f"/api/missions/{mission['id']}/duplicate").json()["id"]
     rooms = teacher.get(f"/api/missions/{copy}").json()["rooms"]
     assert rooms[0]["chest"]["code"] == "2312" and rooms[0]["scene_key"] == "airport"
@@ -500,3 +516,156 @@ def test_walkie_talkie_reaches_only_its_own_room(teacher):
     assert teacher.post(url, json={"message": "prea târziu"}).status_code == 409
     assert player.get(f"/api/play/{pid}/status").json()["broadcast"] is None
     teacher.post(f"/api/sessions/{other_session['id']}/status", json={"status": "completed"})
+
+
+def mine(teacher, mission_id):
+    return teacher.get(f"/api/missions/{mission_id}").json()
+
+
+def test_export_and_import_round_trip(teacher):
+    templates = [m for m in teacher.get("/api/missions").json() if m["is_template"]]
+    for template in templates:
+        reply = teacher.get(f"/api/missions/{template['id']}/export")
+        assert reply.headers["content-disposition"].endswith('.json"')
+        data = reply.json()
+        created = teacher.post("/api/missions/import", content=reply.content, headers={"Content-Type": "application/json"})
+        assert created.status_code == 201, created.text
+        copy = mine(teacher, created.json()["id"])
+        assert copy["is_owner"] and not copy["is_template"] and not copy["problems"]
+        assert teacher.get(f"/api/missions/{copy['id']}/export").json() == data
+        assert teacher.delete(f"/api/missions/{copy['id']}").status_code == 204
+
+
+def test_import_rejects_bad_files(teacher):
+    london = next(m for m in teacher.get("/api/missions").json() if m["title"] == seed.LONDON["title"])
+    good = teacher.get(f"/api/missions/{london['id']}/export").json()
+    before = len(teacher.get("/api/missions").json())
+
+    def broken(change):
+        data = json.loads(json.dumps(good))
+        change(data)
+        return json.dumps(data).encode()
+
+    def set_in(*path, value):
+        def change(data):
+            for key in path[:-1]:
+                data = data[key]
+            data[path[-1]] = value
+        return change
+
+    cases = [
+        b"{nu e json",
+        b"[]",
+        b"[" * 100_000,
+        broken(set_in("format", value="altceva")),
+        broken(set_in("extra", value=1)),
+        broken(set_in("mission", "category", value="sport")),
+        broken(set_in("mission", "title", value="x" * 161)),
+        broken(set_in("mission", "is_template", value=True)),
+        broken(set_in("mission", "title", value="<script>alert(1)</script>")),
+        broken(set_in("rooms", 0, "narrative_story", value='<img src=x onerror="a()">')),
+        broken(set_in("rooms", 0, "clues", 0, "body", value="nul \u0000 aici")),
+        broken(set_in("rooms", 0, "clues", 0, "body", value="surogat \ud800")),
+        broken(set_in("rooms", 0, "chest", "code", value="12ab")),
+        broken(set_in("rooms", 0, "questions", 0, "points", value="10")),
+        broken(set_in("rooms", 0, "questions", 0, "points", value=1000)),
+        broken(set_in("rooms", 0, "questions", 0, "correct_option_id", value="F")),
+        broken(set_in("rooms", 0, "questions", 2, "rubric", "parola", value="x")),
+        broken(set_in("rooms", 0, "questions", 2, "rubric", "keywords_with_aliases", 0, "weigth", value=5)),
+        broken(set_in("rooms", value=[])),
+    ]
+    for raw in cases:
+        reply = teacher.post("/api/missions/import", content=raw, headers={"Content-Type": "application/json"})
+        assert reply.status_code == 422, (raw[:80], reply.status_code, reply.text)
+        assert reply.json()["detail"].startswith("Fișierul nu a fost importat.")
+    missing = teacher.post("/api/missions/import", content=b'{"format": "x"}').json()["detail"]
+    assert "format: valoare nepermisă" in missing and "mission: lipsește" in missing
+    assert teacher.post("/api/missions/import", content=b" " * 600_000).status_code == 413
+    assert TestClient(app).post("/api/missions/import", content=b"{}").status_code == 401
+    assert len(teacher.get("/api/missions").json()) == before
+
+    # textul cu aspect de SQL sau adrese între paranteze unghiulare rămâne text obișnuit
+    harmless = "Robert'); DROP TABLE missions;-- <ana@firma.ro> JavaScript: bazele"
+    reply = teacher.post("/api/missions/import", content=broken(set_in("mission", "description", value=harmless)))
+    assert reply.status_code == 201
+    assert mine(teacher, reply.json()["id"])["description"] == harmless
+    assert teacher.delete(f"/api/missions/{reply.json()['id']}").status_code == 204
+
+
+@pytest.mark.parametrize("category", ["education", "corporate"])
+def test_wizard_offline_creates_a_playable_mission(teacher, category):
+    notions = "fotosinteza = plantele produc hrană din lumină\nclorofila = pigmentul verde\nstomate = porii frunzei\nglucoza = zahărul produs"
+    for extra in ({}, {"notions": notions}):
+        body = {"category": category, "topic": "Fotosinteza", "level": "avansat", "tone": "aventura", **extra}
+        reply = teacher.post("/api/missions/wizard", json=body)
+        assert reply.status_code == 201, reply.text
+        assert reply.json()["source"] == "local"
+        mission = mine(teacher, reply.json()["id"])
+        assert mission["is_owner"] and not mission["problems"] and mission["category"] == category
+        assert "Fotosinteza" in mission["title"] and len(mission["rooms"]) == 3
+        for room in mission["rooms"]:
+            assert room["chest"] and len(room["clues"]) >= 2 and room["passing_score_percent"] == 70
+            assert [q["q_type"] for q in room["questions"]].count("free_text") == 1 and len(room["questions"]) == 3
+            # cifrul se poate deduce din numerele de pe probe
+            numbers = re.findall(r"\d+", " ".join(c["body"] for c in room["clues"]))
+            assert any(a + b == room["chest"]["code"] for a in numbers for b in [n for n in numbers] + [n[:1] for n in numbers])
+        if extra:
+            assert "se potrivește noțiunii" in mission["rooms"][0]["questions"][0]["prompt_text"]
+
+        # schița se poate juca până la capăt cu răspunsurile din barem
+        session = teacher.post("/api/sessions", json={"mission_id": mission["id"], "identity_mode": "anonymous"}).json()
+        client, _ = new_player()
+        pid = client.post("/api/join", json={"code": session["session_code"], "display_name": "Autor"}).json()["participant_id"]
+        for index, room in enumerate(mission["rooms"]):
+            client.post(f"/api/play/{pid}/chest", json={"room_index": index, "code": room["chest"]["code"]})
+            for q in room["questions"]:
+                answer = q["rubric"]["ideal_answer"] if q["q_type"] == "free_text" else q["correct_option_id"]
+                sent = client.post(f"/api/play/{pid}/answer", json={"question_id": q["id"], "answer": answer})
+                assert sent.status_code == 200 and sent.json()["submission"]["is_passed"], sent.text
+            client.post(f"/api/play/{pid}/advance", json={"room_index": index})
+        report = client.get(f"/api/play/{pid}/report").json()
+        assert report["completed"] if "completed" in report else True
+        teacher.post(f"/api/sessions/{session['id']}/status", json={"status": "completed"})
+
+
+def test_wizard_validates_input_and_survives_a_bad_model(teacher, monkeypatch):
+    base = {"category": "education", "topic": "Fracții"}
+    for bad in ({"topic": "ab"}, {"topic": "<script>x</script>"}, {"category": "x"}, {"level": "expert"}, {"extra": 1}):
+        assert teacher.post("/api/missions/wizard", json={**base, **bad}).status_code == 422, bad
+
+    import rubric_generator
+
+    monkeypatch.setenv("GEMINI_API_KEY", "cheie-de-test")
+    monkeypatch.setattr(rubric_generator, "_call_gemini", lambda *a, **k: '{"rooms": "nu"}')
+    reply = teacher.post("/api/missions/wizard", json=base).json()
+    assert reply["source"] == "local" and "gemini" in reply["note"]
+
+    # un răspuns bun al modelului este salvat ca atare
+    london = next(m for m in teacher.get("/api/missions").json() if m["title"] == seed.LONDON["title"])
+    draft = teacher.get(f"/api/missions/{london['id']}/export").json()
+    draft["mission"]["title"] = "Generată de model"
+    monkeypatch.setattr(rubric_generator, "_call_gemini", lambda *a, **k: json.dumps(draft))
+    reply = teacher.post("/api/missions/wizard", json=base).json()
+    assert reply["source"] == "gemini"
+    assert mine(teacher, reply["id"])["title"] == "Generată de model"
+
+
+def test_british_museum_mission_can_be_played_to_the_end(teacher):
+    titles = {m["title"] for m in teacher.get("/api/missions").json() if m["is_template"]}
+    assert titles == {seed.LONDON["title"], seed.CRISIS["title"], seed.MUSEUM["title"]}
+
+    session, client, pid, _ = join_mission(teacher, seed.MUSEUM, "Muzeu")
+    codes = []
+    for index, room_spec in enumerate(seed.MUSEUM["rooms"]):
+        state = client.get(f"/api/play/{pid}").json()
+        dossier = seed.DOSSIERS[room_spec["title"]]
+        codes.append(dossier["chest"]["code"])
+        assert state["room"]["scene"] == dossier["scene"] and len(state["room"]["clues"]) == 3
+        assert client.post(f"/api/play/{pid}/chest", json={"room_index": index, "code": codes[-1]}).json() == {"open": True}
+        for question, source in zip(client.get(f"/api/play/{pid}").json()["room"]["questions"], room_spec["questions"]):
+            answer = source["rubric_json"]["ideal_answer"] if question["q_type"] == "free_text" else source["correct_option_id"]
+            sent = client.post(f"/api/play/{pid}/answer", json={"question_id": question["id"], "answer": answer}).json()
+            assert sent["submission"]["score"] >= 0.9 * question["points"], (room_spec["title"], sent)
+        client.post(f"/api/play/{pid}/advance", json={"room_index": index})
+    assert codes == ["2217", "946", "3510"]
+    teacher.post(f"/api/sessions/{session['id']}/status", json={"status": "completed"})

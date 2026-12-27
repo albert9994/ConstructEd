@@ -103,8 +103,8 @@ class MissionIn(Strict):
     estimated_minutes: int = Field(default=20, ge=1, le=240)
 
 
-SCENES = ("airport", "hotel", "lostproperty", "soc", "client", "boardroom")
-Scene = Literal["", "airport", "hotel", "lostproperty", "soc", "client", "boardroom"]
+SCENES = ("airport", "hotel", "lostproperty", "soc", "client", "boardroom", "gallery", "archive", "study")
+Scene = Literal["", "airport", "hotel", "lostproperty", "soc", "client", "boardroom", "gallery", "archive", "study"]
 # Ce obiect apare în scenă pentru o probă. "" = ales după tipul probei.
 Prop = Literal[
     "", "board", "pass", "suitcase", "keys", "voucher", "register", "shelf", "ticket", "phone",
@@ -214,6 +214,46 @@ class QuestionIn(Strict):
 
 class MoveIn(Strict):
     direction: Literal["up", "down"]
+
+
+# ---------- fișiere de misiune și asistent ----------
+def _unknown_rubric_keys(rubric: object) -> list[str]:
+    if not isinstance(rubric, dict):
+        return []
+    unknown = [key for key in rubric if key not in Rubric.model_fields]
+    for field, model in (("required_structure", StructureItem), ("keywords_with_aliases", Concept), ("negative_keywords", NegativeKeyword)):
+        items = rubric.get(field)
+        for item in items if isinstance(items, list) else []:
+            if isinstance(item, dict):
+                unknown += [f"{field}.{key}" for key in item if key not in model.model_fields]
+    return unknown
+
+
+class ImportRoom(RoomIn):
+    questions: list[QuestionIn] = Field(default_factory=list, max_length=20)
+
+    @field_validator("questions", mode="before")
+    @classmethod
+    def _known_rubric_fields(cls, value: object) -> object:
+        for question in value if isinstance(value, list) else []:
+            if isinstance(question, dict) and (unknown := _unknown_rubric_keys(question.get("rubric"))):
+                raise ValueError(f"Câmp necunoscut în barem: {unknown[0]}.")
+        return value
+
+
+class MissionFile(Strict):
+    format: Literal["constructed-mission"]
+    version: Literal[1]
+    mission: MissionIn
+    rooms: list[ImportRoom] = Field(min_length=1, max_length=10)
+
+
+class WizardIn(Strict):
+    category: Literal["education", "corporate"]
+    topic: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=100)]
+    level: Literal["incepator", "intermediar", "avansat"] = "intermediar"
+    tone: Literal["aventura", "mister", "serios"] = "mister"
+    notions: str = Field(default="", max_length=2000)
 
 
 # ---------- sesiuni și jucători ----------

@@ -19,6 +19,7 @@ function card(m) {
       <button class="btn btn-sm btn-primary" data-act="launch" ${ready ? "" : "disabled"}>Lansează</button>
       <a class="btn btn-sm" href="/misiuni/${m.id}">${m.is_owner ? "Editează" : "Vezi conținutul"}</a>
       <button class="btn btn-sm" data-act="duplicate">Duplică</button>
+      <a class="btn btn-sm" href="/api/missions/${m.id}/export" download>Exportă JSON</a>
       ${m.is_owner && m.session_count === 0 ? '<button class="btn btn-sm btn-danger" data-act="delete">Șterge</button>' : ""}
     </div>
   </article>`;
@@ -79,6 +80,52 @@ $("#create-form").addEventListener("submit", (event) => {
     const created = await api("/api/missions", { method: "POST", body: data });
     location.href = "/misiuni/" + created.id;
   });
+});
+
+/* ---------- import ---------- */
+const MAX_FILE = 500 * 1024;
+
+function importFailed(message) {
+  $("#import-error").textContent = message;
+  $("#import-error").hidden = false;
+  $("#import-error").scrollIntoView({ block: "nearest" });
+}
+
+$("#import-mission").addEventListener("click", () => $("#import-file").click());
+$("#import-file").addEventListener("change", async (event) => {
+  const file = event.target.files[0];
+  event.target.value = ""; // același fișier poate fi ales din nou după corectare
+  if (!file) return;
+  $("#import-error").hidden = true;
+  if (file.size > MAX_FILE) return importFailed("Fișierul e prea mare (cel mult 500 KB).");
+  const text = await file.text();
+  try { JSON.parse(text); }
+  catch { return importFailed(`„${file.name}” nu este un fișier JSON valid. Exportă din nou misiunea sau verifică fișierul.`); }
+  const button = $("#import-mission");
+  button.disabled = true;
+  try {
+    const created = await api("/api/missions/import", { method: "POST", body: text });
+    await load();
+    toast(`Misiunea „${created.title}” a fost importată.`);
+  } catch (error) {
+    importFailed(error.message);
+  } finally {
+    button.disabled = false;
+  }
+});
+
+/* ---------- asistent ---------- */
+$("#open-wizard").addEventListener("click", () => $("#wizard").showModal());
+$("#wizard-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const button = $("#wizard-go");
+  const label = button.textContent;
+  button.textContent = "Se generează…";
+  busy(button, async () => {
+    const created = await api("/api/missions/wizard", { method: "POST", body: Object.fromEntries(new FormData(event.target)) });
+    store.set("ce-draft-note", JSON.stringify({ id: created.id, source: created.source, note: created.note }));
+    location.href = "/misiuni/" + created.id;
+  }).finally(() => { button.textContent = label; });
 });
 
 load().catch(showError);

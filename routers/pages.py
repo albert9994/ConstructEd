@@ -1,6 +1,8 @@
 """Paginile HTML. Datele se încarcă din API; aici doar verificăm accesul."""
 from __future__ import annotations
 
+import os
+
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
@@ -38,7 +40,8 @@ def auth_page(request: Request, db: DB):
 
 @router.get("/dashboard")
 def dashboard(request: Request, db: DB):
-    return _author_page(request, db, "dashboard.html", nav="missions")
+    has_ai = any(os.getenv(name, "").strip() for name in ("GEMINI_API_KEY", "OPENAI_API_KEY"))
+    return _author_page(request, db, "dashboard.html", nav="missions", has_ai=has_ai)
 
 
 @router.get("/misiuni/{mission_id}")

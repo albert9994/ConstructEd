@@ -28,6 +28,7 @@ async def lifespan(_app: FastAPI):
     init_db()
     seed.seed_if_empty()
     seed.upgrade_demo_content()
+    seed.add_missing_templates()
     yield
 
 

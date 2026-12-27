@@ -1,19 +1,25 @@
 {% extends "base.html" %}
 {% block body %}
-<main class="min-h-screen max-w-xl mx-auto px-4 py-8 flex flex-col justify-center gap-7">
-  <div>
+<main class="min-h-screen max-w-4xl mx-auto px-4 py-6 flex flex-col justify-center gap-6">
+  <header>
     <p class="m-0 font-extrabold text-xl">ConstructEd</p>
-    <h1 class="text-4xl sm:text-5xl font-extrabold mt-3 mb-2">Scrie codul de pe ecran</h1>
-    <p class="m-0 muted">Intri în camera profesorului sau a trainerului de pe telefon, fără cont și fără parolă.</p>
-  </div>
-  <form id="code-form" class="grid gap-3">
-    <label for="code" class="label">Codul camerei (6 caractere)</label>
-    <input id="code" class="input input-code" maxlength="6" minlength="6" required autocomplete="off" autocapitalize="characters" spellcheck="false">
-    <button class="btn btn-lg btn-primary">Intru în cameră</button>
-  </form>
-  <div class="flex flex-wrap gap-3">
-    <a class="btn" href="/intra">Am PIN sau vreau unul</a>
-    <a class="btn" href="/autor">Sunt profesor sau trainer</a>
+    <h1 class="text-3xl sm:text-4xl font-extrabold mt-2 mb-0 text-balance">Lecții și simulări care se joacă ca un escape room</h1>
+  </header>
+  <div class="grid gap-4 md:grid-cols-[1.25fr_1fr]">
+    <section class="card grid gap-3 content-start" aria-labelledby="h-player">
+      <h2 class="m-0 text-2xl font-extrabold" id="h-player">Intru într-o misiune</h2>
+      <form id="code-form" class="grid gap-2">
+        <label for="code" class="label">Codul camerei de pe ecran (6 caractere)</label>
+        <input id="code" class="input input-code" maxlength="6" minlength="6" required autocomplete="off" autocapitalize="characters" spellcheck="false">
+        <button class="btn btn-lg btn-primary">Intru în cameră</button>
+      </form>
+      <p class="m-0 text-sm muted">Fără cont și fără parolă. <a class="home-link" href="/intra">Am un PIN sau vreau unul</a></p>
+    </section>
+    <section class="card flex flex-col gap-3" aria-labelledby="h-author">
+      <h2 class="m-0 text-2xl font-extrabold" id="h-author">Sunt Profesor / HR</h2>
+      <p class="m-0 muted">Creezi sau alegi o misiune, lansezi sesiunea, urmărești camera în timp real și primești raportul fiecăruia.</p>
+      <a class="btn btn-lg mt-auto" href="/autor">Deschid panoul de organizator</a>
+    </section>
   </div>
 </main>
 {% endblock %}

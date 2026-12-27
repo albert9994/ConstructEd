@@ -363,7 +363,204 @@ CRISIS = {
 
 # Dosarul fiecărei camere demo: decorul, probele (în ordinea din scenă), două indicii și cufărul cu cifru.
 # Cifrul se deduce numai din probele camerei. [[...]] evidențiază cu roșu în detaliul ascuns.
+TENSES = "„{}” amestecă timpurile: un moment încheiat cere Past Simple, nu Present Perfect."
+INFORMAL = "„{}” e prea informal pentru un raport adresat conducerii."
+
+MUSEUM = {
+    "title": "Enigma de la British Museum: Manuscrisul Dispărut",
+    "description": "Poveste fictivă: un manuscris împrumutat pentru expoziție dispare peste noapte. Rezolvă cazul în engleză B1/B2: Present Perfect sau Past Simple, condiționale și un scurt raport formal.",
+    "category": "education",
+    "estimated_minutes": 25,
+    "rooms": [
+        {
+            "title": "Galeria: vitrina goală",
+            "story": "Miercuri, 09:15. Vitrina din expoziția temporară este goală: manuscrisul Ashcombe a dispărut peste noapte. Curatoarea, Dr. Eleanor Hartwell, îți arată trei urme.\n\n“Start with what happened, and when. Tenses matter.”",
+            "questions": [
+                mcq(
+                    "Which sentence is correct?",
+                    ["The manuscript has disappeared last night.", "The manuscript disappeared last night.", "The manuscript is disappear last night.", "The manuscript has been disappear last night."],
+                    "B",
+                    "“Last night” este un moment încheiat, deci Past Simple: disappeared.",
+                    "Present Perfect vs Past Simple",
+                ),
+                mcq(
+                    "Complete: “I ______ here since 2019, and I ______ anything like this.”",
+                    ["have worked / have never seen", "worked / never saw", "am working / never see", "work / did never see"],
+                    "A",
+                    "“Since 2019” și „până acum” leagă trecutul de prezent: Present Perfect în ambele locuri.",
+                    "Present Perfect vs Past Simple",
+                ),
+                free_text(
+                    "Inspector Blake asks: “When did you last see the manuscript, and what have you noticed since then?” Answer in English with at least one Past Simple sentence (with a time) and one Present Perfect sentence.",
+                    rubric(
+                        "en",
+                        25,
+                        "I last saw the manuscript yesterday evening at 22:40, when I checked the case. Since then, I have noticed that the case is empty and somebody has opened it. I have not touched anything.",
+                        [structure("Un moment precis (oră sau zi)", ["yesterday", "last night"], pattern="number")],
+                        [
+                            concept("Past Simple pentru momentul încheiat", 35, "saw", "checked", "locked", "closed", "left the", "it was there", "was in the case"),
+                            concept("Present Perfect pentru legătura cu prezentul", 35, "have noticed", "have seen", "has disappeared", "has opened", "have not touched", "have found", "has been", "has gone", "have not seen"),
+                            concept("Momentul precis", 15, "yesterday", "last night", "last evening", "this morning", "22:40"),
+                            concept("Obiectul și vitrina", 15, "manuscript", "case"),
+                        ],
+                        traps("have seen it yesterday", "has disappeared last night", "did not saw", "have saw", warning=TENSES),
+                    ),
+                    "Declarația ta pentru inspectorul Blake",
+                ),
+            ],
+        },
+        {
+            "title": "Arhiva: ce s-ar fi întâmplat dacă…",
+            "story": "Urmele duc în sala de lectură a arhivei. Domnul Finch, restauratorul, a lucrat aici aseară: lampa încă arde, iar pe masă au rămas trei hârtii despre umiditate.",
+            "questions": [
+                mcq(
+                    "Complete the rule: “If the humidity rises above 55%, we ______ the manuscript.”",
+                    ["will move", "would have moved", "moved", "moving"],
+                    "A",
+                    "First conditional: if + present, apoi will + verb. E o regulă pentru situații reale și posibile.",
+                    "Condiționale",
+                ),
+                true_false(
+                    "“If Finch had left the manuscript in the case, the ink would have been damaged.” This means the ink was damaged.",
+                    False,
+                    "Third conditional vorbește despre ce nu s-a întâmplat: Finch nu l-a lăsat acolo, deci cerneala a scăpat.",
+                    "Condiționale",
+                ),
+                free_text(
+                    "Write to Dr. Hartwell (in English) what probably happened and what to do next. Use one “If … had …, … would have …” sentence and one “If …, … will …” sentence.",
+                    rubric(
+                        "en",
+                        30,
+                        "Dear Dr Hartwell, Mr Finch probably moved the manuscript to Room 9 because the humidity was too high. If he had left it in the case, the ink would have been damaged. If we check Room 9 now, we will find it in the climate box. Kind regards, Alex",
+                        [structure("Salut la început", EN_GREET, "start"), structure("Încheiere la final", EN_CLOSE, "end")],
+                        [
+                            concept("Third conditional (ce s-ar fi întâmplat)", 30, "would have", "would not have", "might have", "could have"),
+                            concept("First conditional (ce urmează)", 30, "will find", "will check", "will be", "we will", "you will", "it will", "will see"),
+                            concept("Cauza", 20, "humidity", "too high", "moisture", "because"),
+                            concept("Unde este", 20, "Room 9", "climate box", "moved the manuscript", "moved it"),
+                        ],
+                        traps("would had", "if he would have", "will found", "whatever", warning="„{}” nu este o formă corectă în acest mesaj."),
+                    ),
+                    "Mesaj către Dr. Hartwell",
+                ),
+            ],
+        },
+        {
+            "title": "Biroul curatoarei: raportul formal",
+            "story": "Manuscrisul este în cutia climatică din Room 9. Expoziția se deschide la 10:00, iar directorul vrea înainte un raport scurt și formal. Mapa cu antetul oficial are și ea cifru.",
+            "questions": [
+                mcq(
+                    "Which sentence belongs in a formal report?",
+                    ["We found the thing, all good!", "I am pleased to inform you that the manuscript has been located.", "So yeah, it is back.", "Found it. Relax."],
+                    "B",
+                    "“I am pleased to inform you that…” și pasivul “has been located” păstrează registrul formal.",
+                    "Registru formal",
+                ),
+                true_false(
+                    "A British formal letter that begins “Dear Sir or Madam” usually ends with “Yours faithfully”.",
+                    True,
+                    "Fără nume la început: “Yours faithfully”. Cu nume (Dear Mr Grey): “Yours sincerely”.",
+                    "Registru formal",
+                ),
+                free_text(
+                    "Write the short formal report to the Director (in English): what happened last night, what the situation is now and the next step. Greet and sign off formally.",
+                    rubric(
+                        "en",
+                        35,
+                        "Dear Director, I am writing to inform you that the humidity in the gallery rose sharply last night and Mr Finch moved the manuscript to Room 9. We have now located it and it has not been damaged. We will return it to the case before the exhibition opens at 10:00. Yours sincerely, Alex",
+                        [
+                            structure("Salut formal la început", ["dear"], "start"),
+                            structure("Încheiere formală la final", ["yours sincerely", "yours faithfully", "kind regards", "best regards", "sincerely"], "end"),
+                            structure("Un detaliu concret (oră sau sală)", [], pattern="number"),
+                        ],
+                        [
+                            concept("Formulă de informare", 20, "to inform you", "I am writing to", "I would like to report", "I am pleased to"),
+                            concept("Ce s-a întâmplat (Past Simple)", 25, "rose", "moved", "disappeared", "last night", "was missing"),
+                            concept("Situația actuală (Present Perfect)", 30, "have located", "have now located", "has been located", "has not been damaged", "have found", "has been found", "is safe"),
+                            concept("Pasul următor", 25, "will return", "will place", "will put", "next step", "we will", "we plan to", "we shall"),
+                        ],
+                        traps("hey", "gonna", "wanna", "all good", "no worries", "yeah", warning=INFORMAL),
+                    ),
+                    "Raport formal către director",
+                ),
+            ],
+        },
+    ],
+}
+
 DOSSIERS = {
+    "Galeria: vitrina goală": {
+        "scene": "gallery",
+        "hint": "Citește și spatele hârtiilor: un singur document spune cum se compune cifrul.",
+        "hint_detail": "În declarație: când ai văzut ultima dată manuscrisul (Past Simple + oră) și ce ai observat de atunci (have / has + participiu).",
+        "clues": [
+            clue("log", "Registrul de noapte",
+                 "22:05  Gallery lights off\n22:40  Last check: manuscript in the case\n06:50  Case found empty",
+                 reveal_label="Ce timp verbal folosești?",
+                 reveal="The guard [[saw]] it at 22:40 (moment încheiat).\nThe manuscript [[has disappeared]] (rezultatul se vede acum).",
+                 prop="register"),
+            clue("voucher", "Eticheta vitrinei",
+                 "Exhibit: Ashcombe Manuscript\nCase: 17\nLoan: private collection\nOn display since: Monday", prop="voucher"),
+            clue("email", "E-mailul curatoarei",
+                 "From: Dr. E. Hartwell\nSubject: Urgent\nI have looked everywhere. The case was locked when I left.",
+                 back="P.S. „The spare case opens with the hour of the last check, then the case number.”",
+                 back_label="Vezi și postscriptumul", prop="email"),
+        ],
+        "chest": chest("safe", "Vitrina de rezervă", "2217",
+                       "O vitrină de rezervă cu patru rotițe. Aici stă lista de acces de peste noapte.",
+                       "E-mailul curatoarei mai are un rând ascuns.",
+                       "Ora ultimei verificări din registru (doar ora), apoi numărul vitrinei.",
+                       "Lista de acces",
+                       "22:45  Mr Finch (conservator), badge in\n23:10  Mr Finch, badge out\nHe went to the archive reading room."),
+    },
+    "Arhiva: ce s-ar fi întâmplat dacă…": {
+        "scene": "archive",
+        "hint": "Compară regula de conservare cu ce a măsurat senzorul aseară.",
+        "hint_detail": "Mesajul are nevoie de: salut, „If he had…, it would have…”, „If we…, we will…” și o încheiere.",
+        "clues": [
+            clue("policy", "Regulamentul de conservare",
+                 "If the humidity rises above 55%, move paper items to Room 9.\nIf an alarm fails, call security first.",
+                 reveal_label="Ce condițional este?",
+                 reveal="[[First conditional]]: if + present, apoi will sau imperativ.", prop="dossier"),
+            clue("log", "Jurnalul senzorului",
+                 "21:30  Humidity 48%\n22:45  Humidity 68%: alarm\n22:50  Alarm fault, no call sent", prop="log"),
+            clue("note", "Biletul lui Finch",
+                 "Room 9. Drawer 4.\nI would have called you if my phone had worked.",
+                 back="„Dulapul meu: camera, sertarul, apoi prima cifră a umidității de la alarmă.”",
+                 back_label="Întoarce biletul", prop="postit"),
+        ],
+        "chest": chest("locker", "Dulapul restauratorului", "946",
+                       "Dulapul în care Finch își lasă fișa de lucru. Trei rotițe.",
+                       "Biletul lui Finch are ceva scris pe spate.",
+                       "Camera și sertarul de pe bilet, apoi prima cifră din umiditatea de la alarmă.",
+                       "Fișa de intervenție",
+                       "22:50: I moved the manuscript to the climate box in Room 9.\nIf I had left it in the case, the ink would have been damaged."),
+    },
+    "Biroul curatoarei: raportul formal": {
+        "scene": "study",
+        "hint": "Directorul vrea fapte, nu entuziasm: fără „Hey” și fără prescurtări.",
+        "hint_detail": "Raportul: Dear…, ce s-a întâmplat (Past Simple), situația de acum (Present Perfect), pasul următor (will), Yours sincerely.",
+        "clues": [
+            clue("note", "Memo de la director",
+                 "Report needed before opening.\nOpening time: 10:00\nKeep it formal: no slang.",
+                 reveal_label="Arată formulele utile",
+                 reveal="[[Dear Director,]]\n[[I am writing to inform you that]] …\n[[Yours sincerely,]]", prop="memo"),
+            clue("boarding_pass", "Biletul de expoziție",
+                 "Exhibition: Voices in Ink\nDoors open: 10:00\nGallery: 35",
+                 back="„Mapa: numărul galeriei, apoi ora deschiderii (doar ora).”",
+                 back_label="Întoarce biletul", prop="ticket"),
+            clue("email", "Ciorna lui Finch",
+                 "To: Director\nSubject: the thing\nHey, found it, all good now!! Gonna open as usual.",
+                 reveal_label="Ce nu merge aici?",
+                 reveal="[[Hey]], [[all good]], [[Gonna]] și „!!” sunt prea informale pentru un director.", prop="message"),
+        ],
+        "chest": chest("briefcase", "Mapa curatoarei", "3510",
+                       "Mapa cu antetul oficial. Patru cifre.",
+                       "Verifică spatele biletului de expoziție.",
+                       "Numărul galeriei, apoi ora la care se deschid ușile (fără minute).",
+                       "Modelul de raport",
+                       "1. Dear Director,\n2. What happened (Past Simple)\n3. The situation now (Present Perfect)\n4. Next step (will)\n5. Yours sincerely"),
+    },
     "Aeroportul Heathrow: verificare și detalii": {
         "scene": "airport",
         "hint": "Compară orele: când a aterizat avionul tău și când a plecat legătura?",
@@ -674,6 +871,17 @@ def _upgrade_free_text(room: Room, spec: dict) -> None:
         question.rubric_json = data  # dicționar nou: SQLAlchemy vede modificarea
 
 
+def add_missing_templates() -> int:
+    """Bazele create de o versiune mai veche primesc și misiunile demo apărute între timp."""
+    with SessionLocal() as db:
+        owner = db.scalar(select(Mission.author_id).where(Mission.is_template.is_(True), Mission.title == LONDON["title"]))
+        if owner is None or db.scalar(select(Mission.id).where(Mission.title == MUSEUM["title"], Mission.is_template.is_(True))):
+            return 0
+        db.add(build_mission(owner, MUSEUM))
+        db.commit()
+        return 1
+
+
 def seed_if_empty() -> bool:
     with SessionLocal() as db:
         if db.scalar(select(Author.id).limit(1)):
@@ -690,7 +898,7 @@ def seed_if_empty() -> bool:
             )
         db.add(author)
         db.flush()
-        missions = {"london": build_mission(author.id, LONDON), "crisis": build_mission(author.id, CRISIS)}
+        missions = {key: build_mission(author.id, spec) for key, spec in (("london", LONDON), ("crisis", CRISIS), ("museum", MUSEUM))}
         db.add_all(missions.values())
         db.commit()
         if config.DEMO_MODE:
@@ -708,5 +916,10 @@ if __name__ == "__main__":
     if seed_if_empty():
         print("Date demo create.")
     else:
-        rooms = upgrade_demo_content()
-        print(f"Am completat dosarele pentru {rooms} camere demo." if rooms else "Există deja date; nu am modificat nimic.")
+        rooms, added = upgrade_demo_content(), add_missing_templates()
+        if rooms:
+            print(f"Am completat dosarele pentru {rooms} camere demo.")
+        if added:
+            print("Am adăugat misiunea demo nouă.")
+        if not rooms and not added:
+            print("Există deja date; nu am modificat nimic.")

@@ -50,7 +50,8 @@ function roomCard(room, index, count) {
 function render() {
   const disabled = locked() ? "disabled" : "";
   $("#editor").innerHTML = `
-    <h1 class="m-0 text-3xl font-extrabold">${esc(mission.title)}</h1>
+    <h1 class="m-0 text-3xl font-extrabold wrap-any">${esc(mission.title)}</h1>
+    ${draftNote()}
     ${locked() ? `<div class="note note-warn flex flex-wrap items-center justify-between gap-2"><span>${esc(mission.locked_reason)}</span><button class="btn btn-sm" data-act="duplicate">Duplică misiunea</button></div>` : ""}
     <form id="mission-form" class="card grid gap-3">
       <div><label class="label" for="m-title">Titlu</label><input class="input" id="m-title" name="title" value="${esc(mission.title)}" required ${disabled}></div>
@@ -68,6 +69,15 @@ function render() {
 }
 
 async function load() { mission = await api("/api/missions/" + missionId); render(); }
+
+/* Mesajul lăsat de asistent pentru misiunea abia generată. */
+function draftNote() {
+  let draft = null;
+  try { draft = JSON.parse(store.get("ce-draft-note") || "null"); } catch { /* ignorat */ }
+  if (!draft || draft.id !== mission.id) return "";
+  const how = draft.source === "local" ? "din șabloanele locale" : "cu ajutorul modelului AI";
+  return `<p class="m-0 note note-ok">${esc(draft.note || "")}Schiță creată ${how}. Verifică întrebările, cifrurile și baremele înainte de lansare.</p>`;
+}
 
 /* ---------- camere ---------- */
 const options = (map, selected) => Object.entries(map).map(([k, v]) => `<option value="${k}" ${k === selected ? "selected" : ""}>${v}</option>`).join("");
