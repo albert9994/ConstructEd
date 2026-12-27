@@ -179,3 +179,100 @@ def test_qr_card_and_pages(teacher):
     for path in ["/", "/intra", "/autor", "/dashboard", "/sesiuni", "/jucatori", f"/sesiuni/{session['id']}", "/misiuni/1"]:
         assert teacher.get(path).status_code == 200, path
     assert teacher.get("/nu-exista").status_code == 404
+
+
+def test_locks_open_one_at_a_time(teacher):
+    session = launch(teacher)
+    client, _ = new_player()
+    pid = client.post("/api/join", json={"code": session["session_code"], "display_name": "Lacat"}).json()["participant_id"]
+    room = client.get(f"/api/play/{pid}").json()["room"]
+    first, second, third = room["questions"]
+    assert not first["locked"] and second["locked"] and third["locked"]
+    assert "prompt" not in second and "options" not in second  # cerința unui lacăt închis nu pleacă de pe server
+    assert 2 <= len(room["clues"]) <= 3 and room["hint"]
+    skip = client.post(f"/api/play/{pid}/answer", json={"question_id": second["id"], "answer": "A"})
+    assert skip.status_code == 409
+    client.post(f"/api/play/{pid}/answer", json={"question_id": first["id"], "answer": "B"})
+    after = client.get(f"/api/play/{pid}").json()["room"]["questions"]
+    assert not after[1]["locked"] and after[1]["prompt"] and after[2]["locked"]
+
+
+def test_report_speaks_to_the_reader(teacher):
+    session = launch(teacher)
+    client, _ = new_player()
+    pid = client.post("/api/join", json={"code": session["session_code"], "display_name": "Spam"}).json()["participant_id"]
+    questions = client.get(f"/api/play/{pid}").json()["room"]["questions"]
+    for question, answer in zip(questions, ["B", "B", "hhhjh"]):
+        reply = client.post(f"/api/play/{pid}/answer", json={"question_id": question["id"], "answer": answer})
+        assert reply.status_code == 200, reply.text
+    own = reply.json()["submission"]["feedback"]
+    assert own["human_readable_feedback"].startswith("Răspuns incomplet — nu ai atins")
+    assert own["structure_check"]["checks"][0]["detail"] == "Ai scris 1 cuvânt."
+    assert own["structure_check"]["checks"][0]["label"] == "Cel puțin 20 de cuvinte"
+
+    teacher.post(f"/api/sessions/{session['id']}/status", json={"status": "completed"})
+    mine = client.get(f"/api/play/{pid}/report").json()
+    theirs = teacher.get(f"/api/participants/{pid}/report").json()
+    assert mine["is_author_view"] is False and theirs["is_author_view"] is True
+    text = theirs["rooms"][0]["questions"][2]["submission"]["feedback"]
+    assert text["structure_check"]["checks"][0]["detail"] == "A scris 1 cuvânt."
+    assert text["human_readable_feedback"].startswith("Răspuns incomplet — nu a atins")
+    assert "Ai " not in str(text["human_readable_feedback"])
+
+
+def test_author_edits_clues_and_hint(teacher):
+    mission = next(m for m in teacher.get("/api/missions", params={"category": "corporate"}).json() if m["is_template"])
+    copy = teacher.post(f"/api/missions/{mission['id']}/duplicate").json()["id"]
+    rooms = teacher.get(f"/api/missions/{copy}").json()["rooms"]
+    assert len(rooms[0]["clues"]) == 2 and rooms[0]["clues"][0]["reveal_text"] and rooms[0]["hint_text"]
+
+    room = {"title": "Cameră nouă", "narrative_story": "", "passing_score_percent": 50}
+    clue = {"kind": "email", "title": "Email", "body": "De la: cineva", "reveal_text": "From: x@y.example"}
+    url = f"/api/rooms/{rooms[0]['id']}"
+    assert teacher.put(url, json={**room, "clues": [clue] * 4}).status_code == 422
+    assert teacher.put(url, json={**room, "clues": [{**clue, "kind": "script"}]}).status_code == 422
+    assert teacher.put(url, json={**room, "clues": [clue], "hint_text": "Uită-te atent."}).status_code == 200
+    saved = teacher.get(f"/api/missions/{copy}").json()["rooms"][0]
+    assert teacher.put(url, json={**room, "clues": [{"title": "Fără tip", "body": "text"}]}).status_code == 200
+    assert teacher.get(f"/api/missions/{copy}").json()["rooms"][0]["clues"][0]["kind"] == "note"
+    assert teacher.put(url, json={**room, "clues": [clue], "hint_text": "Uită-te atent."}).status_code == 200
+    saved = teacher.get(f"/api/missions/{copy}").json()["rooms"][0]
+    assert saved["clues"][0]["reveal_label"] == "Inspectează detaliile" and saved["hint_text"] == "Uită-te atent."
+    # un client care nu trimite probele nu le șterge
+    assert teacher.put(url, json=room).status_code == 200
+    assert teacher.get(f"/api/missions/{copy}").json()["rooms"][0]["clues"] == saved["clues"]
+
+
+def test_old_database_is_upgraded_without_losing_data(teacher):
+    """Simulează o bază din prima versiune: fără coloanele noi, cu poveștile vechi."""
+    from sqlalchemy import select, update
+
+    from database import SessionLocal, engine, init_db
+    from models import Mission, Room, Submission
+
+    launch(teacher)  # aplicația a pornit, datele demo există
+    with SessionLocal() as db:
+        templates = db.scalars(select(Mission.id).where(Mission.is_template.is_(True))).all()
+        scores = [s.score_awarded for s in db.scalars(select(Submission).order_by(Submission.id))]
+        crisis_room = db.scalar(select(Room).where(Room.title == "Triaj phishing și atenție la detalii", Room.mission_id.in_(templates)))
+        custom_room = db.scalar(select(Room).where(Room.title == "Recepția hotelului: rezolvare de probleme", Room.mission_id.in_(templates)))
+        db.execute(update(Room).where(Room.id == crisis_room.id).values(narrative_story=seed.LEGACY_STORIES[crisis_room.title]))
+        db.execute(update(Room).where(Room.id == custom_room.id).values(narrative_story="Povestea mea."))
+        db.commit()
+        original_custom_story = next(r for r in seed.LONDON["rooms"] if r["title"] == custom_room.title)["story"]
+    with engine.begin() as connection:
+        connection.exec_driver_sql("ALTER TABLE rooms DROP COLUMN clues_json")
+        connection.exec_driver_sql("ALTER TABLE rooms DROP COLUMN hint_text")
+        connection.exec_driver_sql("PRAGMA user_version = 1")
+
+    init_db()
+    init_db()  # a doua rulare nu trebuie să dea eroare
+    assert seed.upgrade_demo_content() == 6
+    assert seed.upgrade_demo_content() == 0
+    with SessionLocal() as db:
+        assert db.get(Room, crisis_room.id).narrative_story == seed.CRISIS["rooms"][0]["story"]
+        assert db.get(Room, custom_room.id).narrative_story == "Povestea mea."  # modificarea autorului rămâne
+        assert len(db.get(Room, crisis_room.id).clues_json) == 2
+        assert scores == [s.score_awarded for s in db.scalars(select(Submission).order_by(Submission.id))]
+        db.get(Room, custom_room.id).narrative_story = original_custom_story
+        db.commit()
