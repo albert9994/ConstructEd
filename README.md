@@ -53,6 +53,15 @@ Revenire la datele inițiale (șterge tot): `python seed.py --reset`, cu serveru
 - **Jucător:** scanează QR-ul → „Prima dată aici” (primește PIN + legitimație) sau „Am deja un PIN” → nickname ori nume real → joacă. Refresh-ul sau schimbarea telefonului nu pierd progresul.
 - **Editare:** misiunile care au deja răspunsuri sau o sesiune deschisă sunt blocate, ca istoricul să rămână corect. Folosește „Duplică”.
 
+## Ecranul de joc
+
+- **Hartă** a camerelor și **lacăte** rezolvate pe rând: cerința unui lacăt închis nu este trimisă în browser.
+- **Probe din dosar** (cel mult 3 pe cameră) și un **indiciu** opțional. Se editează în „Editează” la cameră. Un rând „Etichetă: valoare” apare ca un câmp de document; „Detaliu ascuns” apare abia după apăsare.
+- **Consola** pentru răspunsul liber: titlul se alege la întrebare; contorul devine verde la numărul minim de cuvinte.
+- Probele și indiciul nu influențează scorul.
+
+**Actualizare de la prima versiune:** repornește serverul. Coloanele noi se adaugă singure, fără ștergeri, iar camerele demo primesc dosarele. Textele demo modificate de tine rămân neschimbate, la fel și copiile misiunilor făcute înainte (poți adăuga probe din editor sau duplica din nou șablonul).
+
 ## Evaluarea răspunsurilor (`evaluator.py`)
 
 Deterministă, fără AI la momentul jocului.
