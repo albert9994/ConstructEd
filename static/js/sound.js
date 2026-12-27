@@ -49,6 +49,8 @@ const sound = (() => {
     },
     /* cod greșit, blând */
     wrong() { tone(190, 0, 0.16, "sine", 0.14, 140); tone(150, 0.18, 0.22, "sine", 0.12, 110); },
+    /* două bipuri scurte, ca la stație: mesaj de la organizator */
+    radio() { tone(1050, 0, 0.08, "square", 0.05); tone(1400, 0.12, 0.1, "square", 0.05); },
     /* acord de victorie */
     win() { [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.09, 0.7, "triangle", 0.09)); },
   };

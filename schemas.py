@@ -226,6 +226,10 @@ class StatusIn(Strict):
     status: Literal["active", "paused", "completed"]
 
 
+class BroadcastIn(Strict):
+    message: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=160)]
+
+
 class PinIn(Strict):
     pin: str = Field(pattern=r"^[0-9]{4}$")
 

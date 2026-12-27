@@ -286,7 +286,9 @@ def poll_status(participant_id: int, player: CurrentPlayer, db: DB) -> dict:
     participant = db.get(SessionParticipant, participant_id)
     if participant is None or participant.player_id != player.id:
         raise HTTPException(404, "Jocul nu există pentru acest PIN.")
-    return {"status": participant.session.status}
+    session = participant.session
+    live = session.status != "completed"
+    return {"status": session.status, "broadcast": services.broadcast_view(session) if live else None}
 
 
 def _require_active(participant: SessionParticipant) -> None:

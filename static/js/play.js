@@ -520,6 +520,10 @@ document.addEventListener("click", async (event) => {
   const item = event.target.closest("[data-item]");
   if (item) showItem(item.dataset.item);
   if (event.target.closest("#mute")) { sound.toggle(); renderMute(); }
+  if (event.target.closest("[data-close-broadcast]")) {
+    store.set(broadcastKey, broadcastShown);
+    $("#broadcast").hidden = true;
+  }
 });
 
 $("#stage").addEventListener("click", async (event) => {
@@ -548,9 +552,40 @@ $("#unlock").addEventListener("click", async (event) => {
 });
 $("#unlock").addEventListener("cancel", () => { overlayDismissed = true; }); // tasta Escape
 
+/* ---------- walkie-talkie ---------- */
+const BROADCAST_WINDOW = 600; // un „mai aveți 5 minute” vechi nu trebuie să-l inducă în eroare pe cine intră târziu
+const broadcastKey = `ce-broadcast-${participantId}`;
+let broadcastShown = "";
+
+/* O fereastră modală acoperă restul paginii: mesajul se mută în ea ca să rămână vizibil și închizibil. */
+function placeBroadcast() {
+  const banner = $("#broadcast");
+  const host = $("dialog[open]") || document.body;
+  if (!banner.hidden && banner.parentElement !== host) host.append(banner);
+}
+const dialogWatch = new MutationObserver(placeBroadcast);
+$$("dialog").forEach((d) => dialogWatch.observe(d, { attributes: true, attributeFilter: ["open"], childList: true }));
+
+function showBroadcast(message) {
+  const banner = $("#broadcast");
+  const stamp = message ? `${message.id}@${message.sent_at}` : "";
+  if (!message || message.age_seconds > BROADCAST_WINDOW || store.get(broadcastKey) === stamp) {
+    banner.hidden = true;
+    return;
+  }
+  if (stamp === broadcastShown) return;
+  broadcastShown = stamp;
+  $("#broadcast-from").textContent = isCrisis() ? "📡 Alertă Command Center" : "📻 Transmisie Coordonator";
+  $("#broadcast-text").textContent = message.message;
+  banner.hidden = false;
+  placeBroadcast();
+  sound.radio();
+}
+
 async function poll() {
   try {
-    const { status } = await api(base + "/status");
+    const { status, broadcast } = await api(base + "/status");
+    if (state) showBroadcast(broadcast);
     if (state && status !== state.status) {
       state.status = status;
       $("#paused").hidden = status !== "paused";

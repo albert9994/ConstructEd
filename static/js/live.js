@@ -19,6 +19,8 @@ function render(s) {
   $("#resume").hidden = s.status !== "paused";
   $("#end").hidden = s.status === "completed";
   $("#count").textContent = s.participants.length;
+  $("#radio").hidden = s.status === "completed";
+  showLastBroadcast(s.broadcast);
 
   $("#participants").innerHTML = s.participants.map((p) => `<tr>
     <td class="font-semibold wrap-any">${esc(p.display_name)}</td>
@@ -37,6 +39,29 @@ function render(s) {
       <span class="text-sm whitespace-nowrap">${h.error_percent === null ? "fără răspunsuri" : `${h.error_percent}% greșit (${h.answered})`}</span>
     </div>`).join("");
 }
+
+function showLastBroadcast(last) {
+  const text = last
+    ? `Ultimul mesaj, trimis la ${new Date(last.sent_at).toLocaleTimeString("ro-RO", { hour: "2-digit", minute: "2-digit" })}: „${last.message}”`
+    : "Jucătorii primesc mesajul pe ecran în câteva secunde.";
+  // Se rescrie doar la schimbare, ca cititoarele de ecran să nu-l repete la fiecare actualizare.
+  if ($("#radio-last").textContent !== text) $("#radio-last").textContent = text;
+}
+
+function send(button, message) {
+  busy(button, async () => {
+    showLastBroadcast(await api(`/api/sessions/${sessionId}/broadcast`, { method: "POST", body: { message } }));
+    if ($("#radio-text").value.trim() === message) $("#radio-text").value = "";
+    toast("Mesaj trimis camerei.");
+  });
+}
+
+$("#radio-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const message = $("#radio-text").value.trim();
+  if (message) send(event.submitter, message);
+});
+$$("[data-preset]").forEach((button) => button.addEventListener("click", () => send(button, button.textContent.trim())));
 
 async function refresh() { render(await api(`/api/sessions/${sessionId}/live`)); }
 

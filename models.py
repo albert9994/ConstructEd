@@ -110,6 +110,10 @@ class LiveSession(Base):
     status: Mapped[str] = mapped_column(String(10), default="active")
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
     ended_at: Mapped[datetime | None] = mapped_column()
+    # Ultimul mesaj „walkie-talkie” al organizatorului; id-ul crește la fiecare trimitere.
+    broadcast_text: Mapped[str] = mapped_column(Text, default="", server_default="")
+    broadcast_id: Mapped[int] = mapped_column(default=0, server_default="0")
+    broadcast_at: Mapped[datetime | None] = mapped_column()
 
     mission: Mapped[Mission] = relationship()
     participants: Mapped[list[SessionParticipant]] = relationship(

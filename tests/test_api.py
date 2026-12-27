@@ -288,6 +288,8 @@ def test_old_database_is_upgraded_without_losing_data(teacher):
         for column in ("hint_text", "hint_detail", "scene_key", "chest_puzzle_json"):
             connection.exec_driver_sql(f"ALTER TABLE rooms DROP COLUMN {column}")
         connection.exec_driver_sql("ALTER TABLE session_participants DROP COLUMN progress_json")
+        for column in ("broadcast_text", "broadcast_id", "broadcast_at"):
+            connection.exec_driver_sql(f"ALTER TABLE live_sessions DROP COLUMN {column}")
         connection.exec_driver_sql("PRAGMA user_version = 1")
 
     init_db()
@@ -469,3 +471,32 @@ def test_games_played_before_chests_existed_show_no_chest_count(teacher):
     run = teacher.get(f"/api/players/{player['id']}/history").json()["runs"][0]
     report = teacher.get(f"/api/participants/{run['participant_id']}/report").json()
     assert report["safes"] == {"total": 0, "opened": 0, "cracked": 0} and report["bonus_badge"] == ""
+
+
+def test_walkie_talkie_reaches_only_its_own_room(teacher):
+    session, player, pid, _ = join(teacher, "Radio", category="corporate")
+    other_session, other, other_pid, _ = join(teacher, "Vecin")
+    url = f"/api/sessions/{session['id']}/broadcast"
+    assert player.get(f"/api/play/{pid}/status").json() == {"status": "active", "broadcast": None}
+
+    first = teacher.post(url, json={"message": "  Mai aveți\n 5 minute!  "}).json()
+    assert first["id"] == 1 and first["message"] == "Mai aveți 5 minute!" and first["sent_at"].endswith("Z")
+    second = teacher.post(url, json={"message": "<img src=x onerror=alert(1)>"}).json()
+    assert second["id"] == 2
+    seen = player.get(f"/api/play/{pid}/status").json()["broadcast"]
+    assert seen["id"] == 2 and seen["message"] == "<img src=x onerror=alert(1)>" and seen["age_seconds"] < 60
+    assert other.get(f"/api/play/{other_pid}/status").json()["broadcast"] is None
+    assert teacher.get(f"/api/sessions/{session['id']}/live").json()["broadcast"]["id"] == 2
+
+    for bad in ({"message": "   "}, {"message": "x" * 161}, {"message": "ok", "id": 9}, {}):
+        assert teacher.post(url, json=bad).status_code == 422
+    assert player.post(url, json={"message": "de la jucător"}).status_code == 401
+    stranger = TestClient(app)
+    stranger.post("/api/auth/register", json={
+        "email": "altul-radio@example.com", "password": "parola-lunga", "full_name": "Alt Autor", "role_type": "hr"})
+    assert stranger.post(url, json={"message": "intrus"}).status_code == 404
+
+    teacher.post(f"/api/sessions/{session['id']}/status", json={"status": "completed"})
+    assert teacher.post(url, json={"message": "prea târziu"}).status_code == 409
+    assert player.get(f"/api/play/{pid}/status").json()["broadcast"] is None
+    teacher.post(f"/api/sessions/{other_session['id']}/status", json={"status": "completed"})

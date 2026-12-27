@@ -13,7 +13,7 @@ import services
 from deps import DB, CurrentAuthor
 from models import Author, LiveSession, Mission, Player, Room, SessionParticipant, Submission
 from qr import qr_png
-from schemas import SessionIn, StatusIn
+from schemas import BroadcastIn, SessionIn, StatusIn
 
 router = APIRouter(prefix="/api", tags=["sesiuni"])
 
@@ -136,6 +136,7 @@ def live(session_id: int, request: Request, author: CurrentAuthor, db: DB) -> di
         "question_count": question_count,
         "join_url": url,
         "warning": netinfo.phone_access_warning(request),
+        "broadcast": services.broadcast_view(session),
         "participants": participants,
         "heatmap": heatmap,
         # Pentru videoproiector: doar numere, fără nume și scoruri.
@@ -158,6 +159,19 @@ def change_status(session_id: int, data: StatusIn, author: CurrentAuthor, db: DB
         raise HTTPException(409, "Sesiunea este deja încheiată.")
     services.set_session_status(db, session, data.status)
     return {"status": session.status}
+
+
+@router.post("/sessions/{session_id}/broadcast")
+def broadcast(session_id: int, data: BroadcastIn, author: CurrentAuthor, db: DB) -> dict:
+    session = _own_session(db, author, session_id)
+    if session.status == "completed":
+        raise HTTPException(409, "Sesiunea s-a încheiat, nu mai are cine primi mesajul.")
+    session.broadcast_text = " ".join(data.message.split())
+    session.broadcast_id = LiveSession.broadcast_id + 1  # incrementare în SQL: două click-uri nu iau același id
+    session.broadcast_at = services.utcnow()
+    db.commit()
+    db.refresh(session, ["broadcast_id"])
+    return services.broadcast_view(session)
 
 
 @router.get("/sessions/{session_id}/export.csv")

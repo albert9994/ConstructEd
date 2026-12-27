@@ -9,7 +9,7 @@ from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 import config
 
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 
 engine = create_engine(
     config.DATABASE_URL,
@@ -56,6 +56,11 @@ ADDED_COLUMNS = {
         "chest_puzzle_json": "JSON",
     },
     "session_participants": {"progress_json": "JSON"},
+    "live_sessions": {
+        "broadcast_text": "TEXT NOT NULL DEFAULT ''",
+        "broadcast_id": "INTEGER NOT NULL DEFAULT 0",
+        "broadcast_at": "DATETIME",
+    },
 }
 
 

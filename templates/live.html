@@ -21,9 +21,23 @@
     <div>
       <p class="m-0 muted">Cod de cameră</p>
       <div class="board-code" id="code"></div>
-      <p class="text-sm sm:text-base m-0 mt-2 text-lg break-all" id="url"></p>
+      <p class="text-sm sm:text-base m-0 mt-2 break-all" id="url"></p>
     </div>
     <img id="qr" alt="Cod QR pentru intrarea în cameră" class="w-56 h-56 bg-white rounded-xl" src="/api/sessions/{{ session_id }}/qr.png">
+  </section>
+
+  <section class="card no-print" id="radio" hidden>
+    <h2 class="mt-0 text-lg font-extrabold"><label for="radio-text">Trimite indiciu / anunț către toată camera</label></h2>
+    <form id="radio-form" class="flex flex-wrap gap-2">
+      <input class="input flex-1 min-w-0 basis-56" id="radio-text" maxlength="160" required autocomplete="off" placeholder="Scrie mesajul…">
+      <button class="btn btn-primary max-sm:w-full">Trimite</button>
+    </form>
+    <div class="flex flex-wrap gap-2 mt-3" role="group" aria-label="Mesaje rapide">
+      <button type="button" class="btn btn-sm" data-preset>Mai aveți 5 minute!</button>
+      <button type="button" class="btn btn-sm" data-preset>Întoarceți documentele: unele au ceva scris pe spate.</button>
+      <button type="button" class="btn btn-sm" data-preset>Examinați toate obiectele din scenă.</button>
+    </div>
+    <p class="m-0 mt-3 muted text-sm wrap-any" id="radio-last" role="status"></p>
   </section>
 
   <section class="card">

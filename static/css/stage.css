@@ -261,3 +261,17 @@
 @media (max-width: 1149px) {
   html:has(#inventory) { scroll-padding-bottom: calc(5.5rem + env(safe-area-inset-bottom)); }
 }
+
+/* Walkie-talkie: mesajul organizatorului, deasupra oricărui ecran. */
+.broadcast {
+  position: fixed; z-index: 40; inset: calc(.5rem + env(safe-area-inset-top)) .75rem auto; max-width: 38rem; margin: 0 auto;
+  display: flex; align-items: flex-start; gap: .75rem; padding: .75rem .75rem .75rem 1rem; text-align: left;
+  border: 2px solid #f2b705; border-radius: 14px; background: #241c05; color: #fff6d6; box-shadow: 0 14px 34px rgb(0 0 0 / .5);
+  animation: rise .25s ease-out;
+}
+.broadcast[hidden] { display: none; }
+body[data-theme="corporate"] .broadcast { border-color: #3fd2e3; background: #06222a; color: #e3fbff; }
+.broadcast > div { flex: 1; }
+.broadcast-from { margin: 0; font-size: .85rem; font-weight: 800; opacity: .85; }
+.broadcast-text { margin: .15rem 0 0; font-size: 1.1rem; font-weight: 700; overflow-wrap: anywhere; }
+.broadcast-close { flex: none; width: 2.75rem; height: 2.75rem; border-radius: 10px; border: 1px solid currentColor; background: transparent; color: inherit; font-size: 1.1rem; cursor: pointer; }

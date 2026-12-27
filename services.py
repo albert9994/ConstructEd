@@ -43,6 +43,18 @@ def mission_problems(mission: Mission) -> list[str]:
     return [f"Camera „{room.title}” nu are întrebări." for room in mission.rooms if not room.questions]
 
 
+def broadcast_view(session: LiveSession) -> dict | None:
+    """Ultimul mesaj al organizatorului. Vârsta se calculează pe server: ceasul telefonului poate fi greșit."""
+    if not session.broadcast_id or session.broadcast_at is None:
+        return None
+    return {
+        "id": session.broadcast_id,
+        "message": session.broadcast_text,
+        "sent_at": session.broadcast_at.isoformat() + "Z",
+        "age_seconds": max(0, int((utcnow() - session.broadcast_at).total_seconds())),
+    }
+
+
 def create_player(db: Session, pin: str | None = None) -> Player:
     for _ in range(50):
         candidate = pin

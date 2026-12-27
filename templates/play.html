@@ -19,6 +19,13 @@
   <p class="inv-title">Inventar <b id="inv-count">0</b></p>
   <div class="inv-items" id="inv-items"></div>
 </nav>
+<aside class="broadcast" id="broadcast" role="alert" hidden>
+  <div class="min-w-0">
+    <p class="broadcast-from" id="broadcast-from"></p>
+    <p class="broadcast-text" id="broadcast-text"></p>
+  </div>
+  <button type="button" class="broadcast-close" data-close-broadcast aria-label="Închide mesajul">✕</button>
+</aside>
 <dialog class="viewer" id="clue" aria-label="Probă din dosar">
   <div id="clue-body"></div>
   <button type="button" class="btn viewer-close" data-close-clue>Închide proba</button>
