@@ -27,6 +27,7 @@ logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(messag
 async def lifespan(_app: FastAPI):
     init_db()
     seed.seed_if_empty()
+    seed.upgrade_demo_content()
     yield
 
 

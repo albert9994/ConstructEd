@@ -139,6 +139,8 @@ def get_mission(mission_id: int, author: CurrentAuthor, db: DB) -> dict:
                 "title": room.title,
                 "narrative_story": room.narrative_story,
                 "passing_score_percent": room.passing_score_percent,
+                "hint_text": room.hint_text,
+                "clues": room.clues_json or [],
                 "questions": [_question_view(q) for q in room.questions],
             }
             for room in mission.rooms
@@ -183,6 +185,8 @@ def duplicate_mission(mission_id: int, author: CurrentAuthor, db: DB) -> dict:
             title=room.title,
             narrative_story=room.narrative_story,
             passing_score_percent=room.passing_score_percent,
+            hint_text=room.hint_text,
+            clues_json=list(room.clues_json or []),
         )
         for q in room.questions:
             new_room.questions.append(
@@ -208,7 +212,7 @@ def duplicate_mission(mission_id: int, author: CurrentAuthor, db: DB) -> dict:
 def add_room(mission_id: int, data: RoomIn, author: CurrentAuthor, db: DB) -> dict:
     mission = _editable(db, author, mission_id)
     order = max((r.order_index for r in mission.rooms), default=-1) + 1
-    room = Room(mission_id=mission.id, order_index=order, **data.model_dump())
+    room = Room(mission_id=mission.id, order_index=order, **data.columns())
     db.add(room)
     db.commit()
     return {"id": room.id}
@@ -217,7 +221,7 @@ def add_room(mission_id: int, data: RoomIn, author: CurrentAuthor, db: DB) -> di
 @router.put("/rooms/{room_id}")
 def update_room(room_id: int, data: RoomIn, author: CurrentAuthor, db: DB) -> dict:
     room = _room_for_edit(db, author, room_id)
-    for key, value in data.model_dump().items():
+    for key, value in data.columns(only_sent=True).items():
         setattr(room, key, value)
     db.commit()
     return {"id": room.id}
@@ -298,4 +302,5 @@ def generate_rubric(data: RubricRequest, author: CurrentAuthor) -> dict:
 
 @router.post("/rubric/preview")
 def preview_rubric(data: RubricPreview, author: CurrentAuthor) -> dict:
-    return evaluator.evaluate_free_text(data.answer, data.rubric.model_dump(), data.points)
+    result = evaluator.evaluate_free_text(data.answer, data.rubric.model_dump(), data.points)
+    return evaluator.present_feedback(result, is_author_view=True)

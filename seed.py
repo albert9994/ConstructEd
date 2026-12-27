@@ -72,8 +72,13 @@ def true_false(prompt: str, is_true: bool, explanation: str, competency: str) ->
     }
 
 
-def free_text(prompt: str, data: dict, competency: str = "Comunicare scrisă") -> dict:
+def free_text(prompt: str, data: dict, console: str, competency: str = "Comunicare scrisă") -> dict:
+    data = {**data, "channel_title": console}
     return {"q_type": "free_text", "prompt_text": prompt, "points": 20, "rubric_json": data, "competency": competency}
+
+
+def clue(kind: str, title: str, body: str, reveal_label: str = "", reveal_text: str = "") -> dict:
+    return {"kind": kind, "title": title, "body": body, "reveal_label": reveal_label, "reveal_text": reveal_text}
 
 
 EN_RUDE = "„{}” sună prea direct sau informal pentru un angajat pe care nu îl cunoști."
@@ -86,7 +91,7 @@ LONDON = {
     "rooms": [
         {
             "title": "Aeroportul Heathrow: verificare și detalii",
-            "story": "Terminal 5, ora 14:10. Avionul tău a aterizat cu întârziere, iar legătura spre Edinburgh pleacă fără tine. Din difuzoare se aude:\n\n“Attention please. Passengers who have missed flight BA 1442 to Edinburgh should go to the rebooking desk in Zone C.”",
+            "story": "Terminal 5, ora 14:10. Avionul tău a aterizat cu întârziere, iar legătura spre Edinburgh pleacă fără tine. Din difuzoare se aude:\n\n“Attention please. Passengers who have missed flight BA 412 to Edinburgh should go to the rebooking desk in Zone C.”",
             "questions": [
                 mcq(
                     "What should you do after hearing the announcement?",
@@ -106,7 +111,7 @@ LONDON = {
                     rubric(
                         "en",
                         20,
-                        "Good afternoon. I am sorry to bother you, but I missed my flight BA 1442 to Edinburgh because my first plane was delayed. Could you please rebook me on the next flight? Thank you very much for your help.",
+                        "Good afternoon. I am sorry to bother you, but I missed my flight BA 412 to Edinburgh because my first plane was delayed. Could you please rebook me on the next flight? Thank you very much for your help.",
                         [
                             structure("Salut la început", EN_GREET, "start"),
                             structure("Mulțumire sau încheiere la final", EN_CLOSE, "end"),
@@ -120,6 +125,7 @@ LONDON = {
                         ],
                         traps("hey", "gimme", "right now", "whatever", "you must", "your fault", "wanna", "gonna", warning=EN_RUDE),
                     ),
+                    "Mesaj către agentul de la Rebooking Desk",
                 ),
             ],
         },
@@ -159,6 +165,7 @@ LONDON = {
                         ],
                         traps("hey", "whatever", "stupid", "you are useless", "your fault", "you must", "right now", "shut up", warning=EN_RUDE),
                     ),
+                    "Sesizare către recepția hotelului",
                 ),
             ],
         },
@@ -199,6 +206,7 @@ LONDON = {
                         ],
                         traps("hey", "whatever", "you lost", "your fault", "find it now", "asap", "stupid", warning=EN_RUDE),
                     ),
+                    "Formular Lost Property",
                 ),
             ],
         },
@@ -216,7 +224,7 @@ CRISIS = {
     "rooms": [
         {
             "title": "Triaj phishing și atenție la detalii",
-            "story": "Luni, 08:47. În inbox:\n\nDe la: Director General <ceo@compania-group-secure.co>\nSubiect: URGENT și confidențial\n\n„Sunt în ședință, nu mă suna. În următoarele 30 de minute autentifică-te aici și aprobă plata: http://portal-compania.login-verify.net. Contez pe discreția ta.”\n\nDomeniul oficial al companiei este compania.ro.",
+            "story": "Luni, 08:47. În inbox a intrat un mesaj „URGENT și confidențial”, semnat de Directorul General, care cere aprobarea unei plăți în 30 de minute. Domeniul oficial al companiei este compania.ro. Examinează dosarul înainte să răspunzi.",
             "questions": [
                 mcq(
                     "Care este cel mai puternic semnal de alarmă verificabil din acest email?",
@@ -252,12 +260,13 @@ CRISIS = {
                         ],
                         traps("nu e problema mea", "habar n-am", "dezastru", "panică", "nu e treaba mea", "vina lor", warning=BLAME),
                     ),
+                    "Raport de incident către echipa Security",
                 ),
             ],
         },
         {
             "title": "Client furios: diplomație și politică internă",
-            "story": "09:30. Doamna Marinescu, client VIP (Norvik Logistic), scrie: „Livrarea întârzie de 5 zile. Dacă nu primesc un răspuns serios azi, reziliem contractul.”\n\nPolitica internă: poți confirma preluarea cazului, escalada prioritar și promite o actualizare la o oră clară. Compensațiile se aprobă doar de director. Nu comunici o dată de livrare neconfirmată de Operațiuni.",
+            "story": "09:30. Doamna Marinescu, client VIP (Norvik Logistic), amenință cu rezilierea după 5 zile de întârziere. Citește mesajul ei și fișa de politică internă din dosar înainte să promiți ceva.",
             "questions": [
                 mcq(
                     "Ce poți promite clientei acum, în limitele procedurii?",
@@ -290,13 +299,13 @@ CRISIS = {
                         ],
                         traps("nu e vina mea", "nu este vina mea", "nu e vina noastră", "calmați-vă", "calmează-te", "vina colegilor", "vina depozitului", "vina transportatorului", "vina lor", "nu e problema mea", "exagerați", warning=BLAME),
                     ),
-                    "Comunicare scrisă",
+                    "Email către doamna Marinescu",
                 ),
             ],
         },
         {
             "title": "Escaladare către management: fapte clare, fără dramă",
-            "story": "11:15. Operațiunile confirmă: un blocaj în depozit a oprit expedierea. Există un transport alternativ care ajunge în 48 de ore și costă în plus 1.200 EUR. Contractul Norvik valorează 180.000 EUR pe an. Directorul îți cere un brief în câteva rânduri.",
+            "story": "11:15. Operațiunile au un răspuns, iar directorul vrea un brief în câteva rânduri. Adună din dosar cauza, costul, termenul și ce este în joc.",
             "questions": [
                 mcq(
                     "Care este cel mai util subiect pentru email?",
@@ -329,11 +338,89 @@ CRISIS = {
                         ],
                         traps("dezastru", "catastrofă", "panică", "haos", "vina lor", "vina depozitului", "incompetent", "nu e vina mea", "din nou au greșit", warning=DRAMA),
                     ),
+                    "Brief către director",
                     "Sinteză executivă",
                 ),
             ],
         },
     ],
+}
+
+# Dosarul fiecărei camere demo: probe (în ordinea afișării) și un indiciu care nu dă răspunsul.
+DOSSIERS = {
+    "Aeroportul Heathrow: verificare și detalii": {
+        "hint": "Compară orele: când a aterizat avionul tău și când a plecat legătura? Un agent te ajută mai repede dacă primește un detaliu concret.",
+        "clues": [
+            clue("boarding_pass", "Boarding pass",
+                 "Flight: BA 412\nFrom: London Heathrow (LHR)\nTo: Edinburgh (EDI)\nDeparture: 13:55\nGate closes: 13:35\nSeat: 23C"),
+            clue("message", "SMS de la compania aeriană",
+                 "Your incoming flight landed late, at 13:50. We could not hold your connection. Please speak to an agent before leaving the terminal."),
+            clue("note", "Panoul de plecări",
+                 "13:55 BA 412 Edinburgh: departed\n16:20 BA 1446 Edinburgh: on time\n16:45 BA 1390 Manchester: delayed"),
+        ],
+    },
+    "Recepția hotelului: rezolvare de probleme": {
+        "hint": "Pune confirmarea ta lângă ecranul recepției și compară rând cu rând. Apoi spune politicos ce vrei să se schimbe.",
+        "clues": [
+            clue("voucher", "Voucherul tău de hotel",
+                 "Hotel: The Kingsway, London\nBooking reference: KW-58213\nRoom type: Double\nNights: 3\nBreakfast: included"),
+            clue("note", "Ecranul de la recepție",
+                 "Booking reference: KW-58213\nRoom type: Single\nNights: 1\nStatus: ready for check-in"),
+            clue("policy", "Afiș din lobby",
+                 "Questions about your booking?\nShow your confirmation at the front desk. A duty manager can review it the same evening."),
+        ],
+    },
+    "Biroul de obiecte pierdute: descriere și sinteză": {
+        "hint": "Ofițerul caută după detalii: cum arată, ce are înăuntru, unde și când l-ai avut ultima dată, cum te contactează.",
+        "clues": [
+            clue("tag", "Eticheta rucsacului",
+                 "Item: backpack\nMaterial: leather\nColour: black\nSize: small\nMark: red label on the strap\nOwner phone: 07700 900123"),
+            clue("boarding_pass", "Bilet London Underground",
+                 "From: Paddington\nTime: 09:30\nDate: today\nZone: 1\nTicket: single"),
+            clue("note", "Lista din telefon",
+                 "In my bag today:\nLaptop\nPassport copy\nTravel documents\nHouse keys"),
+        ],
+    },
+    "Triaj phishing și atenție la detalii": {
+        "hint": "Nu te uita la numele afișat, ci la adresa din spatele lui. Verifică fiecare domeniu literă cu literă.",
+        "clues": [
+            clue("email", "Email suspect",
+                 "De la: Director General\nSubiect: URGENT și confidențial\nPrimit: luni, 08:47\n\nSunt în ședință, nu mă suna. În următoarele 30 de minute autentifică-te pe portal și aprobă plata. Contez pe discreția ta.",
+                 "Inspectează antetul expeditorului",
+                 "From: ceo@compania-group-secure.co\nReply-To: ceo.office@mail-relay.net\nButonul „Portal companie” duce la: http://portal-compania.login-verify.net"),
+            clue("policy", "Politica de securitate",
+                 "Domeniu oficial: compania.ro\nPlăți: orice cerere se confirmă telefonic, la numărul din agendă\nMesaje suspecte: se trimit la security@compania.ro, fără alte interacțiuni"),
+        ],
+    },
+    "Client furios: diplomație și politică internă": {
+        "hint": "Separă ce poți promite singur de ce are nevoie de aprobare sau de confirmarea Operațiunilor.",
+        "clues": [
+            clue("message", "Mesajul clientei",
+                 "De la: Doamna Marinescu, Norvik Logistic (client VIP)\nPrimit: azi, 09:30\n\nLivrarea întârzie de 5 zile. Dacă nu primesc un răspuns serios azi, reziliem contractul."),
+            clue("policy", "Fișă SLA și politică internă",
+                 "Client VIP: răspuns în aceeași zi\nPoți: confirma preluarea cazului, escalada prioritar, promite o actualizare la o oră fermă\nCompensații: se aprobă doar de director\nDate de livrare: se comunică numai după confirmarea Operațiunilor"),
+            clue("note", "Istoricul contului",
+                 "Client din: 2021\nContract: anual\nIncident anterior: rezolvat după un telefon și o actualizare scrisă"),
+        ],
+    },
+    "Escaladare către management: fapte clare, fără dramă": {
+        "hint": "Un director caută trei lucruri: ce este în joc, de ce s-a întâmplat și ce trebuie să decidă, până când.",
+        "clues": [
+            clue("message", "Confirmare de la Operațiuni",
+                 "De la: Operațiuni\nPrimit: azi, 11:15\n\nConfirmăm un blocaj în depozit care a oprit expedierea Norvik. Există un transport alternativ care ajunge în 48 de ore de la aprobare."),
+            clue("voucher", "Ofertă de transport alternativ",
+                 "Furnizor: curier dedicat\nCost suplimentar: 1.200 EUR\nDurată: 48 de ore\nOferta expiră: azi, 14:00"),
+            clue("policy", "Fișa contractului Norvik",
+                 "Valoare: 180.000 EUR pe an\nReziliere: posibilă după întârzieri fără plan de remediere\nCosturi suplimentare: le aprobă directorul"),
+        ],
+    },
+}
+
+# Povestirile din prima versiune: camerele neschimbate de autor primesc textul nou la actualizare.
+LEGACY_STORIES = {
+    'Triaj phishing și atenție la detalii': "Luni, 08:47. În inbox:\n\nDe la: Director General <ceo@compania-group-secure.co>\nSubiect: URGENT și confidențial\n\n„Sunt în ședință, nu mă suna. În următoarele 30 de minute autentifică-te aici și aprobă plata: http://portal-compania.login-verify.net. Contez pe discreția ta.”\n\nDomeniul oficial al companiei este compania.ro.",
+    'Client furios: diplomație și politică internă': "09:30. Doamna Marinescu, client VIP (Norvik Logistic), scrie: „Livrarea întârzie de 5 zile. Dacă nu primesc un răspuns serios azi, reziliem contractul.”\n\nPolitica internă: poți confirma preluarea cazului, escalada prioritar și promite o actualizare la o oră clară. Compensațiile se aprobă doar de director. Nu comunici o dată de livrare neconfirmată de Operațiuni.",
+    'Escaladare către management: fapte clare, fără dramă': "11:15. Operațiunile confirmă: un blocaj în depozit a oprit expedierea. Există un transport alternativ care ajunge în 48 de ore și costă în plus 1.200 EUR. Contractul Norvik valorează 180.000 EUR pe an. Directorul îți cere un brief în câteva rânduri.",
 }
 
 # Răspunsuri istorice (aceeași ordine ca întrebările: 3 camere x 3).
@@ -355,7 +442,7 @@ HISTORY = [
             "1024": ("Andrei Popescu", ["B", "B", "Hello, I am sorry, I missed my flight to Edinburgh because of a delay. Could you please put me on the next flight? Thank you.",
                                         "B", "B", "Good evening. I'm afraid there is a mistake with my booking. I reserved a double room for 3 nights. Could you check it please? Thank you.",
                                         "A", "A", "Hello, I lost a small black backpack at the station this morning. There is a laptop inside. Thank you."]),
-            "2048": ("Maria Ionescu", ["B", "B", "Good afternoon. I'm sorry to bother you, but I missed flight BA 1442 to Edinburgh because my plane was delayed. Could you please rebook me on the next flight? Thank you very much.",
+            "2048": ("Maria Ionescu", ["B", "B", "Good afternoon. I'm sorry to bother you, but I missed flight BA 412 to Edinburgh because my plane was delayed. Could you please rebook me on the next flight? Thank you very much.",
                                        "B", "B", "Good evening. I'm afraid there seems to be a problem with my booking. I reserved a double room for 3 nights, but I see a single room. Could you please correct it? Thank you.",
                                        "A", "B", "Hello, I lost a small blue backpack with a white label. Inside there are my documents and keys. I last had it on the train at 9:30. Please call me on 07700 900456. Thank you."]),
         },
@@ -386,7 +473,11 @@ def build_mission(author_id: int, spec: dict) -> Mission:
         is_template=True,
     )
     for room_index, room_spec in enumerate(spec["rooms"]):
-        room = Room(order_index=room_index, title=room_spec["title"], narrative_story=room_spec["story"], passing_score_percent=60)
+        dossier = DOSSIERS[room_spec["title"]]
+        room = Room(
+            order_index=room_index, title=room_spec["title"], narrative_story=room_spec["story"],
+            passing_score_percent=60, clues_json=dossier["clues"], hint_text=dossier["hint"],
+        )
         room.questions = [Question(order_index=i, **q) for i, q in enumerate(room_spec["questions"])]
         mission.rooms.append(room)
     return mission
@@ -431,6 +522,46 @@ def _seed_history(db, author: Author, missions: dict[str, Mission]) -> None:
         db.commit()
 
 
+def upgrade_demo_content() -> int:
+    """Completează dosarele misiunilor demo într-o bază creată de o versiune anterioară.
+
+    Atinge numai șabloanele demo și numai camerele care nu au avut niciodată probe (NULL);
+    textele se înlocuiesc doar dacă sunt exact cele livrate inițial. Scorurile și istoricul rămân.
+    """
+    specs = {spec["title"]: spec for spec in (LONDON, CRISIS)}
+    changed = 0
+    with SessionLocal() as db:
+        missions = db.scalars(select(Mission).where(Mission.is_template.is_(True), Mission.title.in_(specs)))
+        for mission in missions:
+            rooms = {room["title"]: room for room in specs[mission.title]["rooms"]}
+            for room in mission.rooms:
+                spec = rooms.get(room.title)
+                if spec is None or room.clues_json is not None:
+                    continue
+                dossier = DOSSIERS[room.title]
+                room.clues_json = dossier["clues"]
+                room.hint_text = room.hint_text or dossier["hint"]
+                old_story = LEGACY_STORIES.get(room.title, spec["story"].replace("BA 412", "BA 1442"))
+                if room.narrative_story == old_story:
+                    room.narrative_story = spec["story"]
+                _upgrade_free_text(room, spec)
+                changed += 1
+        db.commit()
+    return changed
+
+
+def _upgrade_free_text(room: Room, spec: dict) -> None:
+    new = next(q for q in spec["questions"] if q["q_type"] == "free_text")
+    for question in room.questions:
+        if question.q_type != "free_text" or question.prompt_text != new["prompt_text"]:
+            continue
+        data = dict(question.rubric_json or {})
+        data.setdefault("channel_title", new["rubric_json"]["channel_title"])
+        if data.get("ideal_answer") == new["rubric_json"]["ideal_answer"].replace("BA 412", "BA 1442"):
+            data["ideal_answer"] = new["rubric_json"]["ideal_answer"]
+        question.rubric_json = data  # dicționar nou: SQLAlchemy vede modificarea
+
+
 def seed_if_empty() -> bool:
     with SessionLocal() as db:
         if db.scalar(select(Author.id).limit(1)):
@@ -462,4 +593,8 @@ if __name__ == "__main__":
         Base.metadata.drop_all(engine)
         print("Datele vechi au fost șterse.")
     init_db()
-    print("Date demo create." if seed_if_empty() else "Există deja date; nu am modificat nimic.")
+    if seed_if_empty():
+        print("Date demo create.")
+    else:
+        rooms = upgrade_demo_content()
+        print(f"Am completat dosarele pentru {rooms} camere demo." if rooms else "Există deja date; nu am modificat nimic.")

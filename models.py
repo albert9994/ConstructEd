@@ -62,6 +62,9 @@ class Room(Base):
     title: Mapped[str] = mapped_column(String(160))
     narrative_story: Mapped[str] = mapped_column(Text, default="")
     passing_score_percent: Mapped[int] = mapped_column(default=60)
+    # NULL doar la camerele create înainte de această coloană; camerele noi au listă (posibil goală).
+    clues_json: Mapped[list[dict[str, str]] | None] = mapped_column(JSON, default=list)
+    hint_text: Mapped[str] = mapped_column(Text, default="", server_default="")
 
     mission: Mapped[Mission] = relationship(back_populates="rooms")
     questions: Mapped[list[Question]] = relationship(

@@ -73,6 +73,8 @@ class Rubric(BaseModel):
     required_structure: list[StructureItem] = Field(default_factory=list, max_length=12)
     keywords_with_aliases: list[Concept] = Field(min_length=1, max_length=15)
     negative_keywords: list[NegativeKeyword] = Field(default_factory=list, max_length=60)
+    # Cum se numește în poveste consola în care jucătorul scrie răspunsul (nu influențează scorul).
+    channel_title: str = Field(default="", max_length=80)
 
     @model_validator(mode="after")
     def _needs_active_concept(self) -> "Rubric":
@@ -101,10 +103,39 @@ class MissionIn(Strict):
     estimated_minutes: int = Field(default=20, ge=1, le=240)
 
 
+class Clue(Strict):
+    """O probă din dosarul camerei. În `body`, un rând „Etichetă: valoare” apare ca un câmp de document."""
+
+    kind: Literal["boarding_pass", "voucher", "tag", "email", "message", "policy", "note"] = "note"
+    title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)]
+    body: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1200)]
+    reveal_label: Annotated[str, StringConstraints(strip_whitespace=True, max_length=60)] = ""
+    reveal_text: Annotated[str, StringConstraints(strip_whitespace=True, max_length=800)] = ""
+
+    @model_validator(mode="after")
+    def _reveal_pair(self) -> "Clue":
+        if not self.reveal_text:
+            self.reveal_label = ""
+        elif not self.reveal_label:
+            self.reveal_label = "Inspectează detaliile"
+        return self
+
+
 class RoomIn(Strict):
     title: Short
     narrative_story: str = Field(default="", max_length=4000)
     passing_score_percent: int = Field(default=60, ge=0, le=100)
+    hint_text: Annotated[str, StringConstraints(strip_whitespace=True, max_length=600)] = ""
+    clues: list[Clue] = Field(default_factory=list, max_length=3)
+
+    def columns(self, *, only_sent: bool = False) -> dict:
+        """Valorile pentru models.Room; la editare, câmpurile netrimise rămân neschimbate."""
+        data = self.model_dump()
+        if only_sent:  # doar la primul nivel: probele trimise își păstrează valorile implicite
+            data = {key: value for key, value in data.items() if key in self.model_fields_set}
+        if "clues" in data:
+            data["clues_json"] = data.pop("clues")
+        return data
 
 
 class Option(Strict):

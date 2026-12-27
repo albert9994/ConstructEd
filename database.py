@@ -9,7 +9,7 @@ from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 import config
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 engine = create_engine(
     config.DATABASE_URL,
@@ -46,20 +46,24 @@ def get_db() -> Iterator[Session]:
         yield session
 
 
-# Migrări viitoare: {versiune_țintă: ["ALTER TABLE ...", ...]}
-MIGRATIONS: dict[int, list[str]] = {}
+# Coloane adăugate după prima versiune: {tabel: {coloană: definiție SQL}}.
+ADDED_COLUMNS = {
+    "rooms": {"clues_json": "JSON", "hint_text": "TEXT NOT NULL DEFAULT ''"},
+}
 
 
 def init_db() -> None:
-    """Creează tabelele lipsă și aplică migrările în ordine (PRAGMA user_version)."""
+    """Creează tabelele lipsă și adaugă coloanele lipsă în bazele existente, fără a șterge date.
+
+    Se verifică fiecare coloană în parte, deci rularea repetată (sau întreruptă) e sigură.
+    """
     import models  # noqa: F401  (înregistrează tabelele)
 
-    with engine.connect() as connection:
-        current = connection.exec_driver_sql("PRAGMA user_version").scalar_one()
     Base.metadata.create_all(engine)
     with engine.begin() as connection:
-        for version in sorted(MIGRATIONS):
-            if current and version > current:
-                for statement in MIGRATIONS[version]:
-                    connection.exec_driver_sql(statement)
+        for table, columns in ADDED_COLUMNS.items():
+            existing = {row[1] for row in connection.exec_driver_sql(f"PRAGMA table_info({table})")}
+            for name, definition in columns.items():
+                if name not in existing:
+                    connection.exec_driver_sql(f"ALTER TABLE {table} ADD COLUMN {name} {definition}")
         connection.exec_driver_sql(f"PRAGMA user_version = {SCHEMA_VERSION}")

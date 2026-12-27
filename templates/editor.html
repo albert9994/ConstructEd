@@ -10,6 +10,13 @@
     <div><label class="label" for="r-title">Titlu</label><input class="input" id="r-title" name="title" required maxlength="160"></div>
     <div><label class="label" for="r-story">Povestea camerei (contextul pe care îl citește jucătorul)</label><textarea class="input" id="r-story" name="narrative_story" maxlength="4000"></textarea></div>
     <div><label class="label" for="r-pass">Prag de trecere (%)</label><input class="input" id="r-pass" name="passing_score_percent" type="number" min="0" max="100" value="60" required></div>
+    <div><label class="label" for="r-hint">Indiciu la cerere (opțional)</label><textarea class="input min-h-20!" id="r-hint" name="hint_text" maxlength="600" placeholder="Un pont care îndrumă, fără să dea răspunsul."></textarea></div>
+    <fieldset class="border-0 p-0 m-0 grid gap-2">
+      <legend class="label">Probe din dosar (opțional, cel mult 3)</legend>
+      <p class="m-0 text-sm muted">Un rând de forma „Etichetă: valoare” apare jucătorului ca un câmp de document.</p>
+      <div id="clues" class="grid gap-2"></div>
+      <button type="button" class="btn btn-sm justify-self-start" id="add-clue">Adaugă probă</button>
+    </fieldset>
     <div class="flex gap-2 justify-end"><button type="button" class="btn" data-close>Renunță</button><button class="btn btn-primary">Salvează camera</button></div>
   </form>
 </dialog>
@@ -36,6 +43,7 @@
 
     <div id="free" class="grid gap-3" hidden>
       <div><label class="label" for="q-ideal">Răspuns ideal</label><textarea class="input" id="q-ideal" maxlength="3000"></textarea></div>
+      <div><label class="label" for="q-console">Titlul consolei în poveste (opțional)</label><input class="input" id="q-console" maxlength="80" placeholder="ex. Email către recepție"></div>
       <div class="flex flex-wrap items-end gap-3">
         <div><label class="label" for="q-lang">Limba răspunsului</label><select class="input" id="q-lang">
           <option value="auto">Detectează automat</option><option value="ro">Română</option><option value="en">Engleză</option></select></div>
