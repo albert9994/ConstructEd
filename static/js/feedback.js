@@ -43,9 +43,11 @@ function feedbackHTML(submission, { author = false } = {}) {
     penalty ? meter(f.max_score - penalty * 3, f.max_score) : 100,
     traps ? `<ul>${traps}</ul>` : '<p class="m-0 text-sm muted">No tone traps triggered.</p>'));
 
+  // The layers below list what was covered and missed, so the headline keeps only the verdict.
+  const headline = f.human_readable_feedback.split(/ (?=Covered:|Missing:|Structure gaps:|Watch the tone:)/)[0];
   const verdict = f.is_passed === undefined ? "" : f.is_passed ? " Clears the pass mark." : " Below the pass mark.";
   return `<div class="debrief">
-    <p class="debrief-verdict">${esc(f.human_readable_feedback)}</p>
+    <p class="debrief-verdict">${esc(headline)}</p>
     <ul class="layers" aria-label="Three-layer evaluation">${layers.join("")}</ul>
     <p class="m-0 impact ${f.is_passed === false ? "is-failed" : ""}"><b>Impact: ${formatScore(f.score)} of ${plural(f.max_score, "point", "points")}.</b>${verdict}</p>
     ${submission.answer !== undefined ? `<details class="text-sm"><summary class="cursor-pointer muted">${author ? "The player's message" : "Your message"}</summary><p class="m-0 mt-1 whitespace-pre-line wrap-any">${esc(submission.answer)}</p></details>` : ""}

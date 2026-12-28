@@ -8,8 +8,8 @@
       <a href="{{ href }}" class="btn btn-sm btn-ghost {% if nav == key %}bg-(--accent-soft) text-(--text)!{% endif %}" {% if nav == key %}aria-current="page"{% endif %}>{{ label }}</a>
       {% endfor %}
     </nav>
-    <span class="ml-auto min-w-0 truncate muted text-sm max-sm:max-w-[9rem]">{{ author.full_name }} ({{ "HR / L&D" if author.role_type == "hr" else "teacher" }})</span>
-    <button class="btn btn-sm" data-logout>Sign out</button>
+    <span class="ml-auto min-w-0 truncate muted text-sm max-sm:hidden">{{ author.full_name }} ({{ "HR / L&D" if author.role_type == "hr" else "teacher" }})</span>
+    <button class="btn btn-sm max-sm:ml-auto" data-logout>Sign out</button>
   </div>
 </header>
 <main class="max-w-6xl mx-auto px-4 py-6">{% block main %}{% endblock %}</main>

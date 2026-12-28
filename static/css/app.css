@@ -148,6 +148,7 @@
   /* On touch screens every small control gets a target of at least 44px. */
   @media (pointer: coarse) {
     .btn-sm, .seg button { min-height: 44px; }
+    .btn { min-width: 44px; }
     summary.cursor-pointer { min-height: 44px; align-content: center; }
     .brand { min-height: 44px; }
     .chip button { min-width: 36px; min-height: 36px; }
@@ -227,7 +228,7 @@
   .transmission p { margin: 0; }
   .tx-meta { display: flex; align-items: center; gap: .6rem; color: var(--muted); font-size: .85rem; }
   .tx-alt { font-size: .9rem; color: var(--muted); }
-  .linklike { border: 0; background: none; padding: 0; color: var(--text); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; min-height: 44px; }
+  .tx-scenarios { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: .5rem; }
   .home-link { display: inline-block; padding: .65rem 0; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; color: var(--text); }
   @media (min-width: 900px) {
     .landing { min-height: 100dvh; padding: 1.5rem 2rem 3rem; grid-template-rows: auto 1fr; box-sizing: border-box; }

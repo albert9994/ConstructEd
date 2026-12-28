@@ -7,6 +7,7 @@ import sqlite3
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
+from functools import cache
 from pathlib import Path
 
 import pytest
@@ -18,7 +19,7 @@ import seed
 import services
 from database import SessionLocal
 from main import app
-from models import LiveSession, SessionParticipant, Submission
+from models import LiveSession, Player, SessionParticipant, Submission
 
 
 @pytest.fixture(scope="module")
@@ -650,6 +651,14 @@ def _mission(teacher, word):
     return next(m for m in teacher.get("/api/missions").json() if m["is_template"] and word in m["title"])
 
 
+@cache
+def _unused_pins() -> list[str]:
+    """PINs no player holds: players get random ones, so a fixed range could contain a real login."""
+    with SessionLocal() as db:
+        taken = set(db.scalars(select(Player.access_pin)))
+    return [pin for pin in map(str, range(3000, 4000)) if pin not in taken]
+
+
 @pytest.fixture(autouse=True)
 def fresh_limits():
     """The limiters live in memory and are shared: every test starts from zero."""
@@ -659,7 +668,7 @@ def fresh_limits():
 
 @pytest.mark.parametrize("limiter, request_for", [
     ("login_failures", lambda c, i: c.post("/api/auth/login", json={"email": "host@demo.io", "password": f"wrong{i}xx"})),
-    ("pin_failures", lambda c, i: c.post("/api/player/login", json={"pin": f"{3000 + i}"})),
+    ("pin_failures", lambda c, i: c.post("/api/player/login", json={"pin": _unused_pins()[i]})),
     ("code_failures", lambda c, i: c.get(f"/api/room-code/ZZ{i:04d}")),
 ])
 def test_parallel_guesses_cannot_exceed_the_limit(teacher, limiter, request_for):

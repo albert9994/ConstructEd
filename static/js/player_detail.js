@@ -2,7 +2,8 @@
 
 /* A simple SVG chart: score (%) per run, in chronological order. */
 function chart(runs) {
-  const width = 640, height = 220, left = 36, right = 16, top = 16, bottom = 34;
+  // Narrow screens get a narrower viewBox, so the labels stay readable when scaled down.
+  const width = Math.min(640, Math.max(320, window.innerWidth - 64)), height = 220, left = 36, right = 16, top = 16, bottom = 34;
   const x = (i) => runs.length === 1 ? (width + left - right) / 2 : left + 20 + i * (width - left - right - 40) / (runs.length - 1);
   const y = (v) => top + (100 - v) * (height - top - bottom) / 100;
   const grid = [0, 50, 100].map((v) => `<line x1="${left}" x2="${width - right}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/>

@@ -102,8 +102,8 @@ function tick() {
 function briefHTML() {
   return `<section class="brief">
     <h1 class="stage-title">${esc(state.room.title)}</h1>
-    ${sceneHTML()}
-    <p class="story">${esc(state.room.story)}</p></section>`;
+    <p class="story">${esc(state.room.story)}</p>
+    ${sceneHTML()}</section>`;
 }
 
 function hotspotHTML(slot, attributes, art, title, badge, extra = "") {
