@@ -8,3 +8,13 @@ __pycache__/
 *.db
 *.db-wal
 *.db-shm
+
+# demo video: narrator recordings and everything that can be regenerated
+voice/
+video/node_modules/
+video/out/
+video/raw_audio/
+video/public/clips/
+video/public/audio/
+video/public/brand/
+video/models/

@@ -1,0 +1,1880 @@
+{
+ "fps": 30,
+ "frames": 5853,
+ "tempo": 1.0,
+ "mix": "audio/mix.wav",
+ "scenes": [
+  {
+   "id": "hook",
+   "audio": "audio/01_hook.wav",
+   "from": 0,
+   "frames": 933,
+   "audioFrom": 18,
+   "audioFrames": 909,
+   "captions": [
+    {
+     "text": "Most training ends with a multiple-choice quiz—",
+     "s": 0.24,
+     "e": 3.68
+    },
+    {
+     "text": "you tick a box and forget it minutes later.",
+     "s": 3.68,
+     "e": 7.04
+    },
+    {
+     "text": "Real crises hit your inbox with conflicting facts and a ticking clock.",
+     "s": 7.04,
+     "e": 12.4
+    },
+    {
+     "text": "Hand written answers to a raw AI prompt,",
+     "s": 12.4,
+     "e": 16.16
+    },
+    {
+     "text": "and scores drift between runs without clear proof.",
+     "s": 16.16,
+     "e": 20.88
+    },
+    {
+     "text": "So we built Breakglass:",
+     "s": 20.88,
+     "e": 24.24
+    },
+    {
+     "text": "crisis escape rooms with deterministic grading you can check.",
+     "s": 24.24,
+     "e": 30.36
+    }
+   ],
+   "words": [
+    {
+     "w": "Most",
+     "s": 0.32,
+     "e": 0.72
+    },
+    {
+     "w": "training",
+     "s": 0.88,
+     "e": 1.36
+    },
+    {
+     "w": "ends",
+     "s": 1.44,
+     "e": 1.76
+    },
+    {
+     "w": "with",
+     "s": 1.76,
+     "e": 1.84
+    },
+    {
+     "w": "a",
+     "s": 1.92,
+     "e": 2.0
+    },
+    {
+     "w": "multiple-choice",
+     "s": 2.08,
+     "e": 2.96
+    },
+    {
+     "w": "quiz—",
+     "s": 3.04,
+     "e": 3.52
+    },
+    {
+     "w": "you",
+     "s": 3.76,
+     "e": 3.84
+    },
+    {
+     "w": "tick",
+     "s": 3.92,
+     "e": 4.16
+    },
+    {
+     "w": "a",
+     "s": 4.24,
+     "e": 4.32
+    },
+    {
+     "w": "box",
+     "s": 4.4,
+     "e": 4.72
+    },
+    {
+     "w": "and",
+     "s": 4.88,
+     "e": 4.96
+    },
+    {
+     "w": "forget",
+     "s": 5.12,
+     "e": 5.36
+    },
+    {
+     "w": "it",
+     "s": 5.52,
+     "e": 5.6
+    },
+    {
+     "w": "minutes",
+     "s": 5.76,
+     "e": 6.24
+    },
+    {
+     "w": "later.",
+     "s": 6.32,
+     "e": 6.88
+    },
+    {
+     "w": "Real",
+     "s": 7.12,
+     "e": 7.36
+    },
+    {
+     "w": "crises",
+     "s": 7.44,
+     "e": 8.0
+    },
+    {
+     "w": "hit",
+     "s": 8.24,
+     "e": 8.48
+    },
+    {
+     "w": "your",
+     "s": 8.56,
+     "e": 8.64
+    },
+    {
+     "w": "inbox",
+     "s": 8.72,
+     "e": 9.28
+    },
+    {
+     "w": "with",
+     "s": 9.36,
+     "e": 9.44
+    },
+    {
+     "w": "conflicting",
+     "s": 9.52,
+     "e": 10.08
+    },
+    {
+     "w": "facts",
+     "s": 10.32,
+     "e": 10.64
+    },
+    {
+     "w": "and",
+     "s": 10.8,
+     "e": 10.88
+    },
+    {
+     "w": "a",
+     "s": 10.96,
+     "e": 11.04
+    },
+    {
+     "w": "ticking",
+     "s": 11.12,
+     "e": 11.68
+    },
+    {
+     "w": "clock.",
+     "s": 11.84,
+     "e": 12.48
+    },
+    {
+     "w": "Hand",
+     "s": 12.48,
+     "e": 13.04
+    },
+    {
+     "w": "written",
+     "s": 13.04,
+     "e": 13.6
+    },
+    {
+     "w": "answers",
+     "s": 13.6,
+     "e": 14.16
+    },
+    {
+     "w": "to",
+     "s": 14.32,
+     "e": 14.4
+    },
+    {
+     "w": "a",
+     "s": 14.48,
+     "e": 14.56
+    },
+    {
+     "w": "raw",
+     "s": 14.64,
+     "e": 15.04
+    },
+    {
+     "w": "AI",
+     "s": 15.12,
+     "e": 15.36
+    },
+    {
+     "w": "prompt,",
+     "s": 15.52,
+     "e": 15.92
+    },
+    {
+     "w": "and",
+     "s": 16.24,
+     "e": 16.32
+    },
+    {
+     "w": "scores",
+     "s": 16.48,
+     "e": 16.96
+    },
+    {
+     "w": "drift",
+     "s": 17.12,
+     "e": 17.76
+    },
+    {
+     "w": "between",
+     "s": 17.92,
+     "e": 18.0
+    },
+    {
+     "w": "runs",
+     "s": 18.56,
+     "e": 18.88
+    },
+    {
+     "w": "without",
+     "s": 19.04,
+     "e": 19.36
+    },
+    {
+     "w": "clear",
+     "s": 19.52,
+     "e": 20.0
+    },
+    {
+     "w": "proof.",
+     "s": 20.08,
+     "e": 20.72
+    },
+    {
+     "w": "So",
+     "s": 20.96,
+     "e": 21.04
+    },
+    {
+     "w": "we",
+     "s": 21.44,
+     "e": 21.52
+    },
+    {
+     "w": "built",
+     "s": 21.52,
+     "e": 22.92
+    },
+    {
+     "w": "Breakglass:",
+     "s": 22.92,
+     "e": 24.32
+    },
+    {
+     "w": "crisis",
+     "s": 24.32,
+     "e": 24.88
+    },
+    {
+     "w": "escape",
+     "s": 25.04,
+     "e": 25.6
+    },
+    {
+     "w": "rooms",
+     "s": 25.68,
+     "e": 26.16
+    },
+    {
+     "w": "with",
+     "s": 26.4,
+     "e": 26.48
+    },
+    {
+     "w": "deterministic",
+     "s": 26.72,
+     "e": 27.76
+    },
+    {
+     "w": "grading",
+     "s": 27.92,
+     "e": 28.48
+    },
+    {
+     "w": "you",
+     "s": 28.8,
+     "e": 28.88
+    },
+    {
+     "w": "can",
+     "s": 29.04,
+     "e": 29.12
+    },
+    {
+     "w": "check.",
+     "s": 29.28,
+     "e": 29.76
+    }
+   ]
+  },
+  {
+   "id": "join",
+   "audio": "audio/02_join.wav",
+   "from": 933,
+   "frames": 978,
+   "audioFrom": 6,
+   "audioFrames": 966,
+   "captions": [
+    {
+     "text": "Joining takes seconds.",
+     "s": 0.16,
+     "e": 2.64
+    },
+    {
+     "text": "In class, players scan a projector QR code, pick a callsign,",
+     "s": 2.64,
+     "e": 9.28
+    },
+    {
+     "text": "and keep progress with a four-digit PIN— no emails, passwords,",
+     "s": 9.28,
+     "e": 15.52
+    },
+    {
+     "text": "or app to install.",
+     "s": 15.52,
+     "e": 17.52
+    },
+    {
+     "text": "For judges today,",
+     "s": 17.52,
+     "e": 19.36
+    },
+    {
+     "text": "tap Launch Instant Demo on your phone or laptop to",
+     "s": 19.36,
+     "e": 24.56
+    },
+    {
+     "text": "drop straight into our five-minute scenario,",
+     "s": 24.56,
+     "e": 28.8
+    },
+    {
+     "text": "The Leaked Capstone Deck.",
+     "s": 28.8,
+     "e": 32.28
+    }
+   ],
+   "words": [
+    {
+     "w": "Joining",
+     "s": 0.24,
+     "e": 0.8
+    },
+    {
+     "w": "takes",
+     "s": 0.96,
+     "e": 1.28
+    },
+    {
+     "w": "seconds.",
+     "s": 1.68,
+     "e": 2.48
+    },
+    {
+     "w": "In",
+     "s": 2.72,
+     "e": 2.8
+    },
+    {
+     "w": "class,",
+     "s": 2.96,
+     "e": 3.6
+    },
+    {
+     "w": "players",
+     "s": 3.84,
+     "e": 4.24
+    },
+    {
+     "w": "scan",
+     "s": 4.64,
+     "e": 4.96
+    },
+    {
+     "w": "a",
+     "s": 5.04,
+     "e": 5.12
+    },
+    {
+     "w": "projector",
+     "s": 5.28,
+     "e": 6.0
+    },
+    {
+     "w": "QR",
+     "s": 6.24,
+     "e": 6.72
+    },
+    {
+     "w": "code,",
+     "s": 6.88,
+     "e": 7.44
+    },
+    {
+     "w": "pick",
+     "s": 7.68,
+     "e": 7.92
+    },
+    {
+     "w": "a",
+     "s": 8.08,
+     "e": 8.16
+    },
+    {
+     "w": "callsign,",
+     "s": 8.16,
+     "e": 9.36
+    },
+    {
+     "w": "and",
+     "s": 9.36,
+     "e": 9.44
+    },
+    {
+     "w": "keep",
+     "s": 9.6,
+     "e": 9.68
+    },
+    {
+     "w": "progress",
+     "s": 10.0,
+     "e": 10.48
+    },
+    {
+     "w": "with",
+     "s": 10.64,
+     "e": 10.72
+    },
+    {
+     "w": "a",
+     "s": 10.88,
+     "e": 10.96
+    },
+    {
+     "w": "four-digit",
+     "s": 11.12,
+     "e": 11.84
+    },
+    {
+     "w": "PIN—",
+     "s": 12.0,
+     "e": 12.64
+    },
+    {
+     "w": "no",
+     "s": 12.88,
+     "e": 12.96
+    },
+    {
+     "w": "emails,",
+     "s": 13.36,
+     "e": 14.24
+    },
+    {
+     "w": "passwords,",
+     "s": 14.48,
+     "e": 15.28
+    },
+    {
+     "w": "or",
+     "s": 15.6,
+     "e": 15.68
+    },
+    {
+     "w": "app",
+     "s": 15.84,
+     "e": 15.92
+    },
+    {
+     "w": "to",
+     "s": 16.32,
+     "e": 16.4
+    },
+    {
+     "w": "install.",
+     "s": 16.64,
+     "e": 17.36
+    },
+    {
+     "w": "For",
+     "s": 17.6,
+     "e": 17.68
+    },
+    {
+     "w": "judges",
+     "s": 17.84,
+     "e": 18.56
+    },
+    {
+     "w": "today,",
+     "s": 18.72,
+     "e": 19.28
+    },
+    {
+     "w": "tap",
+     "s": 19.44,
+     "e": 19.76
+    },
+    {
+     "w": "Launch",
+     "s": 20.16,
+     "e": 20.64
+    },
+    {
+     "w": "Instant",
+     "s": 20.96,
+     "e": 21.44
+    },
+    {
+     "w": "Demo",
+     "s": 21.68,
+     "e": 22.16
+    },
+    {
+     "w": "on",
+     "s": 22.4,
+     "e": 22.48
+    },
+    {
+     "w": "your",
+     "s": 22.64,
+     "e": 22.72
+    },
+    {
+     "w": "phone",
+     "s": 22.88,
+     "e": 23.12
+    },
+    {
+     "w": "or",
+     "s": 23.28,
+     "e": 23.36
+    },
+    {
+     "w": "laptop",
+     "s": 23.6,
+     "e": 24.16
+    },
+    {
+     "w": "to",
+     "s": 24.48,
+     "e": 24.56
+    },
+    {
+     "w": "drop",
+     "s": 24.64,
+     "e": 25.12
+    },
+    {
+     "w": "straight",
+     "s": 25.2,
+     "e": 25.6
+    },
+    {
+     "w": "into",
+     "s": 25.76,
+     "e": 25.84
+    },
+    {
+     "w": "our",
+     "s": 26.32,
+     "e": 26.4
+    },
+    {
+     "w": "five-minute",
+     "s": 26.64,
+     "e": 27.6
+    },
+    {
+     "w": "scenario,",
+     "s": 27.84,
+     "e": 28.72
+    },
+    {
+     "w": "The",
+     "s": 28.88,
+     "e": 28.96
+    },
+    {
+     "w": "Leaked",
+     "s": 29.2,
+     "e": 29.76
+    },
+    {
+     "w": "Capstone",
+     "s": 29.84,
+     "e": 30.56
+    },
+    {
+     "w": "Deck.",
+     "s": 30.96,
+     "e": 31.68
+    }
+   ]
+  },
+  {
+   "id": "crisis",
+   "audio": "audio/03_crisis.wav",
+   "from": 1911,
+   "frames": 914,
+   "audioFrom": 6,
+   "audioFrames": 902,
+   "captions": [
+    {
+     "text": "Ten minutes before stage,",
+     "s": 0.16,
+     "e": 2.16
+    },
+    {
+     "text": "a shared folder goes public and the teammate",
+     "s": 2.16,
+     "e": 5.44
+    },
+    {
+     "text": "points fingers in group chat.",
+     "s": 5.44,
+     "e": 7.84
+    },
+    {
+     "text": "While the timer runs, you work the evidence right on screen—",
+     "s": 7.84,
+     "e": 12.08
+    },
+    {
+     "text": "marked unread, inspected, or flagged— checking the Drive audit log,",
+     "s": 12.08,
+     "e": 16.8
+    },
+    {
+     "text": "flipping the ethics rulebook, checking the locker,",
+     "s": 16.8,
+     "e": 20.24
+    },
+    {
+     "text": "and writing your email under pressure.",
+     "s": 20.24,
+     "e": 22.96
+    },
+    {
+     "text": "For corporate teams, we also ship deeper drills like Zero-Hour Breach.",
+     "s": 22.96,
+     "e": 30.318
+    }
+   ],
+   "words": [
+    {
+     "w": "Ten",
+     "s": 0.24,
+     "e": 0.56
+    },
+    {
+     "w": "minutes",
+     "s": 0.72,
+     "e": 1.12
+    },
+    {
+     "w": "before",
+     "s": 1.2,
+     "e": 1.28
+    },
+    {
+     "w": "stage,",
+     "s": 1.52,
+     "e": 2.08
+    },
+    {
+     "w": "a",
+     "s": 2.24,
+     "e": 2.32
+    },
+    {
+     "w": "shared",
+     "s": 2.4,
+     "e": 2.8
+    },
+    {
+     "w": "folder",
+     "s": 2.88,
+     "e": 3.28
+    },
+    {
+     "w": "goes",
+     "s": 3.44,
+     "e": 3.68
+    },
+    {
+     "w": "public",
+     "s": 3.76,
+     "e": 4.24
+    },
+    {
+     "w": "and",
+     "s": 4.4,
+     "e": 4.48
+    },
+    {
+     "w": "the",
+     "s": 4.56,
+     "e": 4.64
+    },
+    {
+     "w": "teammate",
+     "s": 4.72,
+     "e": 5.28
+    },
+    {
+     "w": "points",
+     "s": 5.52,
+     "e": 5.84
+    },
+    {
+     "w": "fingers",
+     "s": 6.08,
+     "e": 6.48
+    },
+    {
+     "w": "in",
+     "s": 6.56,
+     "e": 6.64
+    },
+    {
+     "w": "group",
+     "s": 6.8,
+     "e": 7.12
+    },
+    {
+     "w": "chat.",
+     "s": 7.2,
+     "e": 7.68
+    },
+    {
+     "w": "While",
+     "s": 7.92,
+     "e": 8.16
+    },
+    {
+     "w": "the",
+     "s": 8.24,
+     "e": 8.32
+    },
+    {
+     "w": "timer",
+     "s": 8.4,
+     "e": 8.72
+    },
+    {
+     "w": "runs,",
+     "s": 8.88,
+     "e": 9.36
+    },
+    {
+     "w": "you",
+     "s": 9.52,
+     "e": 9.6
+    },
+    {
+     "w": "work",
+     "s": 9.68,
+     "e": 9.76
+    },
+    {
+     "w": "the",
+     "s": 10.0,
+     "e": 10.08
+    },
+    {
+     "w": "evidence",
+     "s": 10.16,
+     "e": 10.72
+    },
+    {
+     "w": "right",
+     "s": 10.88,
+     "e": 10.96
+    },
+    {
+     "w": "on",
+     "s": 11.2,
+     "e": 11.28
+    },
+    {
+     "w": "screen—",
+     "s": 11.44,
+     "e": 12.0
+    },
+    {
+     "w": "marked",
+     "s": 12.16,
+     "e": 12.56
+    },
+    {
+     "w": "unread,",
+     "s": 12.56,
+     "e": 13.44
+    },
+    {
+     "w": "inspected,",
+     "s": 13.44,
+     "e": 13.92
+    },
+    {
+     "w": "or",
+     "s": 14.08,
+     "e": 14.16
+    },
+    {
+     "w": "flagged—",
+     "s": 14.32,
+     "e": 14.88
+    },
+    {
+     "w": "checking",
+     "s": 15.04,
+     "e": 15.36
+    },
+    {
+     "w": "the",
+     "s": 15.44,
+     "e": 15.52
+    },
+    {
+     "w": "Drive",
+     "s": 15.6,
+     "e": 16.0
+    },
+    {
+     "w": "audit",
+     "s": 16.08,
+     "e": 16.4
+    },
+    {
+     "w": "log,",
+     "s": 16.56,
+     "e": 16.88
+    },
+    {
+     "w": "flipping",
+     "s": 16.88,
+     "e": 17.44
+    },
+    {
+     "w": "the",
+     "s": 17.44,
+     "e": 17.52
+    },
+    {
+     "w": "ethics",
+     "s": 17.6,
+     "e": 18.0
+    },
+    {
+     "w": "rulebook,",
+     "s": 18.24,
+     "e": 18.96
+    },
+    {
+     "w": "checking",
+     "s": 19.04,
+     "e": 19.44
+    },
+    {
+     "w": "the",
+     "s": 19.44,
+     "e": 19.52
+    },
+    {
+     "w": "locker,",
+     "s": 19.6,
+     "e": 20.24
+    },
+    {
+     "w": "and",
+     "s": 20.32,
+     "e": 20.4
+    },
+    {
+     "w": "writing",
+     "s": 20.56,
+     "e": 20.96
+    },
+    {
+     "w": "your",
+     "s": 21.04,
+     "e": 21.12
+    },
+    {
+     "w": "email",
+     "s": 21.28,
+     "e": 21.68
+    },
+    {
+     "w": "under",
+     "s": 21.84,
+     "e": 21.92
+    },
+    {
+     "w": "pressure.",
+     "s": 22.08,
+     "e": 22.8
+    },
+    {
+     "w": "For",
+     "s": 23.04,
+     "e": 23.12
+    },
+    {
+     "w": "corporate",
+     "s": 23.28,
+     "e": 23.92
+    },
+    {
+     "w": "teams,",
+     "s": 24.0,
+     "e": 24.56
+    },
+    {
+     "w": "we",
+     "s": 24.64,
+     "e": 24.72
+    },
+    {
+     "w": "also",
+     "s": 24.88,
+     "e": 24.96
+    },
+    {
+     "w": "ship",
+     "s": 25.2,
+     "e": 25.52
+    },
+    {
+     "w": "deeper",
+     "s": 25.84,
+     "e": 26.32
+    },
+    {
+     "w": "drills",
+     "s": 26.4,
+     "e": 27.04
+    },
+    {
+     "w": "like",
+     "s": 27.36,
+     "e": 27.44
+    },
+    {
+     "w": "Zero-Hour",
+     "s": 27.44,
+     "e": 28.704
+    },
+    {
+     "w": "Breach.",
+     "s": 28.704,
+     "e": 29.968
+    }
+   ]
+  },
+  {
+   "id": "evaluator",
+   "audio": "audio/04_evaluator.wav",
+   "from": 2825,
+   "frames": 1451,
+   "audioFrom": 6,
+   "audioFrames": 1439,
+   "captions": [
+    {
+     "text": "Here's the part we're proudest of.",
+     "s": 0.24,
+     "e": 3.36
+    },
+    {
+     "text": "The moment you submit,",
+     "s": 3.36,
+     "e": 5.2
+    },
+    {
+     "text": "our deterministic evaluator grades your response in under a millisecond—",
+     "s": 5.2,
+     "e": 11.28
+    },
+    {
+     "text": "zero AI calls, zero runtime cost— across three transparent layers.",
+     "s": 11.28,
+     "e": 17.12
+    },
+    {
+     "text": "Structure checks length, greeting, sign-off, and verifiable timestamps.",
+     "s": 17.12,
+     "e": 24.32
+    },
+    {
+     "text": "Key concepts match word stems and aliases.",
+     "s": 24.32,
+     "e": 29.2
+    },
+    {
+     "text": "And tone catches blame traps—",
+     "s": 29.2,
+     "e": 31.68
+    },
+    {
+     "text": "so an answer with good facts that says \"not my fault\"",
+     "s": 31.68,
+     "e": 36.72
+    },
+    {
+     "text": "or \"no big deal\" immediately loses points,",
+     "s": 36.72,
+     "e": 41.12
+    },
+    {
+     "text": "with clear coaching on why.",
+     "s": 41.12,
+     "e": 44.08
+    },
+    {
+     "text": "Same answers, exact same scores every time.",
+     "s": 44.08,
+     "e": 48.22
+    }
+   ],
+   "words": [
+    {
+     "w": "Here's",
+     "s": 0.32,
+     "e": 0.88
+    },
+    {
+     "w": "the",
+     "s": 0.88,
+     "e": 0.96
+    },
+    {
+     "w": "part",
+     "s": 1.12,
+     "e": 1.2
+    },
+    {
+     "w": "we're",
+     "s": 1.44,
+     "e": 1.92
+    },
+    {
+     "w": "proudest",
+     "s": 2.16,
+     "e": 2.72
+    },
+    {
+     "w": "of.",
+     "s": 2.8,
+     "e": 3.2
+    },
+    {
+     "w": "The",
+     "s": 3.44,
+     "e": 3.52
+    },
+    {
+     "w": "moment",
+     "s": 3.6,
+     "e": 4.0
+    },
+    {
+     "w": "you",
+     "s": 4.08,
+     "e": 4.16
+    },
+    {
+     "w": "submit,",
+     "s": 4.24,
+     "e": 5.04
+    },
+    {
+     "w": "our",
+     "s": 5.28,
+     "e": 5.36
+    },
+    {
+     "w": "deterministic",
+     "s": 5.6,
+     "e": 6.56
+    },
+    {
+     "w": "evaluator",
+     "s": 6.72,
+     "e": 7.68
+    },
+    {
+     "w": "grades",
+     "s": 7.84,
+     "e": 8.24
+    },
+    {
+     "w": "your",
+     "s": 8.32,
+     "e": 8.4
+    },
+    {
+     "w": "response",
+     "s": 8.56,
+     "e": 9.12
+    },
+    {
+     "w": "in",
+     "s": 9.28,
+     "e": 9.36
+    },
+    {
+     "w": "under",
+     "s": 9.52,
+     "e": 9.6
+    },
+    {
+     "w": "a",
+     "s": 9.92,
+     "e": 10.0
+    },
+    {
+     "w": "millisecond—",
+     "s": 10.16,
+     "e": 11.12
+    },
+    {
+     "w": "zero",
+     "s": 11.36,
+     "e": 11.76
+    },
+    {
+     "w": "AI",
+     "s": 11.84,
+     "e": 12.08
+    },
+    {
+     "w": "calls,",
+     "s": 12.32,
+     "e": 12.72
+    },
+    {
+     "w": "zero",
+     "s": 12.8,
+     "e": 13.12
+    },
+    {
+     "w": "runtime",
+     "s": 13.2,
+     "e": 13.84
+    },
+    {
+     "w": "cost—",
+     "s": 13.84,
+     "e": 14.64
+    },
+    {
+     "w": "across",
+     "s": 14.64,
+     "e": 15.12
+    },
+    {
+     "w": "three",
+     "s": 15.28,
+     "e": 15.36
+    },
+    {
+     "w": "transparent",
+     "s": 15.6,
+     "e": 16.32
+    },
+    {
+     "w": "layers.",
+     "s": 16.48,
+     "e": 17.2
+    },
+    {
+     "w": "Structure",
+     "s": 17.2,
+     "e": 18.08
+    },
+    {
+     "w": "checks",
+     "s": 18.08,
+     "e": 18.72
+    },
+    {
+     "w": "length,",
+     "s": 18.8,
+     "e": 19.44
+    },
+    {
+     "w": "greeting,",
+     "s": 19.6,
+     "e": 20.4
+    },
+    {
+     "w": "sign-off,",
+     "s": 20.64,
+     "e": 21.76
+    },
+    {
+     "w": "and",
+     "s": 22.0,
+     "e": 22.08
+    },
+    {
+     "w": "verifiable",
+     "s": 22.08,
+     "e": 23.12
+    },
+    {
+     "w": "timestamps.",
+     "s": 23.12,
+     "e": 24.16
+    },
+    {
+     "w": "Key",
+     "s": 24.4,
+     "e": 24.64
+    },
+    {
+     "w": "concepts",
+     "s": 25.12,
+     "e": 25.92
+    },
+    {
+     "w": "match",
+     "s": 26.08,
+     "e": 26.32
+    },
+    {
+     "w": "word",
+     "s": 26.32,
+     "e": 26.96
+    },
+    {
+     "w": "stems",
+     "s": 26.96,
+     "e": 27.6
+    },
+    {
+     "w": "and",
+     "s": 27.6,
+     "e": 27.68
+    },
+    {
+     "w": "aliases.",
+     "s": 27.84,
+     "e": 29.04
+    },
+    {
+     "w": "And",
+     "s": 29.28,
+     "e": 29.36
+    },
+    {
+     "w": "tone",
+     "s": 29.44,
+     "e": 29.76
+    },
+    {
+     "w": "catches",
+     "s": 30.0,
+     "e": 30.56
+    },
+    {
+     "w": "blame",
+     "s": 30.64,
+     "e": 30.88
+    },
+    {
+     "w": "traps—",
+     "s": 31.2,
+     "e": 31.76
+    },
+    {
+     "w": "so",
+     "s": 31.76,
+     "e": 32.04
+    },
+    {
+     "w": "an",
+     "s": 32.04,
+     "e": 32.32
+    },
+    {
+     "w": "answer",
+     "s": 32.32,
+     "e": 32.64
+    },
+    {
+     "w": "with",
+     "s": 32.8,
+     "e": 32.88
+    },
+    {
+     "w": "good",
+     "s": 33.04,
+     "e": 33.12
+    },
+    {
+     "w": "facts",
+     "s": 33.36,
+     "e": 33.76
+    },
+    {
+     "w": "that",
+     "s": 34.16,
+     "e": 34.24
+    },
+    {
+     "w": "says",
+     "s": 34.24,
+     "e": 35.36
+    },
+    {
+     "w": "\"not",
+     "s": 35.36,
+     "e": 35.44
+    },
+    {
+     "w": "my",
+     "s": 35.68,
+     "e": 35.76
+    },
+    {
+     "w": "fault\"",
+     "s": 36.08,
+     "e": 36.4
+    },
+    {
+     "w": "or",
+     "s": 36.8,
+     "e": 36.88
+    },
+    {
+     "w": "\"no",
+     "s": 37.28,
+     "e": 37.36
+    },
+    {
+     "w": "big",
+     "s": 37.68,
+     "e": 37.76
+    },
+    {
+     "w": "deal\"",
+     "s": 37.92,
+     "e": 38.16
+    },
+    {
+     "w": "immediately",
+     "s": 38.8,
+     "e": 39.6
+    },
+    {
+     "w": "loses",
+     "s": 39.76,
+     "e": 40.32
+    },
+    {
+     "w": "points,",
+     "s": 40.48,
+     "e": 40.8
+    },
+    {
+     "w": "with",
+     "s": 41.2,
+     "e": 41.28
+    },
+    {
+     "w": "clear",
+     "s": 41.44,
+     "e": 41.84
+    },
+    {
+     "w": "coaching",
+     "s": 41.84,
+     "e": 42.88
+    },
+    {
+     "w": "on",
+     "s": 42.88,
+     "e": 42.96
+    },
+    {
+     "w": "why.",
+     "s": 43.36,
+     "e": 43.92
+    },
+    {
+     "w": "Same",
+     "s": 44.16,
+     "e": 44.4
+    },
+    {
+     "w": "answers,",
+     "s": 44.48,
+     "e": 45.12
+    },
+    {
+     "w": "exact",
+     "s": 45.28,
+     "e": 45.52
+    },
+    {
+     "w": "same",
+     "s": 45.76,
+     "e": 45.84
+    },
+    {
+     "w": "scores",
+     "s": 46.08,
+     "e": 46.56
+    },
+    {
+     "w": "every",
+     "s": 46.96,
+     "e": 47.04
+    },
+    {
+     "w": "time.",
+     "s": 47.28,
+     "e": 47.68
+    }
+   ]
+  },
+  {
+   "id": "host",
+   "audio": "audio/05_host.wav",
+   "from": 4276,
+   "frames": 937,
+   "audioFrom": 6,
+   "audioFrames": 925,
+   "captions": [
+    {
+     "text": "Meanwhile, the facilitator runs a live control room— watching progress,",
+     "s": 0.16,
+     "e": 5.68
+    },
+    {
+     "text": "spotting bottleneck questions,",
+     "s": 5.68,
+     "e": 8.16
+    },
+    {
+     "text": "and sending Walkie-Talkie alerts to every phone.",
+     "s": 8.16,
+     "e": 12.0
+    },
+    {
+     "text": "Everything runs self-hosted on FastAPI",
+     "s": 12.0,
+     "e": 16.56
+    },
+    {
+     "text": "and SQLite with zero external CDNs,",
+     "s": 16.56,
+     "e": 21.2
+    },
+    {
+     "text": "backed by one hundred and one automated tests and",
+     "s": 21.2,
+     "e": 25.84
+    },
+    {
+     "text": "Playwright browser checks on phone and desktop.",
+     "s": 25.84,
+     "e": 31.0
+    }
+   ],
+   "words": [
+    {
+     "w": "Meanwhile,",
+     "s": 0.24,
+     "e": 1.04
+    },
+    {
+     "w": "the",
+     "s": 1.12,
+     "e": 1.2
+    },
+    {
+     "w": "facilitator",
+     "s": 1.28,
+     "e": 2.16
+    },
+    {
+     "w": "runs",
+     "s": 2.16,
+     "e": 2.4
+    },
+    {
+     "w": "a",
+     "s": 2.48,
+     "e": 2.56
+    },
+    {
+     "w": "live",
+     "s": 2.64,
+     "e": 2.88
+    },
+    {
+     "w": "control",
+     "s": 3.12,
+     "e": 3.52
+    },
+    {
+     "w": "room—",
+     "s": 3.6,
+     "e": 4.08
+    },
+    {
+     "w": "watching",
+     "s": 4.24,
+     "e": 4.72
+    },
+    {
+     "w": "progress,",
+     "s": 4.8,
+     "e": 5.52
+    },
+    {
+     "w": "spotting",
+     "s": 5.76,
+     "e": 6.24
+    },
+    {
+     "w": "bottleneck",
+     "s": 6.4,
+     "e": 7.28
+    },
+    {
+     "w": "questions,",
+     "s": 7.44,
+     "e": 7.84
+    },
+    {
+     "w": "and",
+     "s": 8.24,
+     "e": 8.32
+    },
+    {
+     "w": "sending",
+     "s": 8.4,
+     "e": 8.8
+    },
+    {
+     "w": "Walkie-Talkie",
+     "s": 8.96,
+     "e": 9.92
+    },
+    {
+     "w": "alerts",
+     "s": 10.08,
+     "e": 10.56
+    },
+    {
+     "w": "to",
+     "s": 10.64,
+     "e": 10.72
+    },
+    {
+     "w": "every",
+     "s": 10.88,
+     "e": 10.96
+    },
+    {
+     "w": "phone.",
+     "s": 11.12,
+     "e": 11.84
+    },
+    {
+     "w": "Everything",
+     "s": 12.08,
+     "e": 12.4
+    },
+    {
+     "w": "runs",
+     "s": 12.8,
+     "e": 13.12
+    },
+    {
+     "w": "self-hosted",
+     "s": 13.36,
+     "e": 14.4
+    },
+    {
+     "w": "on",
+     "s": 14.64,
+     "e": 14.72
+    },
+    {
+     "w": "FastAPI",
+     "s": 14.72,
+     "e": 16.64
+    },
+    {
+     "w": "and",
+     "s": 16.64,
+     "e": 16.72
+    },
+    {
+     "w": "SQLite",
+     "s": 16.88,
+     "e": 17.84
+    },
+    {
+     "w": "with",
+     "s": 18.24,
+     "e": 18.32
+    },
+    {
+     "w": "zero",
+     "s": 18.48,
+     "e": 18.88
+    },
+    {
+     "w": "external",
+     "s": 18.96,
+     "e": 19.52
+    },
+    {
+     "w": "CDNs,",
+     "s": 19.68,
+     "e": 21.04
+    },
+    {
+     "w": "backed",
+     "s": 21.28,
+     "e": 21.68
+    },
+    {
+     "w": "by",
+     "s": 21.92,
+     "e": 22.0
+    },
+    {
+     "w": "one",
+     "s": 22.24,
+     "e": 22.32
+    },
+    {
+     "w": "hundred",
+     "s": 22.64,
+     "e": 22.96
+    },
+    {
+     "w": "and",
+     "s": 23.12,
+     "e": 23.2
+    },
+    {
+     "w": "one",
+     "s": 23.36,
+     "e": 23.44
+    },
+    {
+     "w": "automated",
+     "s": 23.92,
+     "e": 24.72
+    },
+    {
+     "w": "tests",
+     "s": 24.88,
+     "e": 25.44
+    },
+    {
+     "w": "and",
+     "s": 25.6,
+     "e": 25.68
+    },
+    {
+     "w": "Playwright",
+     "s": 25.92,
+     "e": 26.56
+    },
+    {
+     "w": "browser",
+     "s": 26.72,
+     "e": 27.2
+    },
+    {
+     "w": "checks",
+     "s": 27.28,
+     "e": 27.76
+    },
+    {
+     "w": "on",
+     "s": 28.0,
+     "e": 28.08
+    },
+    {
+     "w": "phone",
+     "s": 28.32,
+     "e": 28.64
+    },
+    {
+     "w": "and",
+     "s": 29.04,
+     "e": 29.12
+    },
+    {
+     "w": "desktop.",
+     "s": 29.44,
+     "e": 30.4
+    }
+   ]
+  },
+  {
+   "id": "outro",
+   "audio": "audio/06_outro.wav",
+   "from": 5213,
+   "frames": 640,
+   "audioFrom": 6,
+   "audioFrames": 508,
+   "captions": [
+    {
+     "text": "Don't just quiz people— let them practice the moment that counts.",
+     "s": 0.48,
+     "e": 6.4
+    },
+    {
+     "text": "Try Breakglass now on your phone at",
+     "s": 6.4,
+     "e": 10.8
+    },
+    {
+     "text": "constructed.albert-bobic.club.",
+     "s": 10.8,
+     "e": 16.76
+    }
+   ],
+   "words": [
+    {
+     "w": "Don't",
+     "s": 0.56,
+     "e": 1.28
+    },
+    {
+     "w": "just",
+     "s": 1.2,
+     "e": 1.28
+    },
+    {
+     "w": "quiz",
+     "s": 1.44,
+     "e": 1.92
+    },
+    {
+     "w": "people—",
+     "s": 2.32,
+     "e": 2.72
+    },
+    {
+     "w": "let",
+     "s": 2.96,
+     "e": 3.04
+    },
+    {
+     "w": "them",
+     "s": 3.28,
+     "e": 3.36
+    },
+    {
+     "w": "practice",
+     "s": 3.52,
+     "e": 4.0
+    },
+    {
+     "w": "the",
+     "s": 4.32,
+     "e": 4.4
+    },
+    {
+     "w": "moment",
+     "s": 4.56,
+     "e": 5.04
+    },
+    {
+     "w": "that",
+     "s": 5.12,
+     "e": 5.2
+    },
+    {
+     "w": "counts.",
+     "s": 5.44,
+     "e": 6.24
+    },
+    {
+     "w": "Try",
+     "s": 6.48,
+     "e": 6.8
+    },
+    {
+     "w": "Breakglass",
+     "s": 6.8,
+     "e": 8.56
+    },
+    {
+     "w": "now",
+     "s": 8.56,
+     "e": 8.64
+    },
+    {
+     "w": "on",
+     "s": 8.96,
+     "e": 9.04
+    },
+    {
+     "w": "your",
+     "s": 9.2,
+     "e": 9.28
+    },
+    {
+     "w": "phone",
+     "s": 9.44,
+     "e": 9.76
+    },
+    {
+     "w": "at",
+     "s": 10.24,
+     "e": 10.32
+    },
+    {
+     "w": "constructed.albert-bobic.club.",
+     "s": 10.88,
+     "e": 16.16
+    }
+   ]
+  }
+ ]
+}

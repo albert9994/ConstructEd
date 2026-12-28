@@ -1,0 +1,549 @@
+{
+ "tempo": 1.0,
+ "speech_before_tempo_s": 188.3,
+ "total_s": 195.1,
+ "longest_silence_kept_s": 0.52,
+ "mix_mean_db": -19.3,
+ "mix_max_db": -4.3,
+ "skipped": [],
+ "takes": [
+  {
+   "file": "Kindergarten No. 22.m4a",
+   "section": "hook",
+   "score": 49.9,
+   "wer": 0.086,
+   "duration": 29.03,
+   "target": 16,
+   "mean_db": -24.8,
+   "max_db": -8.6,
+   "snr_db": 54.6,
+   "long_pauses_s": 0,
+   "stumbles": 0,
+   "penalties": {
+    "says the old product name": 30.0,
+    "words differ from script": 17.2,
+    "clipping": 0.0,
+    "noise": 0.0,
+    "dead pauses": 0.0,
+    "stumbles": 0.0,
+    "length vs target": 2.9
+   },
+   "transcripts": [
+    "Most training ends with a multiple choice quiz. You tick a box and forget it minutes later. Real crises hit your inbox with conflicting facts and a ticking clock, handwritten answers to a raw AI prompt and scores drift between runs without clear proof, so we build Construct Ed Crisis escape rooms with deterministic grading you can check.",
+    "Most training ends with a multiple choice quiz. You take a box and forget it minutes later. Real crisis hit your inbox with conflicting facts and a ticking clock. Handwritten answers to a raw AI prompt and scores drift between runs without clear proof. So we build construct ed. Crisis escape rooms with deterministic grading you can check."
+   ]
+  },
+  {
+   "file": "Kindergarten No. 22 2.m4a",
+   "section": "hook",
+   "score": 46.8,
+   "wer": 0.103,
+   "duration": 26.99,
+   "target": 16,
+   "mean_db": -28.0,
+   "max_db": -9.1,
+   "snr_db": 51.4,
+   "long_pauses_s": 0,
+   "stumbles": 0,
+   "penalties": {
+    "says the old product name": 30.0,
+    "words differ from script": 20.7,
+    "clipping": 0.0,
+    "noise": 0.0,
+    "dead pauses": 0.0,
+    "stumbles": 0.0,
+    "length vs target": 2.5
+   },
+   "transcripts": [
+    "Most training ends with a multiple choice quiz. You tick a box and forget it minutes later. Real crises hit your inbox with conflicting facts and a ticking clock, handwritten answers to a raw AI prompt and scores drift between runs without clear proof. So we build Construct Ed. Crisis escape rooms with deterministic grading you can check.",
+    "Most training ends with a multiple choice quiz. You tick a box and forget it minutes later. Real crisis hit your inbox with conflicting facts and a ticking clock. Handwritten answers to a raw AI prompt and scores drift between runs without clear proof. So we build construct ed. Crisis is key prompts with deterministic grading you can check."
+   ]
+  },
+  {
+   "file": "Kindergarten No. 22 3.m4a",
+   "section": "join",
+   "score": 87.7,
+   "wer": 0.047,
+   "duration": 32.19,
+   "target": 20,
+   "mean_db": -28.7,
+   "max_db": -8.4,
+   "snr_db": 57.5,
+   "long_pauses_s": 0,
+   "stumbles": 0,
+   "penalties": {
+    "says the old product name": 0.0,
+    "words differ from script": 9.4,
+    "clipping": 0.0,
+    "noise": 0.0,
+    "dead pauses": 0.0,
+    "stumbles": 0.0,
+    "length vs target": 2.9
+   },
+   "transcripts": [
+    "Joining takes seconds. In class, players scan a projector, QR code, pick a call sign, and keep progress with a four-digit pin. No emails, passwords or app to install. For judges today, tap Launch Instant Demo on your phone or laptop to drop straight into our five minute scenario, the leaked capstone deck.",
+    "Joining takes seconds. In class, players scan a projector, QR code, pick a call sign, and keep progress with a four-digit bin. No emails, passwords, or app to install. For judges today, tap Launch Instant Demo on your phone or laptop to drop straight into our 5-minute scenario, the leaked Capstone Deck."
+   ],
+   "mastered_s": 32.19,
+   "mastered_mean_db": -19.2,
+   "mastered_max_db": -4.5,
+   "filters": "highpass=f=80,acompressor=threshold=-22dB:ratio=2.5:attack=10:release=160:makeup=1.5",
+   "final_transcript": "Joining takes seconds. In class, players scan a projector, QR code, pick a call sign, and keep progress with a four-digit pin. No emails, passwords or app to install. For judges today, tap Launch Instant Demo on your phone or laptop to drop straight into our five minute scenario, the leaked capstone deck."
+  },
+  {
+   "file": "Kindergarten No. 22 4.m4a",
+   "section": "join",
+   "score": 71.9,
+   "wer": 0.132,
+   "duration": 27.5,
+   "target": 20,
+   "mean_db": -26.7,
+   "max_db": -6.3,
+   "snr_db": 51.7,
+   "long_pauses_s": 0,
+   "stumbles": 0,
+   "penalties": {
+    "says the old product name": 0.0,
+    "words differ from script": 26.4,
+    "clipping": 0.0,
+    "noise": 0.0,
+    "dead pauses": 0.0,
+    "stumbles": 0.0,
+    "length vs target": 1.7
+   },
+   "transcripts": [
+    "Joining takes seconds. In class, players can project a QR code, pick a call sign, and keep progress with a four-digit pin. No emails, passwords, or app to install. For Judges Today, tap Launch Instead Demo on your phone or laptop to drop straight into our 5-minute scenario: the leaked capstone deck.",
+    "Joining takes seconds. In class, players can project a QR code, pick a call sign, and keep progress with a four-digit PIN. No emails, passwords, or app to install. For judges today, tap \"Lunch InstaDemo\" on your phone or laptop to drop straight into our five-minute scenario, the leaked Capstone deck. *"
+   ]
+  },
+  {
+   "file": "Kindergarten No. 22 5.m4a",
+   "section": "crisis",
+   "score": 79.3,
+   "wer": 0.103,
+   "duration": 30.31,
+   "target": 29,
+   "mean_db": -26.0,
+   "max_db": -5.6,
+   "snr_db": 50.0,
+   "long_pauses_s": 0,
+   "stumbles": 0,
+   "penalties": {
+    "says the old product name": 0.0,
+    "words differ from script": 20.6,
+    "clipping": 0.0,
+    "noise": 0.0,
+    "dead pauses": 0.0,
+    "stumbles": 0.0,
+    "length vs target": 0.1
+   },
+   "transcripts": [
+    "Ten minutes before stage, a shared folder goes public and the teammate points fingers in group chat. While the timer runs, you work the evidence right on screen: marked and read, inspected or flagged, checking the drive audit log, flaming the ethics rulebook, checking the locker, and writing your email under pressure. For corporate teams, we also ship deeper drills like Zerhour Bridge.",
+    "10 minutes before stage, a shared folder goes public and the teammate points fingers in group chat. While the timer runs, you work the evidence right on screen, marked on read, inspected or flagged, checking the drive audit log, flipping the ethics rulebook, checking the locker and writing your email under pressure. For corporate teams, we also ship deeper drills like zero hour bridge."
+   ],
+   "mastered_s": 30.07,
+   "mastered_mean_db": -19.0,
+   "mastered_max_db": -4.5,
+   "filters": "highpass=f=80,acompressor=threshold=-22dB:ratio=2.5:attack=10:release=160:makeup=1.5",
+   "final_transcript": "Ten minutes before stage, a shared folder goes public and the teammate points fingers in group chat. While the timer runs, you work the evidence right on screen: marked and read, inspected or flagged, checking the drive audit log, flamming the ethics rulebook, checking the locker, and writing your email under pressure. For corporate teams, we also ship deeper drills like Zerhour Bridge."
+  },
+  {
+   "file": "Kindergarten No. 22 6.m4a",
+   "section": "evaluator",
+   "score": 64.8,
+   "wer": 0.16,
+   "duration": 48.4,
+   "target": 35,
+   "mean_db": -25.7,
+   "max_db": -4.9,
+   "snr_db": 51.8,
+   "long_pauses_s": 0,
+   "stumbles": 0,
+   "penalties": {
+    "says the old product name": 0.0,
+    "words differ from script": 32.1,
+    "clipping": 0.0,
+    "noise": 0.0,
+    "dead pauses": 0.0,
+    "stumbles": 0.0,
+    "length vs target": 3.1
+   },
+   "transcripts": [
+    "Here's the part we're proudest of. The moment you submit, our deterministic evaluator grades your response in under a millisecond. Zero AI calls, zero runtime costs, across three transparent layers. Structure checks, length, greeting, sign-offs, and variable timestamps. Key concepts, match words, themes and aliases. And tone catches, bling traps, someone answering with good facts that say not my fault or no big deal immediately loses points with clear catching on why. Same answers, exact same scores every time.",
+    "Here's the part we're proudest of. The moment you submit our deterministic evaluator gradial response in under a millisecond. Zero AI calls, zero runtime costs, across three transparent layers. Structure checks length, Griting, sign offs and variable timestamps. Key concepts match words' themes and aliases. And tone catches, bling traps, someone answers with good facts that says \"not my fault\" or \"no big deal\" immediately loses points with clear coaching on why. Same answer, exact same scores every time."
+   ],
+   "mastered_s": 47.97,
+   "mastered_mean_db": -19.3,
+   "mastered_max_db": -4.5,
+   "filters": "highpass=f=80,acompressor=threshold=-22dB:ratio=2.5:attack=10:release=160:makeup=1.5",
+   "final_transcript": "Here's the part we're proudest of: the moment you submit, our deterministic evaluator grades your response in under a millisecond. Zero AI calls, zero runtime costs, across three transparent layers, structured checks, length, greeting, sign-offs, and variable timestamps, key concepts, match words, themes and aliases, and tone catches, blame traps, someone answer with good facts that say not my fault or no big deal immediately loses points with clear catching on why. Same answers, exact same scores every time."
+  },
+  {
+   "file": "Kindergarten No. 22 7.m4a",
+   "section": "evaluator",
+   "score": 61.0,
+   "wer": 0.167,
+   "duration": 46.95,
+   "target": 35,
+   "mean_db": -26.1,
+   "max_db": -6.6,
+   "snr_db": 49.2,
+   "long_pauses_s": 0.95,
+   "stumbles": 0,
+   "penalties": {
+    "says the old product name": 0.0,
+    "words differ from script": 33.3,
+    "clipping": 0.0,
+    "noise": 0.0,
+    "dead pauses": 2.8,
+    "stumbles": 0.0,
+    "length vs target": 2.8
+   },
+   "transcripts": [
+    "Here's a path we're proudest of: The moment you submit our deterministic evaluator grades your response in under a millisecond, zero AI calls, zero runtime costs, across three transparent layers: structured checks, length, greeting, sign off, and variable time stamps. Key concepts match word stamps and aliases, and the tone catches blame traps, so answers with good facts that say not my fault or no big deal immediately loses points, with clear coaching on why. Same answers, exact same scores every time.",
+    "Here's the part we are proudest of. The moment you submit our deterministic evaluator gradient response in under a millisecond, zero AI calls, zero runtime calls, across three transparent layers, structure checks, length, greeting, sign off, and variable timestamps. Key concepts match word stamps and aliases, and the tone catches blame traps, so answers with good facts that say \"not my fault\" or \"no big deal\" immediately loses points, with clear coaching on why. Same answers, exact same scores every time."
+   ]
+  },
+  {
+   "file": "Kindergarten No. 22 9.m4a",
+   "section": "outro",
+   "score": 33.8,
+   "wer": 0.18,
+   "duration": 14.1,
+   "target": 12,
+   "mean_db": -25.7,
+   "max_db": -6.2,
+   "snr_db": 58.3,
+   "long_pauses_s": 0,
+   "stumbles": 0,
+   "penalties": {
+    "says the old product name": 30.0,
+    "words differ from script": 36.0,
+    "clipping": 0.0,
+    "noise": 0.0,
+    "dead pauses": 0.0,
+    "stumbles": 0.0,
+    "length vs target": 0.2
+   },
+   "transcripts": [
+    "Don't just quiz people, let them practice the moment that counts. Try Construct Ed now on your phone at constructed dot albertashbobe dot club",
+    "Don't just quiz people, let them practice the moment that counts. Try construct ed now on your phone at constructed.albert-boebich.club"
+   ]
+  },
+  {
+   "file": "Kindergarten No. 22 10.m4a",
+   "section": "outro",
+   "score": 21.5,
+   "wer": 0.24,
+   "duration": 15.29,
+   "target": 12,
+   "mean_db": -25.5,
+   "max_db": -6.2,
+   "snr_db": 60.4,
+   "long_pauses_s": 0,
+   "stumbles": 0,
+   "penalties": {
+    "says the old product name": 30.0,
+    "words differ from script": 48.0,
+    "clipping": 0.0,
+    "noise": 0.0,
+    "dead pauses": 0.0,
+    "stumbles": 0.0,
+    "length vs target": 0.5
+   },
+   "transcripts": [
+    "Don't just squeeze people, let them practice the moment that counts. Try Construct Ed now on your phone at construct dot albert dash bobik dot club",
+    "Don't just squeeze people, let them practice the moment that counts. Try construct ed now on your phone at construct.alvard-bowick.club"
+   ]
+  },
+  {
+   "file": "prima.m4a",
+   "section": "outro",
+   "score": 75.1,
+   "wer": 0.12,
+   "duration": 17.17,
+   "target": 12,
+   "mean_db": -24.4,
+   "max_db": -5.4,
+   "snr_db": 60.6,
+   "long_pauses_s": 0,
+   "stumbles": 0,
+   "penalties": {
+    "says the old product name": 0.0,
+    "words differ from script": 24.0,
+    "clipping": 0.0,
+    "noise": 0.0,
+    "dead pauses": 0.0,
+    "stumbles": 0.0,
+    "length vs target": 0.9
+   },
+   "transcripts": [
+    "Don't just quiz people, let them practice the moment that counts. Try Break Glass now on your phone at constructed dot albert dash bobik dot club",
+    "Don't just quiz people, let them practice the moment that counts. Try break glass. Now on your phone at constricted.albert-bulbic.club"
+   ],
+   "mastered_s": 16.94,
+   "mastered_mean_db": -19.6,
+   "mastered_max_db": -4.5,
+   "filters": "highpass=f=80,acompressor=threshold=-22dB:ratio=2.5:attack=10:release=160:makeup=1.5",
+   "final_transcript": "Don't just quiz people, let them practice the moment that counts. Try Break Glass now on your phone at constructed dot albert dashboard. club"
+  },
+  {
+   "file": "ult.m4a",
+   "section": "hook",
+   "score": 82.7,
+   "wer": 0.069,
+   "duration": 30.74,
+   "target": 16,
+   "mean_db": -24.7,
+   "max_db": -5.3,
+   "snr_db": 57.8,
+   "long_pauses_s": 0,
+   "stumbles": 0,
+   "penalties": {
+    "says the old product name": 0.0,
+    "words differ from script": 13.8,
+    "clipping": 0.0,
+    "noise": 0.0,
+    "dead pauses": 0.0,
+    "stumbles": 0.0,
+    "length vs target": 3.5
+   },
+   "transcripts": [
+    "Most training ends with a multiple choice quiz. You tick a box and forget it minutes later. Real crises hit your inbox with conflicting facts and a ticking clock, handwritten answers to a raw AI prompt and scores drift between runs without clear proof, so we build break glass crisis escape rooms with deterministic grading you can check.",
+    "Most training ends with a multiple choice quiz. You tick a box and forget it minutes later. Real crisis hit your inbox with conflicting facts and a ticking clock. Handwritten answers to a raw AI prompt and scores drift between runs without clear proof. So we build... Break glass crisis escape rooms with deterministic breathing you can check"
+   ],
+   "mastered_s": 30.3,
+   "mastered_mean_db": -19.2,
+   "mastered_max_db": -4.5,
+   "filters": "highpass=f=80,acompressor=threshold=-22dB:ratio=2.5:attack=10:release=160:makeup=1.5",
+   "final_transcript": "Most training ends with a multiple choice quiz, you tick a box and forget it minutes later. Real crises hit your inbox with conflicting facts and a ticking clock, handwritten answers to a raw AI prompt and scores drift between runs without clear proof, so we build break glass crisis escape rooms with deterministic grading you can check."
+  },
+  {
+   "file": "Kindergarten No. 22 8 (2).m4a",
+   "section": "host",
+   "score": 84.7,
+   "wer": 0.061,
+   "duration": 31.17,
+   "target": 18,
+   "mean_db": -26.3,
+   "max_db": -7.8,
+   "snr_db": 57.2,
+   "long_pauses_s": 0,
+   "stumbles": 0,
+   "penalties": {
+    "says the old product name": 0.0,
+    "words differ from script": 12.2,
+    "clipping": 0.0,
+    "noise": 0.0,
+    "dead pauses": 0.0,
+    "stumbles": 0.0,
+    "length vs target": 3.1
+   },
+   "transcripts": [
+    "Meanwhile, the facilitator runs a live control room, watching progress, spotting bottleneck questions, and sending walkie-talkie alerts to every phone. Everything runs self-hosted on fast API and SQLite with zero external cdns, backed by one hundred and one automated tests and playwrows checks on phone and desktop.",
+    "Meanwhile, the facilitator runs a live control room, watching progress, spotting bottleneck questions and sending walkie-talkie alerts to every phone. Everything runs self-hosted on fast API and SQLite with zero external cDNS backed by 101... automated tests and playwright browser checks on phone and desktop."
+   ],
+   "mastered_s": 30.83,
+   "mastered_mean_db": -19.1,
+   "mastered_max_db": -4.5,
+   "filters": "highpass=f=80,acompressor=threshold=-22dB:ratio=2.5:attack=10:release=160:makeup=1.5",
+   "final_transcript": "Meanwhile, the facilitator runs a live control room, watching progress, spotting bottleneck questions and sending walkie-talkie alerts to every phone. Everything runs self-hosted on fast api and sqlite with zero external cdns, backed by one hundred and one automated tests and playwright browser checks on phone and desktop."
+  }
+ ],
+ "chosen": {
+  "hook": "ult.m4a",
+  "join": "Kindergarten No. 22 3.m4a",
+  "crisis": "Kindergarten No. 22 5.m4a",
+  "evaluator": "Kindergarten No. 22 6.m4a",
+  "host": "Kindergarten No. 22 8 (2).m4a",
+  "outro": "prima.m4a"
+ },
+ "details": {
+  "hook": {
+   "file": "ult.m4a",
+   "section": "hook",
+   "score": 82.7,
+   "wer": 0.069,
+   "duration": 30.74,
+   "target": 16,
+   "mean_db": -24.7,
+   "max_db": -5.3,
+   "snr_db": 57.8,
+   "long_pauses_s": 0,
+   "stumbles": 0,
+   "penalties": {
+    "says the old product name": 0.0,
+    "words differ from script": 13.8,
+    "clipping": 0.0,
+    "noise": 0.0,
+    "dead pauses": 0.0,
+    "stumbles": 0.0,
+    "length vs target": 3.5
+   },
+   "transcripts": [
+    "Most training ends with a multiple choice quiz. You tick a box and forget it minutes later. Real crises hit your inbox with conflicting facts and a ticking clock, handwritten answers to a raw AI prompt and scores drift between runs without clear proof, so we build break glass crisis escape rooms with deterministic grading you can check.",
+    "Most training ends with a multiple choice quiz. You tick a box and forget it minutes later. Real crisis hit your inbox with conflicting facts and a ticking clock. Handwritten answers to a raw AI prompt and scores drift between runs without clear proof. So we build... Break glass crisis escape rooms with deterministic breathing you can check"
+   ],
+   "mastered_s": 30.3,
+   "mastered_mean_db": -19.2,
+   "mastered_max_db": -4.5,
+   "filters": "highpass=f=80,acompressor=threshold=-22dB:ratio=2.5:attack=10:release=160:makeup=1.5",
+   "final_transcript": "Most training ends with a multiple choice quiz, you tick a box and forget it minutes later. Real crises hit your inbox with conflicting facts and a ticking clock, handwritten answers to a raw AI prompt and scores drift between runs without clear proof, so we build break glass crisis escape rooms with deterministic grading you can check."
+  },
+  "join": {
+   "file": "Kindergarten No. 22 3.m4a",
+   "section": "join",
+   "score": 87.7,
+   "wer": 0.047,
+   "duration": 32.19,
+   "target": 20,
+   "mean_db": -28.7,
+   "max_db": -8.4,
+   "snr_db": 57.5,
+   "long_pauses_s": 0,
+   "stumbles": 0,
+   "penalties": {
+    "says the old product name": 0.0,
+    "words differ from script": 9.4,
+    "clipping": 0.0,
+    "noise": 0.0,
+    "dead pauses": 0.0,
+    "stumbles": 0.0,
+    "length vs target": 2.9
+   },
+   "transcripts": [
+    "Joining takes seconds. In class, players scan a projector, QR code, pick a call sign, and keep progress with a four-digit pin. No emails, passwords or app to install. For judges today, tap Launch Instant Demo on your phone or laptop to drop straight into our five minute scenario, the leaked capstone deck.",
+    "Joining takes seconds. In class, players scan a projector, QR code, pick a call sign, and keep progress with a four-digit bin. No emails, passwords, or app to install. For judges today, tap Launch Instant Demo on your phone or laptop to drop straight into our 5-minute scenario, the leaked Capstone Deck."
+   ],
+   "mastered_s": 32.19,
+   "mastered_mean_db": -19.2,
+   "mastered_max_db": -4.5,
+   "filters": "highpass=f=80,acompressor=threshold=-22dB:ratio=2.5:attack=10:release=160:makeup=1.5",
+   "final_transcript": "Joining takes seconds. In class, players scan a projector, QR code, pick a call sign, and keep progress with a four-digit pin. No emails, passwords or app to install. For judges today, tap Launch Instant Demo on your phone or laptop to drop straight into our five minute scenario, the leaked capstone deck."
+  },
+  "crisis": {
+   "file": "Kindergarten No. 22 5.m4a",
+   "section": "crisis",
+   "score": 79.3,
+   "wer": 0.103,
+   "duration": 30.31,
+   "target": 29,
+   "mean_db": -26.0,
+   "max_db": -5.6,
+   "snr_db": 50.0,
+   "long_pauses_s": 0,
+   "stumbles": 0,
+   "penalties": {
+    "says the old product name": 0.0,
+    "words differ from script": 20.6,
+    "clipping": 0.0,
+    "noise": 0.0,
+    "dead pauses": 0.0,
+    "stumbles": 0.0,
+    "length vs target": 0.1
+   },
+   "transcripts": [
+    "Ten minutes before stage, a shared folder goes public and the teammate points fingers in group chat. While the timer runs, you work the evidence right on screen: marked and read, inspected or flagged, checking the drive audit log, flaming the ethics rulebook, checking the locker, and writing your email under pressure. For corporate teams, we also ship deeper drills like Zerhour Bridge.",
+    "10 minutes before stage, a shared folder goes public and the teammate points fingers in group chat. While the timer runs, you work the evidence right on screen, marked on read, inspected or flagged, checking the drive audit log, flipping the ethics rulebook, checking the locker and writing your email under pressure. For corporate teams, we also ship deeper drills like zero hour bridge."
+   ],
+   "mastered_s": 30.07,
+   "mastered_mean_db": -19.0,
+   "mastered_max_db": -4.5,
+   "filters": "highpass=f=80,acompressor=threshold=-22dB:ratio=2.5:attack=10:release=160:makeup=1.5",
+   "final_transcript": "Ten minutes before stage, a shared folder goes public and the teammate points fingers in group chat. While the timer runs, you work the evidence right on screen: marked and read, inspected or flagged, checking the drive audit log, flamming the ethics rulebook, checking the locker, and writing your email under pressure. For corporate teams, we also ship deeper drills like Zerhour Bridge."
+  },
+  "evaluator": {
+   "file": "Kindergarten No. 22 6.m4a",
+   "section": "evaluator",
+   "score": 64.8,
+   "wer": 0.16,
+   "duration": 48.4,
+   "target": 35,
+   "mean_db": -25.7,
+   "max_db": -4.9,
+   "snr_db": 51.8,
+   "long_pauses_s": 0,
+   "stumbles": 0,
+   "penalties": {
+    "says the old product name": 0.0,
+    "words differ from script": 32.1,
+    "clipping": 0.0,
+    "noise": 0.0,
+    "dead pauses": 0.0,
+    "stumbles": 0.0,
+    "length vs target": 3.1
+   },
+   "transcripts": [
+    "Here's the part we're proudest of. The moment you submit, our deterministic evaluator grades your response in under a millisecond. Zero AI calls, zero runtime costs, across three transparent layers. Structure checks, length, greeting, sign-offs, and variable timestamps. Key concepts, match words, themes and aliases. And tone catches, bling traps, someone answering with good facts that say not my fault or no big deal immediately loses points with clear catching on why. Same answers, exact same scores every time.",
+    "Here's the part we're proudest of. The moment you submit our deterministic evaluator gradial response in under a millisecond. Zero AI calls, zero runtime costs, across three transparent layers. Structure checks length, Griting, sign offs and variable timestamps. Key concepts match words' themes and aliases. And tone catches, bling traps, someone answers with good facts that says \"not my fault\" or \"no big deal\" immediately loses points with clear coaching on why. Same answer, exact same scores every time."
+   ],
+   "mastered_s": 47.97,
+   "mastered_mean_db": -19.3,
+   "mastered_max_db": -4.5,
+   "filters": "highpass=f=80,acompressor=threshold=-22dB:ratio=2.5:attack=10:release=160:makeup=1.5",
+   "final_transcript": "Here's the part we're proudest of: the moment you submit, our deterministic evaluator grades your response in under a millisecond. Zero AI calls, zero runtime costs, across three transparent layers, structured checks, length, greeting, sign-offs, and variable timestamps, key concepts, match words, themes and aliases, and tone catches, blame traps, someone answer with good facts that say not my fault or no big deal immediately loses points with clear catching on why. Same answers, exact same scores every time."
+  },
+  "host": {
+   "file": "Kindergarten No. 22 8 (2).m4a",
+   "section": "host",
+   "score": 84.7,
+   "wer": 0.061,
+   "duration": 31.17,
+   "target": 18,
+   "mean_db": -26.3,
+   "max_db": -7.8,
+   "snr_db": 57.2,
+   "long_pauses_s": 0,
+   "stumbles": 0,
+   "penalties": {
+    "says the old product name": 0.0,
+    "words differ from script": 12.2,
+    "clipping": 0.0,
+    "noise": 0.0,
+    "dead pauses": 0.0,
+    "stumbles": 0.0,
+    "length vs target": 3.1
+   },
+   "transcripts": [
+    "Meanwhile, the facilitator runs a live control room, watching progress, spotting bottleneck questions, and sending walkie-talkie alerts to every phone. Everything runs self-hosted on fast API and SQLite with zero external cdns, backed by one hundred and one automated tests and playwrows checks on phone and desktop.",
+    "Meanwhile, the facilitator runs a live control room, watching progress, spotting bottleneck questions and sending walkie-talkie alerts to every phone. Everything runs self-hosted on fast API and SQLite with zero external cDNS backed by 101... automated tests and playwright browser checks on phone and desktop."
+   ],
+   "mastered_s": 30.83,
+   "mastered_mean_db": -19.1,
+   "mastered_max_db": -4.5,
+   "filters": "highpass=f=80,acompressor=threshold=-22dB:ratio=2.5:attack=10:release=160:makeup=1.5",
+   "final_transcript": "Meanwhile, the facilitator runs a live control room, watching progress, spotting bottleneck questions and sending walkie-talkie alerts to every phone. Everything runs self-hosted on fast api and sqlite with zero external cdns, backed by one hundred and one automated tests and playwright browser checks on phone and desktop."
+  },
+  "outro": {
+   "file": "prima.m4a",
+   "section": "outro",
+   "score": 75.1,
+   "wer": 0.12,
+   "duration": 17.17,
+   "target": 12,
+   "mean_db": -24.4,
+   "max_db": -5.4,
+   "snr_db": 60.6,
+   "long_pauses_s": 0,
+   "stumbles": 0,
+   "penalties": {
+    "says the old product name": 0.0,
+    "words differ from script": 24.0,
+    "clipping": 0.0,
+    "noise": 0.0,
+    "dead pauses": 0.0,
+    "stumbles": 0.0,
+    "length vs target": 0.9
+   },
+   "transcripts": [
+    "Don't just quiz people, let them practice the moment that counts. Try Break Glass now on your phone at constructed dot albert dash bobik dot club",
+    "Don't just quiz people, let them practice the moment that counts. Try break glass. Now on your phone at constricted.albert-bulbic.club"
+   ],
+   "mastered_s": 16.94,
+   "mastered_mean_db": -19.6,
+   "mastered_max_db": -4.5,
+   "filters": "highpass=f=80,acompressor=threshold=-22dB:ratio=2.5:attack=10:release=160:makeup=1.5",
+   "final_transcript": "Don't just quiz people, let them practice the moment that counts. Try Break Glass now on your phone at constructed dot albert dashboard. club"
+  }
+ }
+}

@@ -1,0 +1,5 @@
+# for video/scripts (the app itself does not need these)
+numpy
+Pillow
+playwright
+sherpa-onnx
