@@ -25,7 +25,7 @@ def _author_page(request: Request, db, name: str, **context):
     return render(request, name, author=author, **context)
 
 
-@router.get("/")
+@router.api_route("/", methods=["GET", "HEAD"])
 def home(request: Request):
     return render(request, "index.html", demo_mode=config.DEMO_MODE)
 

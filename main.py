@@ -87,7 +87,7 @@ async def id_out_of_range(_request: Request, _exc: OverflowError) -> JSONRespons
     return JSONResponse({"detail": "No such item."}, status_code=404)
 
 
-@app.get("/health", include_in_schema=False)
+@app.api_route("/health", methods=["GET", "HEAD"], include_in_schema=False)
 def health() -> dict:
     return {"ok": True}
 

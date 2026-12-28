@@ -782,6 +782,7 @@ def test_pages_send_a_content_policy_and_no_api_docs(teacher):
         assert "<script>" not in response.text
     for path in ("/docs", "/redoc", "/openapi.json"):
         assert teacher.get(path).status_code == 404
+    assert teacher.head("/").status_code == 200 and teacher.head("/health").status_code == 200
 
 
 # ---------- judge mode, evidence flags, three-layer result ----------
