@@ -1,46 +1,49 @@
-# Demo de 3 minute
+# 3-minute demo
 
-## Înainte (o singură dată)
+## Before (once)
 
-1. Pornește curat: `python seed.py --reset` (**șterge toate datele**), apoi `python main.py`.
-2. Laptopul și telefonul sunt în aceeași rețea. Pe laptop deschizi adresa afișată în terminal cu `192.168…`, nu `localhost`, ca QR-ul să meargă pe telefon.
-3. Telefonul are sunetul pornit. Ține deschisă o fereastră pentru profesor pe laptop.
+1. Start clean: `python seed.py --reset` (**deletes all data**), then `python main.py`.
+2. Laptop and phone on the same network. On the laptop, open the `192.168…` address printed in the terminal, not `localhost`, so the QR code works on the phone.
+3. Phone sound on. Keep a facilitator window open on the laptop.
 
-## Ce ai la îndemână
+## What to have at hand
 
 | | |
 |---|---|
-| Profesor | `profesor@demo.ro` / `demo1234` (butonul „Completează date demo”) |
-| PIN-uri cu istoric | `1024` Andrei Popescu, `2048` Maria Ionescu |
-| Codul camerei | se generează la lansare (codurile vechi `LDN4MX`, `LDN7KQ`, `CRZ9WT` sunt sesiuni încheiate, apar doar în istoric) |
+| Facilitator | `host@demo.io` / `demo1234` (button “Fill in the demo account”) |
+| PINs with history | `1024` Alex Carter, `2048` Maya Bennett |
+| Room code | generated at launch (`LDN4MX`, `LDN7KQ`, `CRZ9WT` are ended sessions, visible only in history) |
 
-| Misiune | Camera 1 | Camera 2 | Camera 3 |
+| Mission | Room 1 | Room 2 | Room 3 |
 |---|---|---|---|
-| Enigma de la British Museum | **2217** | **946** | **3510** |
-| Operațiunea London Express | **2312** | **315** | **0930** |
-| Audit de Criză | **4471** | **3025** | **0314** |
+| Red Monday: Incident Response | **4471** | **3025** | **0314** |
+| The Vanished Manuscript | **2217** | **946** | **3510** |
+| Operation London Express | **2312** | **315** | **0930** |
 
-## Scenariul
+## The run
 
-| Min | Ce apeși | Ce spui |
+| Min | What you tap | What you say |
 |---|---|---|
-| 0:00 | Laptop: pagina de start → **Deschid panoul de organizator** → **Completează date demo** → **Intră în cont** | „Un profesor sau un om de HR își pregătește lecția ca pe un escape room. Rulează local, fără internet.” |
-| 0:20 | La „Enigma de la British Museum”: **Lansează** → Anonim → **Lansează sesiunea** → **Mod Proiector** | „Clasa vede codul și QR-ul. Fără conturi și fără aplicație de instalat.” |
-| 0:40 | Telefon: scanează QR-ul → **Am deja un PIN** → `1024` → **Caută camera** (dacă e nevoie) → nickname → **Începe misiunea** | „Un PIN de 4 cifre ține minte progresul de la o lecție la alta.” |
-| 1:00 | Atinge **Registrul de noapte**, apoi **E-mailul curatoarei** → **Vezi și postscriptumul**, apoi **Eticheta vitrinei** | „Elevul citește engleză ca să afle ceva, nu ca să bifeze un exercițiu.” |
-| 1:30 | Atinge **Vitrina de rezervă**, pune **2217** | „Cifrul se compune din două documente.” |
-| 1:45 | Primele două lacăte: **B** („disappeared last night”), apoi **have worked / have never seen** | „Feedback imediat, cu explicația regulii.” |
-| 2:05 | Ultimul lacăt: scrie răspunsul de mai jos → trimite | „Și textul liber se notează pe loc, după un barem pe care îl vede și îl schimbă profesorul.” |
-| 2:30 | Laptop, tabul sesiunii: **Mai aveți 5 minute!** → arată telefonul | „Walkie-talkie-ul din escape room-urile adevărate.” |
-| 2:40 | Arată **Participanți** și **Unde se blochează grupul** | „Profesorul vede cine e în urmă și la ce întrebare se greșește.” |
-| 2:50 | **Misiuni** → **Creează cu Asistentul** (subiect ales de cineva din public) → **Generează misiunea**; arată **Exportă JSON** | „O schiță de 3 camere, gata de editat și de trimis unui coleg.” |
+| 0:00 | Laptop: landing page | “Monday, 08:47. An urgent payment request lands in your inbox. You have one click to get it wrong.” |
+| 0:10 | **Launch Instant Demo** | “No account, no install. You are already inside the incident.” |
+| 0:30 | Tap **Inbox: flagged email** → **Show raw headers**; flag the card | “The evidence is a real artefact you have to read, not a paragraph.” |
+| 1:00 | Tap **Sticky note on the monitor** and **SOC alert panel** | “The clock runs, the header shows where you are.” |
+| 1:15 | Gate 1: **B**. Gate 2: **C** | “Decisions get an immediate verdict with the reason.” |
+| 1:30 | Tap **Encrypted reporting terminal**, enter **4471** | “The code is the incident ID, hidden in the evidence.” |
+| 1:45 | Final gate: paste the answer below → transmit | “Free text, scored on the spot in three layers, with no AI: same answer, same score.” |
+| 2:10 | Laptop: landing page in another window → **Open a demo control room** | “This is what the facilitator sees: who is where and which question breaks them.” |
+| 2:25 | **5 minutes left!** → show the player screen | “A walkie-talkie into the room.” |
+| 2:35 | **Projector mode** | “The big screen: code, QR and the room map, no names.” |
+| 2:45 | **Missions** → **Build with the Assistant** → **Generate mission** | “Any lesson becomes a 3-room draft you can edit and share as JSON.” |
 
-Răspunsul pentru ultimul lacăt (copiază-l pe telefon înainte de demo):
+Answer for the final gate (copy it to the device before the demo):
 
-> I last saw the manuscript yesterday evening at 22:40, when I checked the case. Since then, I have noticed that the case is empty and somebody has opened it. I have not touched anything.
+> Hello, I am reporting a suspicious email received today at 08:47, apparently from the Managing Director. The sender uses the domain meridian-group-secure.co and the link leads to login-verify.net. It demands an urgent and confidential payment approval. I did not click the link and I did not reply. Kind regards, Ana
 
-## Dacă ceva nu merge
+To show the other side of the debrief, send “Hi, I got the email and I will pay it asap, no worries.” instead: the structure and concept layers list exactly what is missing.
 
-- **Telefonul nu deschide pagina:** altă rețea sau firewall. Pornește un hotspot, sau joacă într-o fereastră privată pe laptop.
-- **Ai uitat un cifru:** în cufăr, cere cele două indicii, apoi **Arată cifrul**.
-- **Fără cheie AI**, asistentul folosește șabloane: întrebările verifică metoda de lucru. Scrie câteva noțiuni („termen = explicație”) ca să primești grile din materie.
+## If something goes wrong
+
+- **The phone does not open the page:** different network or firewall. Start a hotspot, or play in a private window on the laptop.
+- **You forgot a code:** in the lock, ask for both hints, then **Reveal the code**.
+- **No AI key:** the assistant uses local templates. Type a few notions (“term = explanation”) to get questions from your own material.

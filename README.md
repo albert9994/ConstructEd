@@ -1,18 +1,18 @@
 # ConstructEd
 
-ConstructEd transformă o lecție sau un training într-un escape room pe telefon. Jucătorii scanează un QR, caută prin scene desenate, întorc bilete pe spate, sparg cufere cu cifru și scriu răspunsuri care primesc punctaj pe loc. Profesorul sau omul de HR vede totul live.
+ConstructEd turns a lesson or a training drill into a crisis-room escape game on any phone. Players scan a QR code, search illustrated rooms, flag evidence, crack combination locks and write answers that are scored on the spot. The teacher or HR facilitator watches the whole room live.
 
-Rulează pe un singur calculator, în rețeaua locală: FastAPI, SQLite și JavaScript simplu, fără build step și fără nimic descărcat de pe internet în timpul jocului.
+It runs on one computer on the local network: FastAPI, SQLite and plain JavaScript, with no build step and nothing fetched from the internet while you play. Fonts, styles and sounds are all local.
 
-[Cum funcționează, cu diagrame](HOW_IT_WORKS.md)
+[How it works, with diagrams](HOW_IT_WORKS.md) · [3-minute demo script](DEMO_SCRIPT.md)
 
-## Pornire (Python 3.11 sau mai nou)
+## Start (Python 3.11 or newer)
 
 ```sh
 sh start.sh
 ```
 
-sau, pas cu pas:
+or step by step:
 
 ```sh
 python3 -m venv .venv && . .venv/bin/activate
@@ -20,111 +20,120 @@ pip install -r requirements.txt
 python main.py
 ```
 
-Pe Debian / Ubuntu, dacă `venv` lipsește: `sudo apt install python3-venv`. Pe Windows: `py -m venv .venv`, `.venv\Scripts\activate`, apoi aceleași comenzi.
+On Debian / Ubuntu, if `venv` is missing: `sudo apt install python3-venv`. On Windows: `py -m venv .venv`, `.venv\Scripts\activate`, then the same commands.
 
-Terminalul afișează două adrese: una pentru calculator (`http://localhost:8000`) și una pentru telefoane (`http://192.168.x.x:8000`). Baza de date (`data/constructed.db`) se creează și se populează la prima pornire.
+The terminal prints two addresses: one for this computer (`http://localhost:8000`) and one for phones (`http://192.168.x.x:8000`). The database (`data/constructed.db`) is created and seeded on first start.
 
-> `uvicorn main:app --reload` e bun pentru dezvoltare, dar ascultă doar pe calculatorul tău. La clasă pornește cu `python main.py`, altfel telefoanele nu pot intra.
+> `uvicorn main:app --reload` is handy for development, but it only listens on your own computer. In class, start with `python main.py`, otherwise phones cannot get in.
 
-## Conturi și date demo
+## For judges: one click
+
+On the landing page, **Launch Instant Demo** puts you in the middle of *Red Monday: Incident Response* with a generated callsign: no account, PIN or code. Two more links start the other missions, and **Open a demo control room** signs you in on the facilitator side of the same demo. All of this exists only while `DEMO_MODE=true`.
+
+## Demo accounts and data
 
 | | |
 |---|---|
-| Autor | `profesor@demo.ro` / `demo1234` (buton „Completează date demo”) |
-| Jucători cu istoric | PIN `1024` (Andrei Popescu), PIN `2048` (Maria Ionescu) |
-| Misiuni | „Operațiunea London Express” și „Enigma de la British Museum” (educație), „Audit de Criză” (corporate) |
+| Facilitator | `host@demo.io` / `demo1234` (button “Fill in the demo account”) |
+| Players with history | PIN `1024` (Alex Carter), PIN `2048` (Maya Bennett) |
+| Missions | “Red Monday: Incident Response” (corporate), “The Vanished Manuscript” and “Operation London Express” (education) |
 
-`python seed.py --reset`, cu serverul oprit, șterge tot și readuce datele inițiale. Pentru o prezentare, urmează [`DEMO_SCRIPT.md`](DEMO_SCRIPT.md).
+`python seed.py --reset`, with the server stopped, deletes everything and restores the initial data.
 
-## Ce face jucătorul
+## What the player does
 
-- **Explorează scena.** Fiecare cameră are o ilustrație cu obiecte care pulsează până sunt atinse. Ce examinează intră în inventar și rămâne la îndemână, inclusiv în timp ce scrie.
-- **Caută detaliile ascunse.** Unele documente se întorc pe spate; altele au un buton de verificare, cum ar fi antetul complet al unui email sau comparația cu registrul hotelului.
-- **Sparge cufărul.** Cifrul de 3 sau 4 cifre e ascuns în probe. Rotițele merg cu degetul, cu butoanele sau de la tastatură. După două indicii se poate cere cifrul, ca nimeni să nu rămână blocat.
-- **Deschide lacătele pe rând.** Ultimul lacăt al camerei cere cufărul deschis. Răspunsul liber se scrie într-o consolă care face parte din poveste, cu un contor care devine verde la numărul minim de cuvinte.
-- **Evadează.** La final primește confetti, un badge, rezultatul pe competențe și raportul complet.
+- **Reads the situation.** A fixed mission header shows the status of the incident, a clock that shifts from cyan to amber to red, and progress room by room. Past zero it counts overtime and blocks nothing.
+- **Works the evidence.** Every room has an illustrated scene and a list of evidence cards with a priority (Critical, High, Routine) and a state (Unread, Inspected, Flagged). What gets inspected goes into the inventory and stays at hand while writing.
+- **Finds what is hidden.** Some documents turn over; others have a check button, such as the raw headers of an email.
+- **Cracks the lock.** A 3 or 4 digit code is hidden in the evidence. After two hints the player may ask for the code, so nobody gets stuck.
+- **Clears the gates in order.** The last gate of a room needs the lock opened. Written answers go into an in-story console with a word counter.
+- **Gets a debrief.** Each written answer is broken down into three layers (structure, key concepts, tone) with what was covered, what was missed and the impact on the score. The final report adds the layers up over the mission.
 
-Sunetele sunt generate în browser și se opresc din butonul de difuzor. Probele, indiciile și cufărul nu schimbă scorul.
+Sound effects are synthesised in the browser and have a visible mute button in the mission header. Evidence, flags, hints and locks never change the score.
 
-## Ce face Game Master-ul
+On screens 1100 px and wider, the mission is laid out as a two-column desk: briefing and scene on the left, evidence and gates on the right.
 
-- Lansează o sesiune **anonimă** sau **identificată** și urmărește progresul live (actualizare la 3 secunde), cu pauză și încheiere.
-- **Walkie-talkie:** trimite un mesaj (scris sau din cele rapide) tuturor jucătorilor din sesiune. Apare în câteva secunde ca banner, cu un sunet scurt dacă nu e pe mut. Cine intră în joc după mai mult de 10 minute nu mai vede mesajul vechi.
-- **Creează cu Asistentul:** categorie, subiect, nivel și ton dau o schiță de 3 camere. Cu `GEMINI_API_KEY` sau `OPENAI_API_KEY` o scrie un model AI (verifică tot ce produce, inclusiv dacă cifrurile reies din probe). Fără cheie vine din șabloane: întrebările verifică metoda de lucru, iar din noțiunile scrise ca „termen = explicație” (cel puțin 3) se fac grile din materie.
-- **Exportă / Importă JSON:** o misiune întreagă într-un fișier de cel mult 500 KB, de dat unui coleg. Importul refuză fișierele cu câmpuri necunoscute, tipuri greșite sau cod HTML. Fișierul conține răspunsurile și cifrurile, deci nu-l trimite elevilor.
-- **Mod Proiector:** QR mare, cod, numărul de conectați și câți sunt în fiecare cameră sau au evadat. Fără nume și fără note pe ecran.
-- **Exportă CSV:** participanți, PIN, punctaj pe cameră, total, badge-uri și ora. Separatorul e `;` și zecimalele au virgulă, ca în Excel cu setări românești.
-- **Printează / Salvează PDF:** sumarul sesiunii sau raportul unui jucător.
-- **Editează misiuni:** povestea, întrebările și baremul, plus secțiuni pliabile pentru indicii, probe și cufăr. Misiunile cu răspunsuri sau cu o sesiune deschisă sunt blocate; folosește „Duplică”.
+## What the facilitator does
 
-## Înainte de o oră sau un workshop
+- Launches an **anonymous** or **real-name** session and follows progress live (refreshed every 3 seconds), with pause and end.
+- **Walkie-talkie:** sends a typed or quick message to every player in the session. It appears within seconds as a banner, with a short beep unless muted. Players who join more than 10 minutes later do not see it.
+- **Build with the Assistant:** category, topic, level and tone produce a 3-room draft. With `GEMINI_API_KEY` or `OPENAI_API_KEY` an AI model writes it (check everything it produces, including whether the codes follow from the evidence). Without a key it comes from local templates.
+- **Export / Import JSON:** a whole mission in one file of at most 500 KB. Import rejects unknown fields, wrong types and HTML. The file contains answers and codes, so do not send it to players.
+- **Projector mode:** large QR code, room code, how many are connected and how many are in each room or finished. No names or scores on screen.
+- **Export CSV:** participants, PIN, score per room, total, badges and time (comma-separated, UTF-8).
+- **Print / Save PDF:** the session summary or one player's debrief.
+- **Edit missions:** story, questions and rubric, plus hints, evidence (with priority) and locks. Missions with answers or an open session are locked; use “Duplicate”.
 
-1. Calculatorul și telefoanele trebuie să fie în aceeași rețea. Unele rețele de școală sau firmă blochează traficul între dispozitive; atunci folosește un hotspot.
-2. Permite portul 8000 în firewall (Ubuntu: `sudo ufw allow 8000/tcp`).
-3. Testează o dată de pe un telefon, scanând QR-ul sesiunii.
-4. **Închide accesul demo**, altfel oricine din rețea intră ca profesor și vede răspunsurile. Copiază `.env.example` în `.env`, pornește o dată, creează-ți contul, apoi pune `DEMO_MODE=false` și `ALLOW_REGISTRATION=false` și repornește.
-5. QR-urile conțin adresa calculatorului. Dacă IP-ul se schimbă, QR-urile vechi nu mai merg, dar PIN-ul merge.
+## Before a class or a workshop
 
-## Acces din internet (reverse proxy sau Cloudflare Tunnel)
+1. The computer and the phones must be on the same network. Some school and company networks block traffic between devices; use a hotspot then.
+2. Allow port 8000 through the firewall (Ubuntu: `sudo ufw allow 8000/tcp`).
+3. Test once from a phone by scanning the session QR code.
+4. **Close the demo access**, otherwise anyone on the network can sign in as facilitator and see the answers. Copy `.env.example` to `.env`, start once, create your own account, then set `DEMO_MODE=false` and `ALLOW_REGISTRATION=false` and restart.
+5. QR codes contain the computer's address. If the IP changes, old QR codes stop working, but PINs keep working.
 
-1. În `.env`: `PUBLIC_BASE_URL=https://constructed.exemplu.ro`, `HOST=127.0.0.1`, `DEMO_MODE=false`, `ALLOW_REGISTRATION=false`. **Fă-ți contul înainte să publici adresa**: cu contul demo deschis, oricine din lume ar intra ca profesor.
-2. Cloudflare Tunnel: `cloudflared tunnel --url http://127.0.0.1:8000` pentru o probă; pentru domeniul tău, un tunel cu nume care trimite spre același URL.
-3. Cu nginx sau alt proxy, păstrează antetul `Host` și trimite `X-Forwarded-Proto` și `X-Forwarded-For` (`proxy_set_header Host $host;` etc.).
-4. QR-urile folosesc atunci adresa publică, iar cookie-urile primesc `Secure`. Proxy pe alt calculator: pune IP-ul lui în `FORWARDED_ALLOW_IPS`.
-5. Pornire automată după repornire: vezi [`deploy/constructed.service`](deploy/constructed.service).
+## Access from the internet (reverse proxy or Cloudflare Tunnel)
 
-## Actualizare dintr-o versiune mai veche
+1. In `.env`: `PUBLIC_BASE_URL=https://constructed.example.com`, `HOST=127.0.0.1`, `DEMO_MODE=false`, `ALLOW_REGISTRATION=false`. **Create your account before you publish the address**: with the demo open, anyone in the world could sign in as facilitator.
+2. Cloudflare Tunnel: `cloudflared tunnel --url http://127.0.0.1:8000` for a quick try; for your own domain, a named tunnel pointing at the same URL.
+3. With nginx or another proxy, keep the `Host` header and send `X-Forwarded-Proto` and `X-Forwarded-For` (`proxy_set_header Host $host;` and so on).
+4. QR codes then use the public address and cookies are marked `Secure`. If the proxy runs on another machine, put its IP in `FORWARDED_ALLOW_IPS`.
+5. Start on boot: see [`deploy/constructed.service`](deploy/constructed.service).
 
-Oprește serverul, fă o copie (`cp -r data ../constructed-data-backup`), apoi pornește versiunea nouă. Coloanele noi se adaugă singure, fără ștergeri, camerele demo primesc scenele și cuferele, iar misiunea de la British Museum apare în listă (dacă o ștergi, revine la următoarea pornire). Textele demo pe care le-ai modificat rămân neschimbate. Copiile de misiuni făcute înainte nu primesc cufere: adaugă-le din editor sau duplică din nou șablonul.
+## Upgrading from an older version
 
-## Evaluarea răspunsurilor (`evaluator.py`)
+Stop the server, take a copy (`cp -r data ../constructed-data-backup`), then start the new version. New columns are added without deleting anything, and the demo missions and `host@demo.io` are added if `DEMO_MODE=true`. Missions and history already in the database keep their original text and language. For a clean English demo database, run `python seed.py --reset` (**this deletes all data**).
 
-Deterministă, fără AI în timpul jocului.
+Page addresses changed to English (`/join`, `/play/…`, `/report/…`, `/sessions`, …). Bookmarks and access-card QR codes made with an older version no longer open; PINs still work.
 
-1. **Structură** (implicit 20%): număr minim de cuvinte, salut, încheiere, detaliu concret.
-2. **Concepte** (restul): un singur alias găsit dă punctele conceptului; se compară rădăcinile, fără diacritice.
-3. **Capcane de ton:** fiecare expresie interzisă scade implicit 15% din punctaj.
+## How answers are scored (`evaluator.py`)
 
-Fiecare întrebare are o singură încercare. Pragul camerei nu blochează accesul, doar marchează camera „De consolidat”.
+Deterministic, with no AI during play.
 
-**Limită de știut:** evaluarea caută cuvinte și expresii, nu înțelege sensul. O înșiruire de cuvinte-cheie poate lua punctaj. Pentru note oficiale, verifică răspunsurile din raport.
+1. **Structure** (20% by default): minimum word count, greeting, sign-off, a verifiable detail.
+2. **Key concepts** (the rest): any one alias earns the concept's points; English word stems are compared.
+3. **Tone traps:** each forbidden phrase costs 15% of the score by default.
 
-## Barem automat (`rubric_generator.py`) și asistentul de misiuni (`wizard.py`)
+Each question has one attempt. A room's pass mark does not block progress; it only marks the room “Needs work”.
 
-Folosit doar când configurezi o întrebare. Cu `GEMINI_API_KEY` sau `OPENAI_API_KEY` în `.env` cere baremul unui LLM; fără cheie sau la eroare folosește un generator local, mai simplu. Verifică bifele, adaugă aliasuri și probează cu „Testează baremul”.
+**A limit to know:** the evaluator looks for words and phrases, it does not understand meaning. A string of keywords can earn points. For official grades, read the answers in the debrief.
 
-Cu cheie API, cerința și răspunsul ideal (la barem) sau subiectul și noțiunile (la asistent) ajung la furnizorul ales. Nu trimite date personale.
+## Automatic rubric (`rubric_generator.py`) and mission assistant (`wizard.py`)
 
-## Securitate și limite
+Used only while you set up content. With `GEMINI_API_KEY` or `OPENAI_API_KEY` in `.env` the rubric is requested from an LLM; without a key, or on error, a simpler local generator is used. Check the ticks, add aliases and try “Test the rubric on an answer”.
 
-- Parole cu bcrypt, sesiuni JWT în cookie HttpOnly, limitare a încercărilor de parolă, PIN și cod.
-- **PIN-ul de 4 cifre nu este o parolă puternică.** Un coleg insistent poate nimeri PIN-ul altcuiva. Nu lega de el date sensibile. Sunt maximum 10.000 de jucători.
-- În rețeaua locală serverul folosește HTTP. Pentru acces de acasă pune-l în spatele HTTPS.
-- Un singur proces de server.
-- Fiecare autor vede doar sesiunile și istoricul din sesiunile lui.
-- Un jucător priceput poate citi din browser textul de pe spatele documentelor înainte să le întoarcă. Baremul și cifrul nu sunt trimise.
+With an API key, the task and ideal answer (rubric) or the topic and notions (assistant) are sent to the chosen provider. Do not send personal data.
 
-## Teste
+## Security and limits
+
+- bcrypt passwords, JWT sessions in HttpOnly cookies, rate limits on password, PIN and code attempts, a strict Content Security Policy.
+- **A 4-digit PIN is not a strong password.** A persistent classmate can guess someone else's. Do not attach sensitive data to it. There are at most 10,000 players.
+- On the local network the server speaks HTTP. For access from outside, put it behind HTTPS.
+- One server process.
+- Each facilitator sees only their own sessions and the history from those sessions.
+- A skilled player can read the back of a document in the browser before turning it over. Rubrics and lock codes are not sent.
+
+## Tests
 
 ```sh
 pip install -r requirements-dev.txt
 pytest
 playwright install chromium
-python main.py                      # într-un terminal
-python tests/e2e_playwright.py      # în altul; adaugă date de test în baza locală
+python main.py                      # in one terminal
+python tests/e2e_playwright.py      # in another; adds test data to the local database
 ```
 
-Testele de telefon folosesc emulare de iPhone în Chromium, nu Safari.
+The phone tests use iPhone emulation in Chromium, not Safari.
 
-## Structură
+## Layout
 
 ```
 main.py  config.py  database.py  models.py  schemas.py  security.py  deps.py
 services.py  evaluator.py  rubric_generator.py  wizard.py  mission_io.py
 seed.py  export.py  qr.py  netinfo.py
-routers/     auth, missions, sessions, player, pages
-templates/   pagini Jinja2
-static/      CSS, JavaScript, Tailwind (licență MIT)
-deploy/      serviciu systemd
+routers/     auth, missions, sessions, player, demo, pages
+templates/   Jinja2 pages
+static/      CSS, JavaScript, fonts (IBM Plex, OFL licence), Tailwind (MIT licence)
+deploy/      systemd service
 tests/       pytest + Playwright
 ```
