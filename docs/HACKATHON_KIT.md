@@ -2,8 +2,9 @@
 
 > **Everything needed to win on stage:** a second-by-second 3-minute live demo choreography, an 8-slide pitch deck blueprint with speaker lines, and crisp answers to the 10 toughest jury questions.
 >
-> **Recommended live-demo mission:** `content/hackathon_scenarios/02_five_minute_demo_classroom_crisis.json` (*Demo Crisis: The Leaked Capstone Deck*)
-> **Flagship corporate scenario (Q&A / booth deep-dive):** `content/hackathon_scenarios/01_zero_hour_breach_corporate.json` (*Zero-Hour Breach: Payment Gateway Outage*)
+> **Live Demo:** `https://constructed.albert-bobic.club` (one-tap **Launch Instant Demo** opens *Demo Crisis: The Leaked Capstone Deck*)
+> **Recommended live-demo mission:** `content/hackathon_scenarios/02_five_minute_demo_classroom_crisis.json` (*Demo Crisis: The Leaked Capstone Deck* — pre-loaded as default Instant Demo)
+> **Flagship corporate scenario (Q&A / booth deep-dive):** `content/hackathon_scenarios/01_zero_hour_breach_corporate.json` (*Zero-Hour Breach: Payment Gateway Outage* — pre-loaded)
 
 ---
 
@@ -12,9 +13,7 @@
 ### Pre-Flight Setup (Do 10 Minutes Before Pitching)
 1. Start the local server with `python main.py` (never `uvicorn --reload`, so LAN/hotspot phones can connect).
 2. Connect **laptop + demo phone** to your **phone hotspot** (immune to overloaded venue Wi-Fi). Open the `http://192.168.x.x:8000` URL printed in the terminal on the laptop.
-3. Log into the Game Master dashboard, click **Import JSON**, and import:
-   - `content/hackathon_scenarios/02_five_minute_demo_classroom_crisis.json`
-   - `content/hackathon_scenarios/01_zero_hour_breach_corporate.json` (ready to show corporate depth if asked)
+3. Log into the Game Master dashboard (`host@demo.io` / `demo1234`)—both *Demo Crisis: The Leaked Capstone Deck* and *Zero-Hour Breach: Payment Gateway Outage* are already pre-loaded as built-in templates (and remain importable via **Import JSON** from `content/hackathon_scenarios/`).
 4. Keep **phone sound ON** (for the synthesized lock-click and walkie-talkie chime) and save the two clipboard answers below in a phone note so you never lose 20 seconds typing on stage.
 5. **Cheat Sheet (Room 1 of *Leaked Capstone Deck*):** Chest PIN = **`2044`** | MCQ 1 = **`B`** | MCQ 2 = **`C`**.
 
@@ -33,7 +32,7 @@
 |---|---|---|
 | **0:00–0:15** | **Laptop:** Game Master Dashboard showing *Demo Crisis: The Leaked Capstone Deck* (and *Zero-Hour Breach* beside it). | “Passive slides and multiple-choice tests don’t prepare anyone for high-stakes decisions under pressure. **ConstructEd** turns any university seminar or corporate crisis playbook into a live, mobile escape room—running **100% locally, with zero internet required**.” |
 | **0:15–0:35** | **Laptop:** Click **Launch** → choose **Anonymous** → click **Launch Session** → open **Projector Mode** (giant QR + 6-letter code + room map, zero student names/scores). | “As the instructor, I launch a session in two clicks. Projector Mode puts a giant QR and room code on screen—no student names, no public shaming, zero apps to install, and zero accounts to create.” |
-| **0:35–0:55** | **WOW MOMENT #1 — Phone + Projector:** Scan the QR live on your phone (invite a front-row judge to scan too if on the same network!). Tap **First time here** → auto-generated **4-digit PIN** → pick a nickname → **Start Mission**. Point at the Projector room map ticking live from `0` to `1` in Room 1. | “One QR scan. A 4-digit PIN gives every learner persistent progress across semesters without ever collecting an email—GDPR-clean by design. Look at the projector: I’m live inside Room 1.” |
+| **0:35–0:55** | **WOW MOMENT #1 — Phone + Projector:** Scan the QR live on your phone (invite a front-row judge to scan too if on the same network!). Tap **First time here** → auto-generated **4-digit PIN** → pick a nickname → **Start Mission**. Point at the Projector room map ticking live from `0` to `1` in Room 1. | “One QR scan. A 4-digit PIN gives every learner persistent progress across semesters without ever collecting an email or personal data. Look at the projector: I’m live inside Room 1.” |
 | **0:55–1:30** | **Phone (held up or mirrored):** Inside Room 1 (*Team War Room: 10 Minutes to Stage*). Tap **Group Chat** (Sam blaming Maya). Tap **Cloud Drive Audit Log** → tap **Inspect File Metadata** (red highlights: `public syllabus rubric`, `LOG-204`, `09:44`). Tap **Capstone Ethics Rulebook** → **Flip Rulebook Card**. Tap the **Faculty Submission Locker** → dial **`2044`** → **click! Vault opens with sound**. | “We’re 10 minutes before a Capstone Final. Group chat is panicking and blaming Maya—a classic red herring. Instead of guessing, learners investigate real artifacts: flip policies, inspect file metadata, cross-check `LOG-204` and `v4`, and crack the locker `2044` to unlock the final challenge.” |
 | **1:30–1:50** | **Phone:** Solve Lock 1 (**B**) and Lock 2 (**C**). Show instant rule explanations. Now Lock 3 opens: *Email to Prof. Lin* (story-themed console with live word counter). | “Quick diagnostic locks verify fact-checking and team ethics. Now comes the real test: writing the crisis email to the professor under time pressure.” |
 | **1:50–2:25** | **WOW MOMENT #2 — 3-Layer Deterministic Debrief:** Paste **Option A (Tone-Trap Answer)** and hit Submit! Immediately zoom into the 3-layer breakdown on screen (Structure checkmarks ✓, Matched/Missed Concepts ✓, Red Tone-Trap warnings for `"not my fault"` and `"no big deal"`!). | “Watch what just happened—in under **5 milliseconds**, with **zero LLM API calls** and **zero hallucinations**. Our deterministic 3-layer engine grades **Structure** (greeting, timestamp, closing), **Concepts** via stemmed alias matching, and **Tone Traps**—catching blame-shifting (`not my fault`) and minimization (`no big deal`) with instant, auditable coaching. Same answer, same score, every single time.” |
@@ -126,7 +125,7 @@ flowchart LR
 - **Headline:** *Dual-Wedge Market: Higher Education & Corporate Crisis Readiness*
 - **Visual:** Two-column market cards with bottom monetization bar.
 - **On-Slide Bullets:**
-  - **Wedge 1 — Universities & Language/Business/CS Faculties:** High-engagement seminars, practical communication & ethics labs, GDPR-clean anonymous PINs, zero IT procurement delay.
+  - **Wedge 1 — Universities & Language/Business/CS Faculties:** High-engagement seminars, practical communication & ethics labs, anonymous 4-digit PINs (no emails or student accounts), zero IT procurement delay.
   - **Wedge 2 — Corporate L&D, SecOps & Customer Operations:** Phishing triage, Black Friday outage drills (*Zero-Hour Breach*), VIP de-escalation, and compliance audits with CSV/PDF evidence trails.
   - **Monetization Path:**
     - **Free Open-Core Self-Host:** Bottom-up adoption by teachers & trainers.
@@ -139,7 +138,7 @@ flowchart LR
 - **Visual:** Left column: “Built & Verified Today” checklist; Right column: 30 / 60 / 90-day roadmap bar.
 - **On-Slide Bullets:**
   - **Working Product Today:** Full Game Master + mobile player loop, 3-layer deterministic evaluator, Walkie-Talkie, Projector Mode, Bottleneck Heatmap, CSV/PDF reports, AI/Offline Mission Wizard, and strict JSON import/export.
-  - **5 Complete Playable Scenarios:** 3 built-in templates + 2 international English crisis packs (*Zero-Hour Breach* & *Leaked Capstone Deck*), backed by automated unit tests + Playwright mobile E2E tests.
+  - **5 Complete Playable Scenarios:** 5 pre-loaded English templates (*Demo Crisis: The Leaked Capstone Deck*, *Zero-Hour Breach: Payment Gateway Outage*, *Red Monday*, *The Vanished Manuscript*, *Operation London Express*), backed by **101 automated pytest tests** + Playwright mobile & desktop E2E tests.
   - **Next 90 Days:**
     - **Day 30:** Pilot with 3 university courses + 2 tech-team onboarding workshops; expand stemmers to FR/DE/ES.
     - **Day 60:** Team Co-op Mode (multi-role clues across players) + LTI/Moodle gradebook export.
@@ -174,8 +173,8 @@ flowchart LR
 ### Q5. “How do you stop tech-savvy students from opening DevTools to steal the answers or chest codes?”
 > **Answer:** **Server-authoritative state.** Correct MCQ options, grading rubrics, chest PINs, locked future questions, and secret chest documents are **never transmitted to the browser** until unlocked or submitted. Each question allows exactly one submission, and once a session launches or collects answers, the mission locks against retroactive edits so assessment history stays intact.
 
-### Q6. “What about GDPR and student data privacy in European schools and enterprises?”
-> **Answer:** We engineered GDPR minimization from line one. Players never create accounts, never enter emails, and never send data to third-party clouds. In **Anonymous Mode**, learners join with a temporary nickname and a 4-digit PIN. Because the server runs locally on SQLite inside the school or company network, learner data literally never leaves the building.
+### Q6. “What about student data privacy in European schools and enterprises?”
+> **Answer:** We engineered data minimization from line one. Players never create accounts, never enter emails, and never send data to third-party clouds during play. In **Anonymous Mode**, learners join with a temporary callsign and a 4-digit PIN. Because the server runs locally on SQLite inside the school or company network, learner data stays in-house.
 
 ### Q7. “How is this actually different from Kahoot, Mentimeter, or a normal LMS quiz?”
 > **Answer:** Kahoot tests **recall speed** with four colored buttons. ConstructEd trains **investigation, critical thinking, and written communication under pressure**. Learners have to ignore red herrings, cross-reference multiple artifacts, crack combination locks, and write realistic crisis communications—while facilitators get per-competency longitudinal tracking across sessions via the learner’s PIN.
@@ -183,8 +182,8 @@ flowchart LR
 ### Q8. “What if a student gets stuck on a puzzle mid-class and stalls the whole session?”
 > **Answer:** We built three safety valves specifically for real classrooms: (1) every room has two-tier progressive hints; (2) every locked chest offers two hints plus a **“Reveal Code” escape hatch** so nobody deadlocks (they keep their full question score and only forgo the optional *Safe Cracker* bonus badge); and (3) the Game Master sees a live **Bottleneck Heatmap** and can fire a **Walkie-Talkie** nudge to the whole room in one click.
 
-### Q9. “Does your evaluator only work in English and Romanian? How hard is it to add other languages?”
-> **Answer:** Right now we ship native **English and Romanian** support using Snowball stemmers, diacritic normalization, and contraction expansion. Because the engine is rule- and stemmer-based (not a heavy fine-tuned model), adding French, German, Spanish, or Italian takes **under an hour**—just plug in the existing Snowball stemmer and a compact stopword/greeting list.
+### Q9. “Does your evaluator only work in English? How hard is it to add other languages?”
+> **Answer:** Right now the evaluator runs **100% in English** using the Snowball English stemmer, contraction expansion, and alias matching. Because the engine is rule- and stemmer-based (not a heavy fine-tuned model), adding Romanian, French, German, Spanish, or Italian takes **under an hour**—just plug in the corresponding Snowball stemmer and a compact stopword/greeting list.
 
 ### Q10. “What’s your monetization and defensibility if a big EdTech player copies the UI?”
 > **Answer:** Big EdTech platforms are cloud-locked and built around passive multiple-choice quizzes or expensive per-seat LLM wrappers. Our wedge is **bottom-up zero-friction adoption** (free self-hosted classroom core with zero IT hurdles) paired with **high-margin enterprise & institutional layers**: LMS/LTI/SSO integration, longitudinal cohort analytics, and a library of domain-verified crisis packs (cybersecurity, GDPR, clinical handoffs, executive comms) that organizations license annually.

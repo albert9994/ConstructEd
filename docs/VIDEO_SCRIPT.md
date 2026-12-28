@@ -1,133 +1,37 @@
-# ConstructEd video script
+# ConstructEd — Video Voiceover Script (Diana)
 
-**Length:** about 2:10 (limit 2:20). **Words to read:** 314. **Scenes:** 6, each recorded on its own.
+**Format:** Single continuous take — one voice (**Diana**), saved as `video/raw_audio/diana_voiceover.m4a`.  
+**Target length:** ~2:05–2:15 (comfortably under 2:20) · **313 spoken words**.
 
-## Before you record
+## Before you hit Record
 
-- Quiet room, soft furniture, phone on airplane mode, about 20 cm from your mouth.
-- Read each scene twice. Keep the better take. Start and stop with one second of silence.
-- `[pause]` = stop for about half a second. **Bold** = lean on that word.
-- Talk to one person, not to a hall. Smile on the hook and the outro.
-- Say the web address slowly: “constructed, dot, albert dash bobic, dot club”.
-- “Deterministic” is said *dee-ter-min-IS-tic*.
-- “Voice” below is only a suggestion. Swap as you like.
+- **Setup:** Quiet room with soft surfaces (curtains, bed, or couch nearby to reduce echo), phone on airplane mode, held ~15–20 cm from your mouth, slightly off-angle so `p`/`t` sounds don't pop.
+- **One continuous take:** Press **Record once** and read straight through from top to bottom. Use the bracketed lines only as quiet pacing and tone cues—don't read them aloud, and let each paragraph flow naturally into the next.
+- **Record two full passes:** Read the entire script twice back-to-back and keep the take that sounds most natural and relaxed—speak like you're showing the app to one friend across a table.
+- **Pronunciation cues:** Say *deterministic* cleanly (`dee-ter-min-IS-tic`), and slow down slightly on the final URL: *“constructed, dot, albert dash bobic, dot club”*.
 
 ---
 
-## Scene 1: Hook
+### `[0:00 — Hook · energetic, cald]`
 
-**File:** `video/raw_audio/01_hook.m4a`
-**Target:** 15 seconds. *Energetic, crisp.*
-**Voice:** Albert
+Most training ends with a multiple-choice quiz—you tick a box and forget it minutes later. Real crises hit your inbox with conflicting facts and a ticking clock. Hand written answers to a raw AI prompt, and scores drift between runs without clear proof. So we built ConstructEd: crisis escape rooms with deterministic grading you can check.
 
-**On screen**
-A multiple-choice quiz, then the incoming message: “URGENT and confidential”.
-Cut to the ConstructEd name.
+### `[0:16 — Join & Mobile · natural, ritmat]`
 
-> Most training ends with a **quiz**. [pause]
-> You tick a box, and you **forget**. [pause]
-> Ask an AI to grade a written answer, and the score can **change** the next time. [pause]
-> So we built **ConstructEd**: crisis practice, with grading you can **check**.
+Joining takes seconds. In class, players scan a projector QR code, pick a callsign, and keep progress with a four-digit PIN—no emails, passwords, or app to install. For judges today, tap Launch Instant Demo on your phone or laptop to drop straight into our five-minute scenario, The Leaked Capstone Deck.
 
----
+### `[0:36 — Inside the Crisis · ușor mai intens]`
 
-## Scene 2: Join
+Ten minutes before stage, a shared folder goes public and a teammate points fingers in group chat. While the timer runs, you work the evidence right on screen—marked unread, inspected, or flagged—checking the Drive audit log, flipping the ethics rulebook, cracking the locker, and writing your email under pressure. For corporate teams, we also ship deeper drills like Zero-Hour Breach.
 
-**File:** `video/raw_audio/02_join_mobile.m4a`
-**Target:** 20 seconds. *Friendly, quick.*
-**Voice:** Diana
+### `[1:05 — 3-Layer Evaluator · clar, mândru]`
 
-**On screen**
-Projector QR code and a phone scanning it.
-Landing page: a finger taps **Launch Instant Demo** on phone and laptop.
+Here's the part we're proudest of. The moment you submit, our deterministic evaluator grades your response in under a millisecond—zero AI calls, zero runtime cost—across three transparent layers. Structure checks length, greeting, sign-off, and verifiable timestamps. Key concepts match word stems and aliases. And tone catches blame traps—so an answer with good facts that says "not my fault" or "no big deal" immediately loses points, with clear coaching on why. Same answer, exact same score every time.
 
-> Getting in takes **seconds**. [pause]
-> In class, players scan a **QR code**, or type a room code. [pause]
-> A four-digit **PIN** remembers their progress. [pause]
-> No email. No password. No app. [pause]
-> And if you're a judge, just press **Launch Instant Demo**. [pause]
-> One tap, on your phone or laptop, and you're **inside**.
+### `[1:40 — Host & Architecture · calm, sigur]`
 
----
+Meanwhile, the facilitator runs a live control room—watching progress, spotting bottleneck questions, and sending Walkie-Talkie alerts to every phone. Everything runs self-hosted on FastAPI and SQLite with zero external CDNs, backed by one hundred and one automated tests and Playwright browser checks on phone and desktop.
 
-## Scene 3: Crisis room
+### `[1:58 — Outro · cald, rar pe URL]`
 
-**File:** `video/raw_audio/03_crisis_room.m4a`
-**Target:** 26 seconds. *Lower voice, a little tense. Speed up at the end.*
-**Voice:** Albert
-
-**On screen**
-Record the **Red Monday** mission (if Launch Instant Demo opens another one, pick Red Monday on the landing page).
-Crisis room with the clock running; evidence cards changing to Inspected and Flagged.
-Raw email headers, the sticky note, the code typed into the locked terminal.
-
-> It's Monday, eight forty-seven. Room one of three. [pause]
-> An **urgent** email from your director asks you to approve a payment. [pause]
-> The clock is **running**, and nobody is coming to help. [pause]
-> You open the evidence. Each card is **unread**, **inspected**, or **flagged**. [pause]
-> You check the email headers. You read the sticky note. [pause]
-> You find the code, open the locked terminal, [pause]
-> and make your call **under pressure**.
-
----
-
-## Scene 4: Evaluator (the “wow” moment)
-
-**File:** `video/raw_audio/04_evaluator.m4a`
-**Target:** 36 seconds. *Proud, clear, slow down on the three layers.*
-**Voice:** Albert
-
-**On screen**
-The written answer is sent; the debrief shows the three layers. Point at each in turn.
-Zoom on “not my job”, then on the score: 10.8 of 20.
-
-> Now, the part we're **proudest** of. [pause]
-> You write your own report, and it's scored in **three layers**. [pause]
-> **One:** structure. A greeting, a sign-off, a real detail. [pause]
-> **Two:** key ideas. Did you flag the sender, the link, the pressure? Did you say what you did? [pause]
-> **Three:** tone. [pause]
-> This answer had the facts, but it said **“not my job”**, so it lost points. [pause]
-> It's **deterministic**. Same answer, same score. [pause]
-> Scoring takes under a **millisecond**, with no AI bill. [pause]
-> And you can see **why** you got every point, and what you missed.
-
----
-
-## Scene 5: Host and architecture
-
-**File:** `video/raw_audio/05_host_arch.m4a`
-**Target:** 21 seconds. *Calm, confident.*
-**Voice:** Diana
-
-**On screen**
-Facilitator control room: player progress, “Where the room gets stuck”, a broadcast popping up on a phone.
-Simple diagram: phones, FastAPI, SQLite.
-
-> The host gets a live **control room**: who's where, and which question keeps tripping people up. [pause]
-> One short message reaches every phone. [pause]
-> It all runs on **one laptop**, with FastAPI and SQLite. [pause]
-> **No** external CDNs. [pause]
-> Ninety-four automated tests, plus browser tests on phone and desktop screens.
-
----
-
-## Scene 6: Outro
-
-**File:** `video/raw_audio/06_outro.m4a`
-**Target:** 12 seconds. *Warm. Slow on the address.*
-**Voice:** both, or Diana
-
-**On screen**
-ConstructEd name and `constructed.albert-bobic.club`.
-The Launch Instant Demo button.
-
-> Don't just **quiz** people. [pause]
-> Let them **practise** the moment that matters. [pause]
-> Try it now, on your own phone, at **constructed** dot albert dash bobic dot club.
-
----
-
-## After recording
-
-Put the six files in `video/raw_audio/`, with the names above (`.wav` or `.mp3` is fine too).
-Total of the targets: 2:10. With natural pauses, expect 2:05 to 2:20. If a full take runs past 2:20, re-read scene 4 a little faster.
+Don't just quiz people—let them practice the moment that counts. Try ConstructEd now on your phone at constructed, dot, albert dash bobic, dot club.

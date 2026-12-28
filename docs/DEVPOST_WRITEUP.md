@@ -30,27 +30,27 @@ We wanted people to practise that last part: deciding, and then putting the deci
 
 ConstructEd turns a lesson or a crisis playbook into an escape room played on phones.
 
-- **Join in seconds.** Scan a QR code, get a 4-digit PIN, pick a callsign. No email, no app. Judges can press **Launch Instant Demo** and skip even that.
+- **Join in seconds.** Scan a QR code, get a 4-digit PIN, pick a callsign. No email, no app. Judges can press **Launch Instant Demo** on [constructed.albert-bobic.club](https://constructed.albert-bobic.club) and drop straight into *Demo Crisis: The Leaked Capstone Deck* (5 minutes) in one tap.
 - **Work the room.** Search an illustrated scene, open evidence cards (marked Unread, Inspected or Flagged), turn documents over, check raw email headers.
 - **Crack the lock.** A code hidden in the evidence unseals the final gate. Hints are there so nobody stays stuck.
 - **Write under pressure.** A clock runs while you write the incident report, the reply to an angry client or the brief for your director.
 - **Read your debrief.** Each written answer is scored in three layers: structure, key concepts and tone. You see what you covered, what you missed and what cost you points.
 - **Run the room.** The facilitator watches progress live, sees which question trips people up, broadcasts messages to every phone, shows a projector view and exports results to CSV or a printable debrief.
 
-Ready-made English missions include *Red Monday: Incident Response*, *The Vanished Manuscript*, *Operation London Express*, *Zero-Hour Breach* and *The Leaked Capstone Deck*. Missions can also be imported and exported as JSON.
+Five ready-made English missions ship pre-loaded: *Demo Crisis: The Leaked Capstone Deck* (5-minute classroom/jury demo, default on Instant Demo), *Zero-Hour Breach: Payment Gateway Outage* (18-minute corporate SOC & boardroom crisis), *Red Monday: Incident Response*, *The Vanished Manuscript*, and *Operation London Express*. Missions can also be imported and exported as strictly validated JSON.
 
 ## How we built it
 
-- **Server:** FastAPI with SQLite through SQLAlchemy, strict Pydantic validation, one process on one machine.
+- **Server:** FastAPI with SQLite in WAL mode (`busy_timeout` + connection pooling for concurrent rooms) through SQLAlchemy, strict Pydantic validation, one process on one machine.
 - **Interface:** Jinja2 templates and vanilla JavaScript, with a local Tailwind build. Scenes are SVG and sounds are generated with the Web Audio API. There are no external CDNs, fonts or images.
-- **Evaluator:** plain, deterministic Python.
+- **Evaluator:** plain, deterministic Python (English).
   1. *Structure* checks length, greeting, sign-off and a verifiable detail.
   2. *Key concepts* matches word stems (Snowball) against the aliases the author listed.
   3. *Tone traps* take points for blame-shifting, panic or dismissive phrases.
 
   It calls no model. In our benchmark it evaluated an answer in about 0.3 ms (median, one server CPU core, network not included).
 - **Authoring:** a wizard drafts a three-room mission from local templates, or with Gemini or OpenAI if you add your own key. A person reviews it before anyone plays. AI never grades.
-- **Testing:** 94 pytest tests, and a Playwright end-to-end run on iPhone emulation, 375×812 and 1440×900.
+- **Testing:** 101 automated pytest tests (covering API security, 3-layer grading across scenarios, and 10 simultaneous judges launching Instant Demo), plus a Playwright end-to-end run on iPhone emulation, 375×812 and 1440×900.
 
 ## Challenges we ran into
 

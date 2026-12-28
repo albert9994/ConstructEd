@@ -80,8 +80,8 @@
   .sauce h1 { font-size: 36px; }
   .flow { display: block; margin-top: 16px; }
   .proof { display: grid; grid-template-columns: 330px 1fr; gap: 28px; margin-top: 18px; align-items: start; }
-  .crop { width: 330px; height: 378px; overflow: hidden; position: relative; border: 1px solid var(--line-strong); border-radius: 10px; }
-  .crop img { position: absolute; width: 861px; height: auto; left: -450px; top: -84px; }
+  .crop { width: 330px; height: 368px; overflow: hidden; position: relative; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface); }
+  .crop img { position: absolute; width: 770px; height: auto; left: -404px; top: -76px; }
   table { width: 100%; border-collapse: collapse; font-size: 15px; line-height: 1.35; }
   th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
   th { font-size: 16px; font-weight: 600; }
@@ -127,9 +127,9 @@
       <p class="tagline">Crisis escape rooms<br>with grading you can check.</p>
     </div>
     <div class="card signal">
-      <span class="chip"><i></i>Incoming</span><time class="mono">Monday 08:47</time>
-      <q>URGENT and confidential: approve this payment within 30 minutes.</q>
-      <p>Three rooms stand between you and a very bad day.</p>
+      <span class="chip"><i></i>Incoming</span><time class="mono">09:50 · 5-min demo</time>
+      <q>A shared Capstone folder just went public—10 minutes before stage.</q>
+      <p>Two rooms to verify the audit log, crack the locker, and send your team's brief.</p>
     </div>
   </div>
   <div class="cover-foot">
@@ -177,7 +177,7 @@
   <div class="shots">
     <figure>
       <img class="shot" src="screenshots/01-landing.png" alt="Landing page with the Launch Instant Demo button">
-      <figcaption><b>One tap to start</b>Launch Instant Demo needs no account and no PIN. In class, players scan a QR code and keep a 4-digit PIN.</figcaption>
+      <figcaption><b>One tap to start</b>Launch Instant Demo drops you straight into <em>The Leaked Capstone Deck</em> (5 min)—no account or PIN. Four more missions sit one click below.</figcaption>
     </figure>
     <figure>
       <img class="shot" src="screenshots/02-crisis-room.png" alt="Crisis room with clock, scene and evidence cards">
@@ -199,7 +199,7 @@
 <!-- 4. Evaluator -->
 <section class="slide sauce">
   <h1>Secret sauce: a 3-layer evaluator with no model in the loop</h1>
-  <svg class="flow" width="1152" height="112" viewBox="0 0 1152 112" role="img" aria-label="A written answer passes through structure, key concepts and tone, giving 10.8 of 20 points">
+  <svg class="flow" width="1152" height="112" viewBox="0 0 1152 112" role="img" aria-label="A written answer passes through structure, key concepts and tone, giving 10 of 20 points">
     <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#93a1b8"/></marker></defs>
     <g fill="#0f141c" stroke="rgb(148 163 184 / .36)">
       <rect x="1" y="10" width="170" height="92" rx="10"/>
@@ -216,17 +216,17 @@
       <text x="238" y="38">1. Structure</text><text x="508" y="38">2. Key concepts</text><text x="778" y="38">3. Tone traps</text><text x="1029" y="38">Score</text>
     </g>
     <g fill="#93a1b8" font-size="14">
-      <text x="18" y="72">40 words, one try</text>
+      <text x="18" y="72">67 words, one try</text>
       <text x="238" y="60">length, greeting, sign-off, detail</text>
       <text x="508" y="60">word stems and aliases</text>
       <text x="778" y="60">blame and panic phrases</text>
     </g>
     <g class="m" font-size="20">
       <text class="m" x="238" y="88" fill="#2ee6a0">4 / 4</text>
-      <text class="m" x="508" y="88" fill="#2ee6a0">12.8 / 16</text>
+      <text class="m" x="508" y="88" fill="#2ee6a0">12 / 16</text>
       <text class="m" x="778" y="88" fill="#ff8494">−6</text>
-      <text class="m" x="1029" y="78" fill="#ffb000" font-size="30">10.8</text>
-      <text class="m" x="1103" y="78" fill="#93a1b8" font-size="15">/20</text>
+      <text class="m" x="1029" y="78" fill="#ffb000" font-size="30">10</text>
+      <text class="m" x="1073" y="78" fill="#93a1b8" font-size="15">/20</text>
     </g>
   </svg>
   <div class="proof">
@@ -277,11 +277,11 @@
       <text x="441" y="92">Strict Pydantic validation, rate limits, CSP</text><text x="441" y="114">Lock codes and rubrics stay server-side</text>
       <text x="441" y="166">Deterministic 3-layer evaluator</text><text x="441" y="188">Snowball word stemming, English</text>
       <text x="441" y="247">Vanilla JS, local Tailwind, SVG scenes, Web Audio</text>
-      <text x="964" y="164">One database file</text><text x="964" y="188">on your machine</text>
+      <text x="964" y="164">One WAL-mode file</text><text x="964" y="188">on your machine</text>
     </g>
   </svg>
   <div class="facts">
-    <div class="card fact"><b>94</b>automated tests in pytest, all passing</div>
+    <div class="card fact"><b>101</b>automated tests in pytest, all passing</div>
     <div class="card fact"><b>3</b>screen profiles in the Playwright end-to-end run: iPhone emulation, 375×812, 1440×900</div>
     <div class="card fact"><b>0</b>external requests recorded during that run</div>
     <div class="card fact"><b>0</b>AI calls while playing. AI drafting of missions is optional and uses your own key</div>
@@ -296,7 +296,7 @@
     <div class="card use">
       <h2>Classrooms</h2>
       <ul>
-        <li><b>Language practice with a reason to read.</b> “The Vanished Manuscript” and “Operation London Express” ship as demo missions.</li>
+        <li><b>Real pressure, real writing.</b> “The Leaked Capstone Deck” (5-min demo), “The Vanished Manuscript” and “Operation London Express” ship ready to launch.</li>
         <li><b>Feedback in the same lesson.</b> Each student sees what was covered and what was missed.</li>
         <li><b>Your own material.</b> Draft a mission from a topic, then edit rooms, evidence and rubrics.</li>
       </ul>
@@ -304,7 +304,7 @@
     <div class="card use">
       <h2>Corporate L&amp;D</h2>
       <ul>
-        <li><b>Incident drills.</b> “Red Monday” walks through phishing triage, an angry client and a boardroom brief.</li>
+        <li><b>Incident drills.</b> “Zero-Hour Breach” (payment outage) and “Red Monday” cover SOC triage, VIP escalation and boardroom briefs.</li>
         <li><b>Records you can show.</b> Per-skill results, history per PIN, CSV export and printable debriefs.</li>
         <li><b>Data stays in house.</b> Play runs on your own machine and network.</li>
       </ul>
