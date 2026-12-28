@@ -24,7 +24,8 @@
           "reveal_label": "Inspect Raw Auth Diff",
           "reveal_text": "Commit 7f3a19 rotated the JWT signing key AND injected a hidden webhook exporting session tokens.\nApprover: [[none (branch protection bypassed)]]\nAlert Ticket: [[INC-7409]]",
           "back_text": "",
-          "back_label": ""
+          "back_label": "",
+          "priority": "critical"
         },
         {
           "kind": "message",
@@ -34,7 +35,8 @@
           "reveal_label": "",
           "reveal_text": "",
           "back_text": "08:30 CDN Audit: Header tweak affected static product images only. The /v2/checkout API bypasses the CDN completely. Marketing's theory is a red herring.",
-          "back_label": "Check 08:30 CDN Audit"
+          "back_label": "Check 08:30 CDN Audit",
+          "priority": "high"
         },
         {
           "kind": "policy",
@@ -44,7 +46,8 @@
           "reveal_label": "",
           "reveal_text": "",
           "back_text": "Emergency Key Terminal PIN = the four digits of the Alert Ticket inside the raw auth diff.",
-          "back_label": "Flip Containment Card"
+          "back_label": "Flip Containment Card",
+          "priority": "routine"
         }
       ],
       "chest": {
@@ -314,7 +317,8 @@
           "reveal_label": "Check Payment Architecture",
           "reveal_text": "Customer card numbers are tokenized inside [[Vault-PCI (isolated network)]].\nCompromised pod prod-auth handles [[merchant API session tokens]] only, NOT raw credit cards.\nAccount Tier Code: [[APX-308]]",
           "back_text": "",
-          "back_label": ""
+          "back_label": "",
+          "priority": "critical"
         },
         {
           "kind": "policy",
@@ -324,7 +328,8 @@
           "reveal_label": "",
           "reveal_text": "",
           "back_text": "Confidential Dossier PIN = the 3 digits of Apex's Account Tier Code, followed by the automatic SLA credit cap digit.",
-          "back_label": "Flip Guardrails Sheet"
+          "back_label": "Flip Guardrails Sheet",
+          "priority": "high"
         },
         {
           "kind": "note",
@@ -334,7 +339,8 @@
           "reveal_label": "",
           "reveal_text": "",
           "back_text": "",
-          "back_label": ""
+          "back_label": "",
+          "priority": "routine"
         }
       ],
       "chest": {
@@ -590,7 +596,8 @@
           "reveal_label": "",
           "reveal_text": "",
           "back_text": "",
-          "back_label": ""
+          "back_label": "",
+          "priority": "critical"
         },
         {
           "kind": "voucher",
@@ -600,7 +607,8 @@
           "reveal_label": "",
           "reveal_text": "",
           "back_text": "Boardroom Secure Line PIN = the emergency support cost in thousands (2 digits), followed by Option B's notification window in hours (2 digits).",
-          "back_label": "Flip Board Memo"
+          "back_label": "Flip Board Memo",
+          "priority": "high"
         },
         {
           "kind": "log",
@@ -610,7 +618,8 @@
           "reveal_label": "",
           "reveal_text": "",
           "back_text": "",
-          "back_label": ""
+          "back_label": "",
+          "priority": "high"
         }
       ],
       "chest": {

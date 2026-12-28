@@ -13,7 +13,7 @@ SCHEMA_VERSION = 4
 
 engine = create_engine(
     config.DATABASE_URL,
-    connect_args={"check_same_thread": False, "timeout": 15},
+    connect_args={"check_same_thread": False, "timeout": 30},
     # A whole room polls at once: the default pool (5+10) would be too small.
     pool_size=20,
     max_overflow=40,
@@ -26,6 +26,7 @@ def _sqlite_pragmas(dbapi_connection, _record) -> None:
     cursor.execute("PRAGMA foreign_keys=ON")
     cursor.execute("PRAGMA journal_mode=WAL")
     cursor.execute("PRAGMA synchronous=NORMAL")
+    cursor.execute("PRAGMA busy_timeout=30000")
     cursor.close()
 
 

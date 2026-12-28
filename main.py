@@ -29,6 +29,7 @@ async def lifespan(_app: FastAPI):
     init_db()
     seed.seed_if_empty()
     seed.ensure_demo_host()
+    seed.ensure_hackathon_templates()
     yield
 
 

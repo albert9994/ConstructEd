@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import secrets
+import threading
 from typing import Literal
 
 from fastapi import APIRouter, HTTPException, Request, Response
@@ -19,12 +20,20 @@ from schemas import Strict
 
 router = APIRouter(prefix="/api/demo", tags=["demo"])
 
-SCENARIOS = {"crisis": seed.CRISIS, "museum": seed.MUSEUM, "london": seed.LONDON}
+SCENARIOS = {
+    "capstone": seed.CAPSTONE,
+    "breach": seed.BREACH,
+    "crisis": seed.CRISIS,
+    "museum": seed.MUSEUM,
+    "london": seed.LONDON,
+}
+DEFAULT_SCENARIO = "capstone"
 CALLSIGNS = ("Falcon", "Raven", "Atlas", "Nova", "Cipher", "Vector", "Echo", "Orion")
+_demo_session_lock = threading.Lock()
 
 
 class DemoIn(Strict):
-    scenario: Literal["crisis", "museum", "london"] = "crisis"
+    scenario: Literal["capstone", "breach", "crisis", "museum", "london"] = DEFAULT_SCENARIO
 
 
 def _demo_session(db: Session, scenario: str) -> LiveSession:
@@ -40,21 +49,23 @@ def _demo_session(db: Session, scenario: str) -> LiveSession:
     )
     if mission is None:
         raise HTTPException(404, "The demo scenario is missing. Run: python seed.py --reset")
-    session = db.scalar(
-        select(LiveSession)
-        .where(
-            LiveSession.mission_id == mission.id, LiveSession.author_id == author.id,
-            LiveSession.status == "active", LiveSession.identity_mode == "anonymous",
+    with _demo_session_lock:
+        session = db.scalar(
+            select(LiveSession)
+            .where(
+                LiveSession.mission_id == mission.id, LiveSession.author_id == author.id,
+                LiveSession.status == "active", LiveSession.identity_mode == "anonymous",
+            )
+            .order_by(LiveSession.id.desc())
         )
-        .order_by(LiveSession.id.desc())
-    )
-    if session is None:
-        session = LiveSession(
-            mission_id=mission.id, author_id=author.id,
-            session_code=services.new_session_code(db), identity_mode="anonymous",
-        )
-        db.add(session)
-        db.commit()
+        if session is None:
+            session = LiveSession(
+                mission_id=mission.id, author_id=author.id,
+                session_code=services.new_session_code(db), identity_mode="anonymous",
+            )
+            db.add(session)
+            db.commit()
+            db.refresh(session)
     return session
 
 
@@ -94,7 +105,7 @@ def launch(data: DemoIn, request: Request, response: Response, db: DB) -> dict:
 
 @router.post("/host")
 def host(request: Request, response: Response, db: DB) -> dict:
-    """Open the facilitator's control room for the crisis demo with the demo account."""
-    session = _demo_session(db, "crisis")
+    """Open the facilitator's control room for the default instant demo with the demo account."""
+    session = _demo_session(db, DEFAULT_SCENARIO)
     security.set_login_cookie(request, response, "author", session.author_id)
     return {"session_id": session.id}

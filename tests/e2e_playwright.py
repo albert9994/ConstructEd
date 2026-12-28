@@ -94,7 +94,7 @@ def answer_room(page, room_spec, check_refresh: bool = False, shots: str = "", c
             form.locator("textarea").fill(text)
             expect(counter).to_have_class(re.compile("is-ready"))  # green once min_words is reached
             if shots:
-                shot(page, shots + "-consola")
+                shot(page, shots + "-console")
             if check_refresh:
                 page.reload()
                 expect(page.locator("form[data-question] textarea")).to_have_value(text)
@@ -231,7 +231,7 @@ VIEWPORTS = {
 
 
 def instant_demo(browser, device: str, settings: dict) -> None:
-    """A judge goes from the landing page into a live crisis in one tap."""
+    """A judge goes from the landing page through the 5-minute Capstone demo to the 3-layer debrief and Host View."""
     context = browser.new_context(**settings)
     page = context.new_page()
     watch(page, "judge")
@@ -239,7 +239,7 @@ def instant_demo(browser, device: str, settings: dict) -> None:
     no_side_scroll(page, "landing")
     page.get_by_role("button", name="Launch Instant Demo").click()
     expect(page).to_have_url(re.compile(r"/play/\d+$"), timeout=5000)
-    expect(page.locator("#badge")).to_contain_text("Incident live", timeout=5000)
+    expect(page.locator("#badge")).to_contain_text("Case open", timeout=5000)
     expect(page.locator(".evidence")).to_have_count(3)
     expect(page.locator("#hud")).to_have_attribute("data-phase", "calm")
     mute = page.locator("#mute")
@@ -254,6 +254,24 @@ def instant_demo(browser, device: str, settings: dict) -> None:
     expect(page.locator("#ev-0")).to_have_class(re.compile("is-flagged"))
     shot(page, f"{device}-00-instant-demo")
     no_side_scroll(page, "instant demo")
+
+    # Play through both rooms of the 5-minute Capstone Demo to the 3-Layer Debrief
+    for idx, room in enumerate(seed.CAPSTONE["rooms"]):
+        answer_room(page, room)
+        page.locator("#unlock [data-advance]").click()
+        if idx == 0:
+            expect(page.locator("h1")).to_contain_text(seed.CAPSTONE["rooms"][1]["title"])
+    expect(page).to_have_url(re.compile(r"/report/\d+$"))
+    expect(page.locator("#report")).to_contain_text("Final debrief")
+    expect(page.locator("#report")).to_contain_text("100%")
+    no_side_scroll(page, "instant demo debrief")
+
+    # Host View via "Open a demo control room"
+    page.goto(BASE + "/")
+    page.locator("#demo-host").click()
+    expect(page).to_have_url(re.compile(r"/sessions/\d+$"), timeout=5000)
+    expect(page.locator("#code")).to_have_text(re.compile(r"^[A-Z2-9]{6}$"))
+    no_side_scroll(page, "instant demo host view")
     context.close()
 
 

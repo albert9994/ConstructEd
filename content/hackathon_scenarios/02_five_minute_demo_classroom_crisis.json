@@ -24,7 +24,8 @@
           "reveal_label": "",
           "reveal_text": "",
           "back_text": "",
-          "back_label": ""
+          "back_label": "",
+          "priority": "high"
         },
         {
           "kind": "log",
@@ -34,7 +35,8 @@
           "reveal_label": "Inspect File Metadata",
           "reveal_text": "Practice_Rubric_Draft.pdf is our own [[public syllabus rubric]], NOT confidential judge notes.\nFolder Share Event ID: [[LOG-204]]\nPublic link revoked by Maya at: [[09:44]]",
           "back_text": "",
-          "back_label": ""
+          "back_label": "",
+          "priority": "critical"
         },
         {
           "kind": "policy",
@@ -44,7 +46,8 @@
           "reveal_label": "",
           "reveal_text": "",
           "back_text": "Submission Locker PIN = the 3 digits of the Share Event ID (from file metadata), followed by the version number of Maya's final deck.",
-          "back_label": "Flip Rulebook Card"
+          "back_label": "Flip Rulebook Card",
+          "priority": "routine"
         }
       ],
       "chest": {
@@ -300,7 +303,8 @@
           "reveal_label": "",
           "reveal_text": "",
           "back_text": "",
-          "back_label": ""
+          "back_label": "",
+          "priority": "critical"
         },
         {
           "kind": "voucher",
@@ -310,7 +314,8 @@
           "reveal_label": "",
           "reveal_text": "",
           "back_text": "Stage Backup Case PIN = the USB Slot number, followed by the number of printed handouts.",
-          "back_label": "Flip Checklist"
+          "back_label": "Flip Checklist",
+          "priority": "high"
         },
         {
           "kind": "note",
@@ -320,7 +325,8 @@
           "reveal_label": "Read Judge Tip",
           "reveal_text": "Teams that [[pivot calmly to an offline backup]] score higher on engineering maturity than teams that freeze waiting for venue Wi-Fi.",
           "back_text": "",
-          "back_label": ""
+          "back_label": "",
+          "priority": "routine"
         }
       ],
       "chest": {

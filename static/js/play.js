@@ -98,7 +98,7 @@ function tick() {
   lastPhase = phase;
 }
 
-/* ---------- camera ---------- */
+/* ---------- room ---------- */
 function briefHTML() {
   return `<section class="brief">
     <h1 class="stage-title">${esc(state.room.title)}</h1>

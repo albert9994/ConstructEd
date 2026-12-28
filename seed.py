@@ -8,16 +8,18 @@ from __future__ import annotations
 import secrets
 import sys
 from datetime import timedelta
+from pathlib import Path
 
 from sqlalchemy import select
 
 import config
+import mission_io
 import rubric_generator
 import security
 import services
 from database import Base, SessionLocal, engine, init_db, utcnow
 from models import Author, LiveSession, Mission, Question, Room, SessionParticipant
-from schemas import Chest, Clue, Rubric
+from schemas import Chest, Clue, MissionFile, Rubric
 
 EN_GREET = rubric_generator.GREETINGS + ["excuse me"]
 EN_CLOSE = rubric_generator.CLOSINGS + ["thank you very much", "many thanks", "thank you for your help", "yours sincerely"]
@@ -792,6 +794,94 @@ def _seed_history(db, author: Author, missions: dict[str, Mission]) -> None:
 
 SPECS = (("london", LONDON), ("crisis", CRISIS), ("museum", MUSEUM))
 
+HACKATHON_DIR = config.BASE_DIR / "content" / "hackathon_scenarios"
+HACKATHON_FILES = (
+    ("capstone", HACKATHON_DIR / "02_five_minute_demo_classroom_crisis.json"),
+    ("breach", HACKATHON_DIR / "01_zero_hour_breach_corporate.json"),
+)
+
+
+def _load_hackathon_file(path: Path) -> MissionFile:
+    return mission_io.parse_file(path.read_bytes())
+
+
+def _spec_from_file(data: MissionFile) -> dict:
+    """Expose a JSON MissionFile in the same dict shape used by SPECS and tests."""
+    return {
+        "title": data.mission.title,
+        "description": data.mission.description,
+        "category": data.mission.category,
+        "estimated_minutes": data.mission.estimated_minutes,
+        "rooms": [
+            {
+                "title": r.title,
+                "story": r.narrative_story,
+                "passing_score_percent": r.passing_score_percent,
+                "hint_text": r.hint_text,
+                "hint_detail": r.hint_detail,
+                "scene_key": r.scene_key,
+                "clues": [c.model_dump() for c in r.clues],
+                "chest": r.chest.model_dump() if r.chest else None,
+                "questions": [
+                    {
+                        "q_type": q.q_type,
+                        "prompt_text": q.prompt_text,
+                        "points": q.points,
+                        "options_json": [o.model_dump() for o in q.options] if q.options else None,
+                        "correct_option_id": q.correct_option_id,
+                        "rubric_json": q.rubric.model_dump() if q.rubric else None,
+                        "explanation": q.explanation,
+                        "competency": q.competency.strip(),
+                    }
+                    for q in r.questions
+                ],
+            }
+            for r in data.rooms
+        ],
+    }
+
+
+HACKATHON_MODELS: dict[str, MissionFile] = {
+    key: _load_hackathon_file(path) for key, path in HACKATHON_FILES if path.exists()
+}
+CAPSTONE: dict = _spec_from_file(HACKATHON_MODELS["capstone"])
+BREACH: dict = _spec_from_file(HACKATHON_MODELS["breach"])
+ALL_SPECS = (("capstone", CAPSTONE), ("breach", BREACH), *SPECS)
+
+for _spec in (CAPSTONE, BREACH):
+    for _room in _spec["rooms"]:
+        DOSSIERS[_room["title"]] = {
+            "scene": _room["scene_key"],
+            "hint": _room["hint_text"],
+            "hint_detail": _room["hint_detail"],
+            "clues": _room["clues"],
+            "chest": _room["chest"],
+        }
+
+
+def build_mission_from_file(author_id: int, data: MissionFile, *, is_template: bool = True) -> Mission:
+    mission = Mission(author_id=author_id, is_template=is_template, **data.mission.model_dump())
+    for room_index, spec in enumerate(data.rooms):
+        columns = spec.columns()
+        columns.pop("questions")
+        room = Room(order_index=room_index, **columns)
+        for index, q in enumerate(spec.questions):
+            room.questions.append(
+                Question(
+                    order_index=index,
+                    q_type=q.q_type,
+                    prompt_text=q.prompt_text,
+                    points=q.points,
+                    options_json=[o.model_dump() for o in q.options] if q.options else None,
+                    correct_option_id=q.correct_option_id,
+                    rubric_json=q.rubric.model_dump() if q.rubric else None,
+                    explanation=q.explanation,
+                    competency=q.competency.strip(),
+                )
+            )
+        mission.rooms.append(room)
+    return mission
+
 
 def _demo_author() -> Author:
     return Author(
@@ -803,7 +893,12 @@ def _demo_author() -> Author:
 def _add_templates(db, author: Author) -> dict[str, Mission]:
     db.add(author)
     db.flush()
-    missions = {key: build_mission(author.id, spec) for key, spec in SPECS}
+    missions: dict[str, Mission] = {
+        key: build_mission_from_file(author.id, model, is_template=True)
+        for key, model in HACKATHON_MODELS.items()
+    }
+    for key, spec in SPECS:
+        missions[key] = build_mission(author.id, spec)
     db.add_all(missions.values())
     db.commit()
     return missions
@@ -838,6 +933,29 @@ def ensure_demo_host() -> bool:
         return True
 
 
+def ensure_hackathon_templates() -> int:
+    """Add any missing hackathon JSON templates to the demo or templates author without touching existing data."""
+    with SessionLocal() as db:
+        owner = db.scalar(select(Author).where(Author.email == config.DEMO_EMAIL))
+        if owner is None:
+            owner = db.scalar(select(Author).where(Author.email == "templates@constructed.local"))
+        if owner is None:
+            return 0
+        existing = set(
+            db.scalars(
+                select(Mission.title).where(Mission.author_id == owner.id, Mission.is_template.is_(True))
+            )
+        )
+        added = 0
+        for model in HACKATHON_MODELS.values():
+            if model.mission.title not in existing:
+                db.add(build_mission_from_file(owner.id, model, is_template=True))
+                added += 1
+        if added:
+            db.commit()
+        return added
+
+
 if __name__ == "__main__":
     if "--reset" in sys.argv:
         import models  # noqa: F401
@@ -849,5 +967,7 @@ if __name__ == "__main__":
         print("Demo data created.")
     elif ensure_demo_host():
         print("Demo account and missions added.")
+    elif added := ensure_hackathon_templates():
+        print(f"Added {added} hackathon template(s).")
     else:
         print("Data already present; nothing changed. Use --reset to start over.")

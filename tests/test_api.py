@@ -72,11 +72,12 @@ def open_chest(client, pid):
     assert reply.json() == {"open": True}, reply.text
 
 
-def play_room(client, pid, category="education"):
+def play_room(client, pid, category="education", spec=None):
     open_chest(client, pid)
     state = client.get(f"/api/play/{pid}").json()
-    spec = (seed.LONDON if category == "education" else seed.CRISIS)["rooms"][state["room_index"]]["questions"]
-    for question, source in zip(state["room"]["questions"], spec):
+    mission_spec = spec or (seed.LONDON if category == "education" else seed.CRISIS)
+    questions_spec = mission_spec["rooms"][state["room_index"]]["questions"]
+    for question, source in zip(state["room"]["questions"], questions_spec):
         answer = source["rubric_json"]["ideal_answer"] if question["q_type"] == "free_text" else source["correct_option_id"]
         reply = client.post(f"/api/play/{pid}/answer", json={"question_id": question["id"], "answer": answer})
         assert reply.status_code == 200, reply.text
@@ -312,7 +313,7 @@ def test_older_database_gets_the_demo_host_without_losing_data(tmp_path):
 
     assert "Demo account and missions added." in seed_run()
     assert "nothing changed" in seed_run()
-    assert count("submissions") == submissions and count("missions") == missions + 3 and count("authors") == 2
+    assert count("submissions") == submissions and count("missions") == missions + len(seed.ALL_SPECS) and count("authors") == 2
 
 
 def test_chest_gates_the_last_lock_and_hides_its_secrets(teacher):
@@ -623,7 +624,7 @@ def test_wizard_validates_input_and_survives_a_bad_model(teacher, monkeypatch):
 
 def test_british_museum_mission_can_be_played_to_the_end(teacher):
     titles = {m["title"] for m in teacher.get("/api/missions").json() if m["is_template"]}
-    assert titles == {seed.LONDON["title"], seed.CRISIS["title"], seed.MUSEUM["title"]}
+    assert titles == {spec["title"] for _, spec in seed.ALL_SPECS}
 
     session, client, pid, _ = join_mission(teacher, seed.MUSEUM, "Museum")
     codes = []
@@ -784,7 +785,7 @@ def test_pages_send_a_content_policy_and_no_api_docs(teacher):
 
 
 # ---------- judge mode, evidence flags, three-layer result ----------
-@pytest.mark.parametrize("scenario, spec", [("crisis", seed.CRISIS), ("museum", seed.MUSEUM), ("london", seed.LONDON)])
+@pytest.mark.parametrize("scenario, spec", list(seed.ALL_SPECS))
 def test_instant_demo_drops_a_visitor_into_a_live_room(teacher, scenario, spec):
     judge = TestClient(app)
     reply = judge.post("/api/demo/launch", json={"scenario": scenario})
@@ -803,10 +804,68 @@ def test_instant_demo_drops_a_visitor_into_a_live_room(teacher, scenario, spec):
 def test_instant_demo_starts_over_after_a_finished_run(teacher):
     judge = TestClient(app)
     pid = judge.post("/api/demo/launch", json={}).json()["participant_id"]
-    for _ in range(3):
-        play_room(judge, pid, "corporate")
+    assert judge.get(f"/api/play/{pid}").json()["room"]["title"] == seed.CAPSTONE["rooms"][0]["title"]
+    for _ in range(len(seed.CAPSTONE["rooms"])):
+        play_room(judge, pid, spec=seed.CAPSTONE)
     again = judge.post("/api/demo/launch", json={}).json()["participant_id"]
     assert again != pid and judge.get(f"/api/play/{again}").json()["room_index"] == 0
+
+
+def test_concurrent_judges_launch_instant_demo_cleanly(teacher):
+    def one_judge(_idx: int) -> tuple[int, int]:
+        client = TestClient(app)
+        reply = client.post("/api/demo/launch", json={"scenario": "capstone"})
+        assert reply.status_code == 200, reply.text
+        pid = reply.json()["participant_id"]
+        assert client.post(f"/api/play/{pid}/discover", json={"room_index": 0, "clue": 0, "action": "seen"}).status_code == 204
+        state = client.get(f"/api/play/{pid}").json()
+        assert state["status"] == "active"
+        return pid, state["session_id"] if "session_id" in state else 0
+
+    with ThreadPoolExecutor(max_workers=10) as pool:
+        results = list(pool.map(one_judge, range(10)))
+    pids = [pid for pid, _ in results]
+    assert len(set(pids)) == 10
+    with SessionLocal() as db:
+        session_ids = set(db.scalars(select(SessionParticipant.session_id).where(SessionParticipant.id.in_(pids))))
+        assert len(session_ids) == 1
+
+
+@pytest.mark.parametrize("spec", [seed.CAPSTONE, seed.BREACH])
+def test_hackathon_scenarios_three_layer_grading(teacher, spec):
+    import evaluator
+
+    for room in spec["rooms"]:
+        for q in room["questions"]:
+            if q["q_type"] != "free_text":
+                continue
+            rubric = q["rubric_json"]
+            ideal = rubric["ideal_answer"]
+            full = evaluator.evaluate_free_text(ideal, rubric, q["points"])
+            assert full["score"] == q["points"], (spec["title"], room["title"], full)
+            assert full["tone_traps_triggered"] == []
+
+            words = ideal.split()
+            partial = evaluator.evaluate_free_text(" ".join(words[: max(5, len(words) // 2)]), rubric, q["points"])
+            assert 0 < partial["score"] < full["score"], (spec["title"], room["title"], partial)
+
+            trap = rubric["negative_keywords"][0]["term"]
+            penalised = evaluator.evaluate_free_text(f"{ideal} Honestly, {trap}.", rubric, q["points"])
+            assert penalised["score"] < full["score"] and penalised["tone_traps_triggered"]
+
+            weak = evaluator.evaluate_free_text("not sure", rubric, q["points"])
+            assert weak["score"] == 0
+
+
+@pytest.mark.parametrize("spec", [seed.CAPSTONE, seed.BREACH])
+def test_hackathon_scenarios_playable_end_to_end(teacher, spec):
+    session, client, pid, _ = join_mission(teacher, spec, "JuryTester")
+    for idx in range(len(spec["rooms"])):
+        reply = play_room(client, pid, spec=spec)
+        assert reply["completed"] == (idx == len(spec["rooms"]) - 1)
+    report = client.get(f"/api/play/{pid}/report").json()
+    assert report["percent"] == 100
+    teacher.post(f"/api/sessions/{session['id']}/status", json={"status": "completed"})
 
 
 def test_demo_control_room_and_switching_demo_off(teacher, monkeypatch):
