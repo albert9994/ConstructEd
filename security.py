@@ -1,4 +1,4 @@
-"""Parole (bcrypt), token-uri JWT în cookie HttpOnly și limitare de încercări."""
+"""Passwords (bcrypt), JWTs in HttpOnly cookies and attempt limiting."""
 from __future__ import annotations
 
 import threading
@@ -31,9 +31,9 @@ def verify_password(password: str, password_hash: str) -> bool:
 
 
 def is_https(request: Request) -> bool:
-    """HTTPS direct sau terminat de un reverse proxy / tunel (X-Forwarded-Proto).
+    """HTTPS directly, or terminated by a reverse proxy or tunnel (X-Forwarded-Proto).
 
-    Antetul poate fi falsificat doar pentru propria cerere, iar efectul e un cookie mai strict.
+    A client can only forge the header for its own request, and the effect is a stricter cookie.
     """
     forwarded = request.headers.get("x-forwarded-proto", "").split(",")[0].strip().lower()
     return request.url.scheme == "https" or forwarded == "https"
@@ -52,7 +52,7 @@ def set_login_cookie(request: Request, response: Response, kind: str, subject_id
         max_age=int(ttl.total_seconds()),
         httponly=True,
         samesite="lax",
-        # Pe rețeaua locală aplicația rulează pe HTTP; Secure doar când cererea e HTTPS.
+        # On a local network the app runs over HTTP; Secure only when the request is HTTPS.
         secure=is_https(request),
     )
 
@@ -69,7 +69,7 @@ def read_login_cookie(request: Request, kind: str) -> int | None:
 
 
 class RateLimiter:
-    """Fereastră glisantă în memorie, per cheie (de regulă IP-ul clientului)."""
+    """In-memory sliding window per key (usually the client IP)."""
 
     def __init__(self, limit: int, window_seconds: int) -> None:
         self.limit = limit
@@ -85,17 +85,17 @@ class RateLimiter:
         return hits
 
     def attempt(self, request: Request) -> float:
-        """Numără încercarea înainte de a o verifica, ca cererile paralele să nu treacă toate de limită."""
+        """Count the attempt before checking it, so parallel requests cannot all slip past the limit."""
         with self._lock:
             hits = self._trim(client_key(request))
             if len(hits) >= self.limit:
-                raise HTTPException(429, "Prea multe încercări. Așteaptă câteva minute și încearcă din nou.")
+                raise HTTPException(429, "Too many attempts. Wait a few minutes and try again.")
             stamp = time.monotonic()
             hits.append(stamp)
             return stamp
 
     def refund(self, request: Request, stamp: float) -> None:
-        """O încercare reușită nu se numără."""
+        """A successful attempt does not count."""
         with self._lock:
             hits = self._trim(client_key(request))
             if stamp in hits:
@@ -103,7 +103,7 @@ class RateLimiter:
 
 
 def client_key(request: Request) -> str:
-    return request.client.host if request.client else "necunoscut"
+    return request.client.host if request.client else "unknown"
 
 
 login_failures = RateLimiter(limit=10, window_seconds=300)

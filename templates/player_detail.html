@@ -1,7 +1,7 @@
 {% extends "author_base.html" %}
-{% block title %}Evoluție jucător · ConstructEd{% endblock %}
+{% block title %}Player progress | ConstructEd{% endblock %}
 {% block main %}
-<a href="/jucatori" class="btn btn-sm mb-3">Înapoi la jucători</a>
-<div id="profile" data-player="{{ player_id }}" class="grid gap-4"><p class="muted">Se încarcă…</p></div>
+<a href="/players" class="btn btn-sm mb-3">Back to players</a>
+<div id="profile" data-player="{{ player_id }}" class="grid gap-4"><p class="muted">Loading…</p></div>
 {% endblock %}
 {% block scripts %}<script src="/static/js/player_detail.js"></script>{% endblock %}

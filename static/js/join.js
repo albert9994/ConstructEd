@@ -12,11 +12,11 @@ function showRoom() {
   show("room");
   $("#me-pin").textContent = player.pin;
   $("#my-qr").src = "/api/player/qr.png?v=" + player.pin;
-  $("#games").innerHTML = player.games.length ? "<h2 class='m-0 text-lg font-bold'>Jocurile tale</h2>" + player.games.map((g) => `
-    <a class="btn justify-between! text-left" href="${g.active ? "/joc/" : "/raport/"}${g.participant_id}">
-      <span>${esc(g.mission_title)}<span class="block text-sm muted font-normal">ca ${esc(g.display_name)}</span></span>
-      <span class="tag ${g.active ? "tag-warn" : ""}">${g.active ? "Continuă" : "Raport"}</span></a>`).join("") : "";
-  const code = (params.get("cod") || "").toUpperCase();
+  $("#games").innerHTML = player.games.length ? "<h2 class='m-0 text-lg font-bold'>Your missions</h2>" + player.games.map((g) => `
+    <a class="btn justify-between! text-left" href="${g.active ? "/play/" : "/report/"}${g.participant_id}">
+      <span>${esc(g.mission_title)}<span class="block text-sm muted font-normal">as ${esc(g.display_name)}</span></span>
+      <span class="tag ${g.active ? "tag-warn" : ""}">${g.active ? "Resume" : "Debrief"}</span></a>`).join("") : "";
+  const code = (params.get("code") || "").toUpperCase();
   if (code && !$("#code").value) { $("#code").value = code; lookup(); }
 }
 
@@ -25,17 +25,17 @@ async function lookup() {
   if (code.length !== 6) return;
   await busy($("#code-next"), async () => {
     room = await api("/api/room-code/" + encodeURIComponent(code));
-    if (room.participant_id) { location.href = "/joc/" + room.participant_id; return; }
+    if (room.participant_id) { location.href = "/play/" + room.participant_id; return; }
     const identified = room.identity_mode === "identified";
     document.body.dataset.theme = room.category;
     $("#mission-title").textContent = room.mission_title;
     $("#mode-help").textContent = identified
-      ? "Sesiune identificată: organizatorul vede numele tău real."
-      : "Sesiune anonimă: colegii văd doar nickname-ul. Organizatorul poate vedea progresul legat de PIN-ul tău.";
-    $("#name-label").textContent = identified ? "Numele tău real (prenume și nume)" : "Alege un nickname pentru această rundă";
+      ? "Real-name session: the facilitator sees your name."
+      : "Anonymous session: others only see your callsign. The facilitator can see the progress tied to your PIN.";
+    $("#name-label").textContent = identified ? "Your real name (first and last)" : "Pick a callsign for this round";
     $("#name").value = identified ? store.get("ce-real-name-" + player.pin) || "" : "";
-    $("#name").maxLength = identified ? 60 : 24; // aceleași limite ca pe server
-    $("#name").placeholder = identified ? "ex. Ana Popescu" : "ex. Baterie";
+    $("#name").maxLength = identified ? 60 : 24; // same limits as the server
+    $("#name").placeholder = identified ? "e.g. Alex Carter" : "e.g. Falcon";
     $("#name-form").hidden = false;
     $("#name").focus();
   });
@@ -50,7 +50,7 @@ $("#name-form").addEventListener("submit", (event) => {
     const name = $("#name").value.trim();
     const joined = await api("/api/join", { method: "POST", body: { code: room.code, display_name: name } });
     if (room.identity_mode === "identified") store.set("ce-real-name-" + player.pin, name);
-    location.href = "/joc/" + joined.participant_id;
+    location.href = "/play/" + joined.participant_id;
   });
 });
 
@@ -75,11 +75,11 @@ $("#ticket-done").addEventListener("click", showRoom);
 
 $("#switch").addEventListener("click", (event) => busy(event.target, async () => {
   await api("/api/player/logout", { method: "POST" });
-  location.href = "/intra" + location.search;
+  location.href = "/join" + location.search;
 }));
 
 async function start() {
-  // Link din QR: /intra#k=<cheie>
+  // QR link: /join#k=<key>
   const key = new URLSearchParams(location.hash.slice(1)).get("k");
   if (key) {
     history.replaceState(null, "", location.pathname + location.search);

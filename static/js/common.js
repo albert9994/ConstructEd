@@ -1,4 +1,4 @@
-/* Utilitare comune. Tot textul venit de la utilizatori trece prin esc() înainte de innerHTML. */
+/* Shared helpers. Every piece of user-supplied text goes through esc() before innerHTML. */
 "use strict";
 
 const $ = (selector, root = document) => root.querySelector(selector);
@@ -18,16 +18,16 @@ async function api(path, { method = "GET", body } = {}) {
     response = await fetch(path, {
       method,
       headers: body === undefined ? {} : { "Content-Type": "application/json" },
-      body: body === undefined || typeof body === "string" ? body : JSON.stringify(body), // text = fișier JSON trimis ca atare
+      body: body === undefined || typeof body === "string" ? body : JSON.stringify(body), // a string is a JSON file sent as is
       credentials: "same-origin",
     });
   } catch {
-    throw new ApiError("Nu pot contacta serverul. Verifică rețeaua și încearcă din nou.", 0);
+    throw new ApiError("Cannot reach the server. Check your connection and try again.", 0);
   }
   if (response.status === 204) return null;
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
-    const detail = typeof data.detail === "string" ? data.detail : "A apărut o problemă. Încearcă din nou.";
+    const detail = typeof data.detail === "string" ? data.detail : "Something went wrong. Try again.";
     throw new ApiError(detail, response.status);
   }
   return data;
@@ -38,7 +38,7 @@ function toast(message, kind = "") {
   const node = document.createElement("div");
   node.className = "toast" + (kind === "bad" ? " toast-bad" : "");
   node.textContent = message;
-  // Un <dialog> modal acoperă restul paginii: mesajul trebuie pus în el ca să se vadă.
+  // A modal <dialog> covers the page, so the message has to go inside it to be seen.
   const openDialog = $("dialog[open]");
   if (openDialog) { node.style.marginTop = ".75rem"; openDialog.append(node); }
   else host.append(node);
@@ -47,7 +47,7 @@ function toast(message, kind = "") {
 
 const showError = (error) => toast(error.message || String(error), "bad");
 
-/* Rulează acțiunea cu butonul dezactivat (fără dublu-click) și afișează eroarea. */
+/* Runs the action with the button disabled (no double submit) and shows any error. */
 async function busy(button, action) {
   if (button) button.disabled = true;
   try { return await action(); }
@@ -55,29 +55,23 @@ async function busy(button, action) {
   finally { if (button) button.disabled = false; }
 }
 
-const formatDate = (iso) => new Date(iso).toLocaleDateString("ro-RO", { day: "numeric", month: "short", year: "numeric" });
-const formatScore = (value) => Number(value).toLocaleString("ro-RO", { maximumFractionDigits: 1 });
-/* Acord românesc: 1 punct, 2 puncte, 20 de puncte, 1,5 puncte. */
-function plural(value, one, many) {
-  const number = Number(value);
-  if (Math.abs(number) === 1) return `${number} ${one}`;
-  const withDe = Number.isInteger(number) && number !== 0 && (number % 100 === 0 || number % 100 >= 20);
-  return `${formatScore(number)} ${withDe ? "de " : ""}${many}`;
-}
-const CATEGORY = { education: "Educație", corporate: "Corporate" };
-const MODE = { anonymous: "Anonim", identified: "Identificat" };
-const STATUS = { active: "Activă", paused: "În pauză", completed: "Încheiată" };
+const formatDate = (iso) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+const formatScore = (value) => Number(value).toLocaleString("en-GB", { maximumFractionDigits: 1 });
+const plural = (value, one, many) => `${formatScore(value)} ${Math.abs(Number(value)) === 1 ? one : many}`;
+const CATEGORY = { education: "Education", corporate: "Corporate" };
+const MODE = { anonymous: "Anonymous", identified: "Real names" };
+const STATUS = { active: "Live", paused: "Paused", completed: "Ended" };
 const statusTag = (status) =>
   `<span class="tag ${status === "active" ? "tag-ok" : status === "paused" ? "tag-warn" : ""}">${STATUS[status]}</span>`;
 
-/* localStorage poate lipsi (mod privat): îl folosim doar pentru comodități. */
+/* localStorage may be unavailable (private mode): it only holds conveniences. */
 const store = {
   get(key) { try { return localStorage.getItem(key); } catch { return null; } },
-  set(key, value) { try { localStorage.setItem(key, value); } catch { /* ignorat */ } },
-  del(key) { try { localStorage.removeItem(key); } catch { /* ignorat */ } },
+  set(key, value) { try { localStorage.setItem(key, value); } catch { /* ignored */ } },
+  del(key) { try { localStorage.removeItem(key); } catch { /* ignored */ } },
 };
 
-/* Pe telefon tabelele devin fișe: fiecare celulă își ia eticheta din capul de tabel. */
+/* On phones tables become cards: each cell takes its label from the table head. */
 function labelCells() {
   for (const table of $$("table.stack")) {
     const heads = $$("thead th", table).map((th) => th.textContent.trim());
@@ -88,8 +82,13 @@ function labelCells() {
 }
 new MutationObserver(labelCells).observe(document.body, { childList: true, subtree: true });
 
-/* În PDF apar și răspunsurile pliate. */
+/* Folded answers appear in the PDF too. */
 window.addEventListener("beforeprint", () => $$("details").forEach((d) => { d.open = true; }));
+
+/* A quiet terminal tick under buttons and choices (only where sound.js is loaded). */
+document.addEventListener("click", (event) => {
+  if (typeof sound !== "undefined" && event.target.closest(".btn, .choice, [data-tick]")) sound.tick();
+});
 
 document.addEventListener("click", async (event) => {
   if (event.target.closest("[data-print]")) window.print();

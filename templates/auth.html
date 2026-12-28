@@ -1,30 +1,30 @@
 {% extends "base.html" %}
-{% block title %}Autentificare autor · ConstructEd{% endblock %}
+{% block title %}Facilitator sign-in | ConstructEd{% endblock %}
 {% block body %}
 <main class="max-w-md mx-auto px-4 py-10">
-  <a href="/" class="brand font-extrabold no-underline">ConstructEd</a>
-  <h1 class="text-3xl font-extrabold mt-4 mb-4">Spațiul de autor</h1>
-  <div class="seg mb-4" role="group" aria-label="Alege acțiunea" {% if not allow_registration %}hidden{% endif %}>
-    <button type="button" data-tab="login" aria-pressed="true">Am cont</button>
-    <button type="button" data-tab="register" aria-pressed="false">Cont nou</button>
+  <a href="/" class="brand text-lg">ConstructEd</a>
+  <h1 class="text-3xl font-bold mt-4 mb-4">Facilitator desk</h1>
+  <div class="seg mb-4" role="group" aria-label="Choose an action" {% if not allow_registration %}hidden{% endif %}>
+    <button type="button" data-tab="login" aria-pressed="true">Sign in</button>
+    <button type="button" data-tab="register" aria-pressed="false">New account</button>
   </div>
 
   <form id="login" class="card grid gap-3">
     <div><label class="label" for="l-email">Email</label><input class="input" id="l-email" name="email" type="email" required autocomplete="username"></div>
-    <div><label class="label" for="l-pass">Parolă</label><input class="input" id="l-pass" name="password" type="password" required autocomplete="current-password"></div>
-    <button class="btn btn-primary">Intră în cont</button>
+    <div><label class="label" for="l-pass">Password</label><input class="input" id="l-pass" name="password" type="password" required autocomplete="current-password"></div>
+    <button class="btn btn-primary">Sign in</button>
     {% if demo %}
-    <button type="button" class="btn btn-sm border-transparent muted" id="demo" data-email="{{ demo.email }}" data-password="{{ demo.password }}">Completează date demo</button>
+    <button type="button" class="btn btn-ghost" id="demo" data-email="{{ demo.email }}" data-password="{{ demo.password }}">Fill in the demo account</button>
     {% endif %}
   </form>
 
   <form id="register" class="card grid gap-3" hidden>
-    <div><label class="label" for="r-name">Nume complet</label><input class="input" id="r-name" name="full_name" required minlength="2" autocomplete="name"></div>
+    <div><label class="label" for="r-name">Full name</label><input class="input" id="r-name" name="full_name" required minlength="2" autocomplete="name"></div>
     <div><label class="label" for="r-email">Email</label><input class="input" id="r-email" name="email" type="email" required autocomplete="username"></div>
-    <div><label class="label" for="r-pass">Parolă (minimum 8 caractere)</label><input class="input" id="r-pass" name="password" type="password" required minlength="8" autocomplete="new-password"></div>
-    <div><label class="label" for="r-role">Rol</label>
-      <select class="input" id="r-role" name="role_type"><option value="teacher">Profesor / meditator</option><option value="hr">Trainer HR / L&amp;D</option></select></div>
-    <button class="btn btn-primary">Creează contul</button>
+    <div><label class="label" for="r-pass">Password (at least 8 characters)</label><input class="input" id="r-pass" name="password" type="password" required minlength="8" autocomplete="new-password"></div>
+    <div><label class="label" for="r-role">Role</label>
+      <select class="input" id="r-role" name="role_type"><option value="teacher">Teacher / tutor</option><option value="hr">HR / L&amp;D trainer</option></select></div>
+    <button class="btn btn-primary">Create account</button>
   </form>
 </main>
 {% endblock %}

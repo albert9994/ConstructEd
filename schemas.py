@@ -1,4 +1,4 @@
-"""Modele Pydantic pentru validarea intrărilor."""
+"""Pydantic models that validate every input."""
 from __future__ import annotations
 
 from typing import Annotated, Literal
@@ -19,10 +19,10 @@ class Strict(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
-# ---------- autori ----------
+# ---------- authors ----------
 def _password_bytes(value: str) -> str:
-    if len(value.encode("utf-8")) > 72:  # limita bcrypt
-        raise ValueError("Parola poate avea cel mult 72 de octeți.")
+    if len(value.encode("utf-8")) > 72:  # bcrypt limit
+        raise ValueError("The password can be at most 72 bytes long.")
     return value
 
 
@@ -42,7 +42,7 @@ class LoginIn(Strict):
     _check = field_validator("password")(_password_bytes)
 
 
-# ---------- barem ----------
+# ---------- rubric ----------
 class StructureItem(BaseModel):
     label: Short
     terms: list[Term] = Field(default_factory=list, max_length=40)
@@ -66,27 +66,31 @@ class NegativeKeyword(BaseModel):
 
 
 class Rubric(BaseModel):
-    language: Literal["ro", "en"] = "ro"
+    language: Literal["en"] = "en"  # the engine grades English
     ideal_answer: str = Field(default="", max_length=3000)
     min_words: int = Field(default=0, ge=0, le=300)
     structure_weight_percent: float = Field(default=20, ge=0, le=60)
     required_structure: list[StructureItem] = Field(default_factory=list, max_length=12)
     keywords_with_aliases: list[Concept] = Field(min_length=1, max_length=15)
     negative_keywords: list[NegativeKeyword] = Field(default_factory=list, max_length=60)
-    # Cum se numește în poveste consola în care jucătorul scrie răspunsul (nu influențează scorul).
+    # In-story name of the console the player types into (does not affect the score).
     channel_title: str = Field(default="", max_length=80)
+
+    @field_validator("language", mode="before")
+    @classmethod
+    def _english_only(cls, value: object) -> str:
+        return "en"  # older rubrics may name another language
 
     @model_validator(mode="after")
     def _needs_active_concept(self) -> "Rubric":
         if not any(concept.enabled for concept in self.keywords_with_aliases):
-            raise ValueError("Baremul are nevoie de cel puțin un concept bifat.")
+            raise ValueError("The rubric needs at least one enabled concept.")
         return self
 
 
 class RubricRequest(Strict):
     prompt_text: str = Field(min_length=5, max_length=3000)
     ideal_answer: str = Field(min_length=10, max_length=3000)
-    language: Literal["auto", "ro", "en"] = "auto"
 
 
 class RubricPreview(Strict):
@@ -95,7 +99,7 @@ class RubricPreview(Strict):
     points: int = Field(ge=1, le=100)
 
 
-# ---------- misiuni ----------
+# ---------- missions ----------
 class MissionIn(Strict):
     title: Short
     description: str = Field(default="", max_length=2000)
@@ -105,7 +109,7 @@ class MissionIn(Strict):
 
 SCENES = ("airport", "hotel", "lostproperty", "soc", "client", "boardroom", "gallery", "archive", "study")
 Scene = Literal["", "airport", "hotel", "lostproperty", "soc", "client", "boardroom", "gallery", "archive", "study"]
-# Ce obiect apare în scenă pentru o probă. "" = ales după tipul probei.
+# Which object shows up in the scene for a clue. "" = chosen from the clue kind.
 Prop = Literal[
     "", "board", "pass", "suitcase", "keys", "voucher", "register", "shelf", "ticket", "phone",
     "email", "postit", "alerts", "message", "dossier", "history", "dashboard", "log", "memo",
@@ -118,7 +122,7 @@ def _text(limit: int, minimum: int = 0):
 
 
 class Chest(Strict):
-    """Cufărul cu cifru al camerei. Codul rămâne pe server până e ghicit sau cerut ca ultim indiciu."""
+    """The room's combination lock. The code stays on the server until it is cracked or requested as a last hint."""
 
     kind: ChestKind = "safe"
     title: _text(60, 1)
@@ -131,27 +135,28 @@ class Chest(Strict):
 
 
 class Clue(Strict):
-    """O probă din dosarul camerei. În `body`, un rând „Etichetă: valoare” apare ca un câmp de document."""
+    """A piece of evidence. In `body`, a "Label: value" line is drawn as a document field."""
 
     kind: Literal["boarding_pass", "voucher", "tag", "email", "message", "policy", "note", "board", "log"] = "note"
     prop: Prop = ""
     title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)]
     body: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1200)]
     reveal_label: Annotated[str, StringConstraints(strip_whitespace=True, max_length=60)] = ""
-    reveal_text: _text(800) = ""  # [[fragment]] apare evidențiat cu roșu
-    back_text: _text(600) = ""  # dacă există, documentul poate fi întors pe spate
+    reveal_text: _text(800) = ""  # [[fragment]] is highlighted in red
+    back_text: _text(600) = ""  # if present, the document can be flipped
     back_label: _text(60) = ""
+    priority: Literal["critical", "high", "routine"] = "routine"
 
     @model_validator(mode="after")
     def _reveal_pair(self) -> "Clue":
         if not self.reveal_text:
             self.reveal_label = ""
         elif not self.reveal_label:
-            self.reveal_label = "Inspectează detaliile"
+            self.reveal_label = "Inspect the details"
         if not self.back_text:
             self.back_label = ""
         elif not self.back_label:
-            self.back_label = "Întoarce pe spate"
+            self.back_label = "Flip it over"
         return self
 
 
@@ -166,9 +171,9 @@ class RoomIn(Strict):
     chest: Chest | None = None
 
     def columns(self, *, only_sent: bool = False) -> dict:
-        """Valorile pentru models.Room; la editare, câmpurile netrimise rămân neschimbate."""
+        """Values for models.Room; when editing, fields that were not sent stay as they are."""
         data = self.model_dump()
-        if only_sent:  # doar la primul nivel: probele trimise își păstrează valorile implicite
+        if only_sent:  # top level only: the clues that were sent keep their defaults
             data = {key: value for key, value in data.items() if key in self.model_fields_set}
         if "clues" in data:
             data["clues_json"] = data.pop("clues")
@@ -196,19 +201,19 @@ class QuestionIn(Strict):
     def _consistent(self) -> "QuestionIn":
         if self.q_type == "free_text":
             if self.rubric is None:
-                raise ValueError("Întrebarea cu răspuns liber are nevoie de barem.")
+                raise ValueError("A free-text question needs a rubric.")
             self.options, self.correct_option_id = None, None
             return self
         self.rubric = None
         if self.q_type == "true_false":
-            self.options = [Option(id="A", text="Adevărat"), Option(id="B", text="Fals")]
+            self.options = [Option(id="A", text="True"), Option(id="B", text="False")]
         if not self.options or len(self.options) < 2:
-            raise ValueError("Adaugă cel puțin două variante.")
+            raise ValueError("Add at least two options.")
         ids = [option.id for option in self.options]
         if len(ids) != len(set(ids)):
-            raise ValueError("Variantele trebuie să aibă litere distincte.")
+            raise ValueError("Each option needs its own letter.")
         if self.correct_option_id not in ids:
-            raise ValueError("Alege varianta corectă.")
+            raise ValueError("Pick the correct option.")
         return self
 
 
@@ -216,7 +221,7 @@ class MoveIn(Strict):
     direction: Literal["up", "down"]
 
 
-# ---------- fișiere de misiune și asistent ----------
+# ---------- mission files and wizard ----------
 def _unknown_rubric_keys(rubric: object) -> list[str]:
     if not isinstance(rubric, dict):
         return []
@@ -237,7 +242,7 @@ class ImportRoom(RoomIn):
     def _known_rubric_fields(cls, value: object) -> object:
         for question in value if isinstance(value, list) else []:
             if isinstance(question, dict) and (unknown := _unknown_rubric_keys(question.get("rubric"))):
-                raise ValueError(f"Câmp necunoscut în barem: {unknown[0]}.")
+                raise ValueError(f"Unknown field in the rubric: {unknown[0]}.")
         return value
 
 
@@ -251,12 +256,12 @@ class MissionFile(Strict):
 class WizardIn(Strict):
     category: Literal["education", "corporate"]
     topic: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=100)]
-    level: Literal["incepator", "intermediar", "avansat"] = "intermediar"
-    tone: Literal["aventura", "mister", "serios"] = "mister"
+    level: Literal["beginner", "intermediate", "advanced"] = "intermediate"
+    tone: Literal["adventure", "mystery", "serious"] = "mystery"
     notions: str = Field(default="", max_length=2000)
 
 
-# ---------- sesiuni și jucători ----------
+# ---------- sessions and players ----------
 class SessionIn(Strict):
     mission_id: int
     identity_mode: Literal["anonymous", "identified"]
@@ -295,7 +300,7 @@ class AdvanceIn(Strict):
 class DiscoverIn(Strict):
     room_index: int = Field(ge=0)
     clue: int = Field(ge=0, le=2)
-    action: Literal["seen", "flipped", "revealed"] = "seen"
+    action: Literal["seen", "flipped", "revealed", "flagged", "unflagged"] = "seen"
 
 
 class ChestIn(Strict):

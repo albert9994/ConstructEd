@@ -1,4 +1,4 @@
-"""Sesiuni live, monitorizare și analiză longitudinală (doar autori)."""
+"""Live sessions, monitoring and long-term analytics (authors only)."""
 from __future__ import annotations
 
 from datetime import datetime, timezone
@@ -15,7 +15,7 @@ from models import Author, LiveSession, Mission, Player, Room, SessionParticipan
 from qr import qr_png
 from schemas import BroadcastIn, SessionIn, StatusIn
 
-router = APIRouter(prefix="/api", tags=["sesiuni"])
+router = APIRouter(prefix="/api", tags=["sessions"])
 
 _SESSION_TREE = (
     selectinload(LiveSession.mission).selectinload(Mission.rooms).selectinload(Room.questions),
@@ -26,19 +26,19 @@ _SESSION_TREE = (
 def _own_session(db: Session, author: Author, session_id: int) -> LiveSession:
     session = db.scalar(select(LiveSession).options(*_SESSION_TREE).where(LiveSession.id == session_id))
     if session is None or session.author_id != author.id:
-        raise HTTPException(404, "Sesiunea nu există.")
+        raise HTTPException(404, "Session not found.")
     return session
 
 
 def join_url(request: Request, code: str) -> str:
-    return f"{netinfo.public_base_url(request)}/intra?cod={code}"
+    return f"{netinfo.public_base_url(request)}/join?code={code}"
 
 
 @router.post("/sessions", status_code=201)
 def launch(data: SessionIn, author: CurrentAuthor, db: DB) -> dict:
     mission = db.get(Mission, data.mission_id)
     if mission is None or (mission.author_id != author.id and not mission.is_template):
-        raise HTTPException(404, "Misiunea nu există.")
+        raise HTTPException(404, "Mission not found.")
     problems = services.mission_problems(mission)
     if problems:
         raise HTTPException(422, " ".join(problems))
@@ -83,7 +83,7 @@ def live(session_id: int, request: Request, author: CurrentAuthor, db: DB) -> di
     question_count = sum(len(r.questions) for r in rooms)
 
     participants = []
-    stats: dict[int, list[float]] = {}  # question_id -> [răspunsuri, procent cumulat, greșite]
+    stats: dict[int, list[float]] = {}  # question_id -> [answers, summed ratio, failed]
     for p in session.participants:
         for s in p.submissions:
             bucket = stats.setdefault(s.question_id, [0, 0.0, 0])
@@ -105,7 +105,7 @@ def live(session_id: int, request: Request, author: CurrentAuthor, db: DB) -> di
                 "rank_badge": p.rank_badge,
             }
         )
-    # Ordine alfabetică, nu după scor: dashboard-ul poate ajunge pe videoproiector.
+    # Alphabetical, not by score: this view may end up on the projector.
     participants.sort(key=lambda item: item["display_name"].casefold())
 
     heatmap = []
@@ -114,7 +114,7 @@ def live(session_id: int, request: Request, author: CurrentAuthor, db: DB) -> di
             count, ratio, wrong = stats.get(q.id, [0, 0.0, 0])
             heatmap.append(
                 {
-                    "label": f"C{room_number}.{question_number}",
+                    "label": f"R{room_number}.{question_number}",
                     "room": room.title,
                     "prompt": q.prompt_text,
                     "q_type": q.q_type,
@@ -139,7 +139,7 @@ def live(session_id: int, request: Request, author: CurrentAuthor, db: DB) -> di
         "broadcast": services.broadcast_view(session),
         "participants": participants,
         "heatmap": heatmap,
-        # Pentru videoproiector: doar numere, fără nume și scoruri.
+        # For the projector: numbers only, no names or scores.
         "class_map": [
             {
                 "number": number,
@@ -156,7 +156,7 @@ def live(session_id: int, request: Request, author: CurrentAuthor, db: DB) -> di
 def change_status(session_id: int, data: StatusIn, author: CurrentAuthor, db: DB) -> dict:
     session = _own_session(db, author, session_id)
     if not services.set_session_status(db, session, data.status):
-        raise HTTPException(409, "Sesiunea este deja încheiată.")
+        raise HTTPException(409, "This session has already ended.")
     return {"status": session.status}
 
 
@@ -164,9 +164,9 @@ def change_status(session_id: int, data: StatusIn, author: CurrentAuthor, db: DB
 def broadcast(session_id: int, data: BroadcastIn, author: CurrentAuthor, db: DB) -> dict:
     session = _own_session(db, author, session_id)
     if session.status == "completed":
-        raise HTTPException(409, "Sesiunea s-a încheiat, nu mai are cine primi mesajul.")
+        raise HTTPException(409, "The session has ended: nobody is left to receive the message.")
     session.broadcast_text = " ".join(data.message.split())
-    session.broadcast_id = LiveSession.broadcast_id + 1  # incrementare în SQL: două click-uri nu iau același id
+    session.broadcast_id = LiveSession.broadcast_id + 1  # incremented in SQL: two clicks never share an id
     session.broadcast_at = services.utcnow()
     db.commit()
     db.refresh(session, ["broadcast_id"])
@@ -197,7 +197,7 @@ def session_qr(session_id: int, request: Request, author: CurrentAuthor, db: DB)
 def participant_report(participant_id: int, author: CurrentAuthor, db: DB) -> dict:
     participant = db.get(SessionParticipant, participant_id)
     if participant is None or participant.session.author_id != author.id:
-        raise HTTPException(404, "Participantul nu există.")
+        raise HTTPException(404, "Participant not found.")
     return services.build_report(participant, is_author_view=True)
 
 
@@ -218,7 +218,7 @@ def _own_participations(db: Session, author: Author, player_id: int | None = Non
 
 
 def _declared_name(items: list[SessionParticipant]) -> str | None:
-    """Numele real doar din sesiunile identificate ale acestui autor, niciodată din ale altora."""
+    """Real name only from this author's identified sessions, never from anyone else's."""
     names = [p.display_name for p in items if p.session.identity_mode == "identified"]
     return names[-1] if names else None
 
@@ -251,7 +251,7 @@ def player_history(player_id: int, author: CurrentAuthor, db: DB) -> dict:
     items = _own_participations(db, author, player_id)
     player = db.get(Player, player_id)
     if player is None or not items:
-        raise HTTPException(404, "Jucătorul nu a participat la sesiunile tale.")
+        raise HTTPException(404, "This player has not joined any of your sessions.")
 
     runs = []
     competencies: dict[str, list[dict]] = {}

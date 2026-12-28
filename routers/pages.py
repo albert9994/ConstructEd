@@ -1,4 +1,4 @@
-"""Paginile HTML. Datele se încarcă din API; aici doar verificăm accesul."""
+"""HTML pages. Data is loaded from the API; only access is checked here."""
 from __future__ import annotations
 
 import os
@@ -21,16 +21,16 @@ def render(request: Request, name: str, status_code: int = 200, **context) -> HT
 def _author_page(request: Request, db, name: str, **context):
     author = author_from_request(request, db)
     if author is None:
-        return RedirectResponse("/autor", status_code=303)
+        return RedirectResponse("/host", status_code=303)
     return render(request, name, author=author, **context)
 
 
 @router.get("/")
 def home(request: Request):
-    return render(request, "index.html")
+    return render(request, "index.html", demo_mode=config.DEMO_MODE)
 
 
-@router.get("/autor")
+@router.get("/host")
 def auth_page(request: Request, db: DB):
     if author_from_request(request, db):
         return RedirectResponse("/dashboard", status_code=303)
@@ -44,57 +44,57 @@ def dashboard(request: Request, db: DB):
     return _author_page(request, db, "dashboard.html", nav="missions", has_ai=has_ai)
 
 
-@router.get("/misiuni/{mission_id}")
+@router.get("/missions/{mission_id}")
 def editor(mission_id: int, request: Request, db: DB):
     return _author_page(request, db, "editor.html", nav="missions", mission_id=mission_id)
 
 
-@router.get("/sesiuni")
+@router.get("/sessions")
 def sessions(request: Request, db: DB):
     return _author_page(request, db, "sessions.html", nav="sessions")
 
 
-@router.get("/sesiuni/{session_id}")
+@router.get("/sessions/{session_id}")
 def live(session_id: int, request: Request, db: DB):
     return _author_page(request, db, "live.html", nav="sessions", session_id=session_id)
 
 
-@router.get("/sesiuni/{session_id}/proiector")
+@router.get("/sessions/{session_id}/projector")
 def projector(session_id: int, request: Request, db: DB):
     return _author_page(request, db, "projector.html", nav="sessions", session_id=session_id)
 
 
-@router.get("/jucatori")
+@router.get("/players")
 def players(request: Request, db: DB):
     return _author_page(request, db, "players.html", nav="players")
 
 
-@router.get("/jucatori/{player_id}")
+@router.get("/players/{player_id}")
 def player_detail(player_id: int, request: Request, db: DB):
     return _author_page(request, db, "player_detail.html", nav="players", player_id=player_id)
 
 
-@router.get("/rezultate/{participant_id}")
+@router.get("/results/{participant_id}")
 def author_report(participant_id: int, request: Request, db: DB):
     return _author_page(
         request, db, "report.html", nav="players", report_url=f"/api/participants/{participant_id}/report"
     )
 
 
-@router.get("/intra")
+@router.get("/join")
 def join_page(request: Request):
     return render(request, "join.html")
 
 
-@router.get("/joc/{participant_id}")
+@router.get("/play/{participant_id}")
 def play_page(participant_id: int, request: Request, db: DB):
     if player_from_request(request, db) is None:
-        return RedirectResponse("/intra", status_code=303)
+        return RedirectResponse("/join", status_code=303)
     return render(request, "play.html", participant_id=participant_id)
 
 
-@router.get("/raport/{participant_id}")
+@router.get("/report/{participant_id}")
 def report_page(participant_id: int, request: Request, db: DB):
     if player_from_request(request, db) is None:
-        return RedirectResponse("/intra", status_code=303)
+        return RedirectResponse("/join", status_code=303)
     return render(request, "report.html", nav=None, author=None, report_url=f"/api/play/{participant_id}/report")

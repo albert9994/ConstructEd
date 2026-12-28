@@ -1,4 +1,4 @@
-"""Înregistrare și autentificare pentru autori (profesor / HR)."""
+"""Sign-up and sign-in for authors (teacher / HR)."""
 from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException, Request, Response
@@ -13,8 +13,8 @@ from schemas import LoginIn, RegisterIn
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
-# Hash folosit când emailul nu există, ca răspunsul să dureze la fel.
-_DUMMY_HASH = security.hash_password("parola-inexistenta")
+# Hash used when the email does not exist, so both answers take the same time.
+_DUMMY_HASH = security.hash_password("no-such-password")
 
 
 def _view(author: Author) -> dict:
@@ -24,7 +24,7 @@ def _view(author: Author) -> dict:
 @router.post("/register", status_code=201)
 def register(data: RegisterIn, request: Request, response: Response, db: DB) -> dict:
     if not config.ALLOW_REGISTRATION:
-        raise HTTPException(403, "Crearea de conturi este închisă de administrator.")
+        raise HTTPException(403, "The administrator has closed account creation.")
     author = Author(
         email=data.email,
         password_hash=security.hash_password(data.password),
@@ -36,7 +36,7 @@ def register(data: RegisterIn, request: Request, response: Response, db: DB) -> 
         db.commit()
     except IntegrityError:
         db.rollback()
-        raise HTTPException(409, "Există deja un cont cu acest email.") from None
+        raise HTTPException(409, "An account with this email already exists.") from None
     security.set_login_cookie(request, response, "author", author.id)
     return _view(author)
 
@@ -49,7 +49,7 @@ def login(data: LoginIn, request: Request, response: Response, db: DB) -> dict:
     if author and not config.DEMO_MODE and author.email == config.DEMO_EMAIL:
         valid = False
     if not (author and valid):
-        raise HTTPException(401, "Email sau parolă greșită.")
+        raise HTTPException(401, "Wrong email or password.")
     security.login_failures.refund(request, attempt)
     security.set_login_cookie(request, response, "author", author.id)
     return _view(author)

@@ -1,7 +1,7 @@
-"""ConstructEd: misiuni interactive pentru clasă și simulări de criză pentru L&D.
+"""ConstructEd: playable missions for classrooms and crisis simulations for L&D.
 
-Pornire (accesibil și de pe telefoane din aceeași rețea):  python main.py
-Dezvoltare (doar pe acest calculator):                      uvicorn main:app --reload
+Run (also reachable from phones on the same network):  python main.py
+Development (this computer only):                      uvicorn main:app --reload
 """
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 import config
 import seed
 from database import init_db
-from routers import auth, missions, pages, player, sessions
+from routers import auth, demo, missions, pages, player, sessions
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 
@@ -28,28 +28,27 @@ logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(messag
 async def lifespan(_app: FastAPI):
     init_db()
     seed.seed_if_empty()
-    seed.upgrade_demo_content()
-    seed.add_missing_templates()
+    seed.ensure_demo_host()
     yield
 
 
-# Fără /docs și /openapi.json: paginile acelea încarcă scripturi de pe un CDN și expun toată schema API-ului.
+# No /docs or /openapi.json: those pages load scripts from a CDN and expose the whole API schema.
 app = FastAPI(title="ConstructEd", version="1.0.0", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 app.mount("/static", StaticFiles(directory=config.BASE_DIR / "static"), name="static")
-for module in (auth, missions, sessions, player, pages):
+for module in (auth, demo, missions, sessions, player, pages):
     app.include_router(module.router)
 
 
 @app.middleware("http")
 async def same_origin_and_headers(request: Request, call_next):
-    # Protecție CSRF: cererile care modifică date trebuie să vină din aceeași origine.
+    # CSRF protection: requests that change data must come from the same origin.
     if request.method not in {"GET", "HEAD", "OPTIONS"}:
         origin = request.headers.get("origin")
         if origin and urlsplit(origin).netloc != request.headers.get("host"):
-            return JSONResponse({"detail": "Cerere respinsă: origine străină."}, status_code=403)
+            return JSONResponse({"detail": "Request refused: foreign origin."}, status_code=403)
     nonce = request.state.csp_nonce = secrets.token_urlsafe(16)
     response = await call_next(request)
-    # A doua barieră contra XSS: rulează doar scripturile noastre, nimic injectat în pagină.
+    # Second barrier against XSS: only our own scripts run, nothing injected into the page.
     response.headers.setdefault(
         "Content-Security-Policy",
         f"default-src 'self'; script-src 'self' 'nonce-{nonce}'; style-src 'self' 'unsafe-inline'; "
@@ -65,7 +64,7 @@ async def same_origin_and_headers(request: Request, call_next):
 
 @app.exception_handler(RequestValidationError)
 async def validation_error(_request: Request, exc: RequestValidationError) -> JSONResponse:
-    """Mesaj scurt, pe care interfața îl poate afișa direct."""
+    """A short message the interface can show as is."""
     messages = []
     for error in exc.errors():
         field = " › ".join(str(part) for part in error["loc"] if part != "body")
@@ -83,8 +82,8 @@ async def http_error(request: Request, exc: StarletteHTTPException):
 
 @app.exception_handler(OverflowError)
 async def id_out_of_range(_request: Request, _exc: OverflowError) -> JSONResponse:
-    """Un ID mai mare decât încape în SQLite nu poate exista."""
-    return JSONResponse({"detail": "Identificator inexistent."}, status_code=404)
+    """An ID larger than SQLite can hold cannot exist."""
+    return JSONResponse({"detail": "No such item."}, status_code=404)
 
 
 @app.get("/health", include_in_schema=False)
@@ -98,7 +97,7 @@ if __name__ == "__main__":
     import netinfo
 
     address = netinfo.lan_ip()
-    print(f"\n  ConstructEd\n  Pe acest calculator:  http://localhost:{config.PORT}")
+    print(f"\n  ConstructEd\n  On this computer:  http://localhost:{config.PORT}")
     if address and config.HOST == "0.0.0.0":
-        print(f"  De pe telefoane:      http://{address}:{config.PORT}\n")
+        print(f"  From phones:       http://{address}:{config.PORT}\n")
     uvicorn.run(app, host=config.HOST, port=config.PORT)

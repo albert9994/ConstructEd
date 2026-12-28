@@ -1,8 +1,8 @@
 {% extends "author_base.html" %}
-{% block title %}Sesiuni live · ConstructEd{% endblock %}
+{% block title %}Live sessions | ConstructEd{% endblock %}
 {% block main %}
-<h1 class="mt-0 text-3xl font-extrabold">Sesiuni live</h1>
-<div class="card overflow-x-auto"><table class="table stack"><thead><tr><th>Cod</th><th>Misiune</th><th>Mod</th><th>Stare</th><th>Jucători</th><th>Data</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+<h1 class="mt-0 text-3xl font-bold">Live sessions</h1>
+<div class="card overflow-x-auto"><table class="table stack"><thead><tr><th>Code</th><th>Mission</th><th>Mode</th><th>Status</th><th>Players</th><th>Date</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
 {% endblock %}
 {% block scripts %}
 <script nonce="{{ request.state.csp_nonce }}">
@@ -10,8 +10,8 @@
     $("#rows").innerHTML = sessions.map((s) => `<tr>
       <td class="font-mono font-bold">${esc(s.session_code)}</td><td>${esc(s.mission_title)}</td><td>${MODE[s.identity_mode]}</td>
       <td>${statusTag(s.status)}</td><td>${s.participant_count}</td><td class="whitespace-nowrap">${formatDate(s.created_at)}</td>
-      <td><a class="btn btn-sm" href="/sesiuni/${s.id}">Deschide</a></td></tr>`).join("")
-      || '<tr><td colspan="7" class="muted">Nicio sesiune încă. Lansează una din pagina Misiuni.</td></tr>';
+      <td><a class="btn btn-sm" href="/sessions/${s.id}">Open</a></td></tr>`).join("")
+      || '<tr><td colspan="7" class="muted">No sessions yet. Launch one from the Missions page.</td></tr>';
   }).catch(showError);
 </script>
 {% endblock %}

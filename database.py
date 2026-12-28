@@ -1,4 +1,4 @@
-"""Motorul SQLite, sesiunea SQLAlchemy și inițializarea automată a schemei."""
+"""SQLite engine, SQLAlchemy session and automatic schema setup."""
 from __future__ import annotations
 
 from collections.abc import Iterator
@@ -14,7 +14,7 @@ SCHEMA_VERSION = 4
 engine = create_engine(
     config.DATABASE_URL,
     connect_args={"check_same_thread": False, "timeout": 15},
-    # O clasă întreagă face polling simultan: pool-ul implicit (5+10) ar fi prea mic.
+    # A whole room polls at once: the default pool (5+10) would be too small.
     pool_size=20,
     max_overflow=40,
 )
@@ -37,7 +37,7 @@ class Base(DeclarativeBase):
 
 
 def utcnow() -> datetime:
-    """UTC fără tzinfo (SQLite nu păstrează fusul orar)."""
+    """UTC without tzinfo (SQLite does not keep time zones)."""
     return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
@@ -46,7 +46,7 @@ def get_db() -> Iterator[Session]:
         yield session
 
 
-# Coloane adăugate după prima versiune: {tabel: {coloană: definiție SQL}}.
+# Columns added after the first version: {table: {column: SQL definition}}.
 ADDED_COLUMNS = {
     "rooms": {
         "clues_json": "JSON",
@@ -65,11 +65,11 @@ ADDED_COLUMNS = {
 
 
 def init_db() -> None:
-    """Creează tabelele lipsă și adaugă coloanele lipsă în bazele existente, fără a șterge date.
+    """Create missing tables and add missing columns to existing databases without deleting data.
 
-    Se verifică fiecare coloană în parte, deci rularea repetată (sau întreruptă) e sigură.
+    Each column is checked on its own, so running it again (or after an interruption) is safe.
     """
-    import models  # noqa: F401  (înregistrează tabelele)
+    import models  # noqa: F401  (registers the tables)
 
     Base.metadata.create_all(engine)
     with engine.begin() as connection:

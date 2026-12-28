@@ -1,4 +1,4 @@
-"""Dependențe FastAPI comune."""
+"""Shared FastAPI dependencies."""
 from __future__ import annotations
 
 from typing import Annotated
@@ -11,7 +11,7 @@ import security
 from database import get_db
 from models import Author, Player
 
-# scope="function": conexiunea se eliberează înainte de trimiterea răspunsului (rețele lente de telefon).
+# scope="function": the connection is released before the response is sent (slow phone networks).
 DB = Annotated[Session, Depends(get_db, scope="function")]
 
 
@@ -31,14 +31,14 @@ def player_from_request(request: Request, db: Session) -> Player | None:
 def require_author(request: Request, db: DB) -> Author:
     author = author_from_request(request, db)
     if author is None:
-        raise HTTPException(401, "Autentifică-te ca autor pentru a continua.")
+        raise HTTPException(401, "Sign in as a facilitator to continue.")
     return author
 
 
 def require_player(request: Request, db: DB) -> Player:
     player = player_from_request(request, db)
     if player is None:
-        raise HTTPException(401, "Intră din nou cu PIN-ul tău.")
+        raise HTTPException(401, "Sign in again with your PIN.")
     return player
 
 

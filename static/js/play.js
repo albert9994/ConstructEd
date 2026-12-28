@@ -1,19 +1,23 @@
-/* Ecranul de joc: scenă cu obiecte, inventar, cufăr cu cifru, lacăte rezolvate pe rând și deblocarea camerei. */
+/* The game screen: live mission header, scene and evidence, inventory, combination lock, gates solved in turn and the room unlock. */
 "use strict";
 
 const participantId = $("#stage").dataset.participant;
 const base = "/api/play/" + participantId;
-const STEP_NAME = { mcq: "Decizie", true_false: "Verificare rapidă", free_text: "Mesajul de deblocare" };
+const STEP_NAME = { mcq: "Decision", true_false: "Quick check", free_text: "Unlock message" };
+const KIND_LABEL = { note: "Note", email: "Email", message: "Message", policy: "Policy", boarding_pass: "Boarding pass", voucher: "Voucher", tag: "Tag", board: "Board", log: "System log" };
+const PRIORITY_LABEL = { critical: "Critical", high: "High", routine: "Routine" };
 
 let state = null;
 let clockStart = 0;
-let holdFeedback = null;    // întrebarea al cărei feedback e încă pe ecran
+let holdFeedback = null;    // question whose feedback is still on screen
 let overlayDismissed = false;
 let hintOpen = false;
-let openItem = null;        // indexul probei din fereastra de inspecție
-let dials = [];             // cifrele de pe rotițele cufărului
+let lastPhase = null;       // timer phase, to react only when it changes
+let lastScore = null;
+let openItem = null;        // index of the evidence open in the viewer
+let dials = [];             // digits on the lock dials
 let chestMessage = "";
-let pendingSave = Promise.resolve(); // salvările de inventar, în ordine
+let pendingSave = Promise.resolve(); // evidence saves, in order
 
 const draftKey = (questionId) => `ce-draft-${participantId}-${questionId}`;
 const isCrisis = () => state.mission.category === "corporate";
@@ -22,48 +26,81 @@ const found = (kind, index) => state.room.found[kind].includes(index);
 const roomComplete = () => state.room.questions.every((q) => q.submission);
 const roomScore = () => state.room.questions.reduce((sum, q) => sum + (q.submission?.score || 0), 0);
 const roomMax = () => state.room.questions.reduce((sum, q) => sum + q.points, 0);
-const advanceLabel = () => (state.room_index + 1 === state.room_count ? "Vezi dosarul final" : "Avansează la camera următoare");
+const advanceLabel = () => (state.room_index + 1 === state.room_count ? "See the final debrief" : "Move to the next room");
 
-/* Câte indicii a deschis deja jucătorul în camera curentă (doar o comoditate locală). */
+/* How many hints the player has opened in this room (a local convenience only). */
 const hintKey = (what) => `ce-hint-${participantId}-${state.room_index}-${what}`;
 const hintLevel = (what) => Number(store.get(hintKey(what)) || 0);
 
-/* ---------- antet ---------- */
+/* ---------- live mission header ---------- */
+function statusChip() {
+  const [kind, label] = state.status === "paused" ? ["paused", "Paused"]
+    : roomComplete() ? ["done", isCrisis() ? "Stabilised" : "Room cleared"]
+    : isCrisis() ? ["live", "Incident live"] : ["open", "Case open"];
+  $("#badge").className = "status status-" + kind;
+  $("#badge").innerHTML = `<span class="dot"></span>${label}`;
+}
+
+function stageHTML(index) {
+  const done = index < state.room_index || state.completed;
+  const current = index === state.room_index && !done;
+  const pips = current
+    ? state.room.questions.map((q) => `<span class="pip ${q.submission ? "is-solved" : ""}"></span>`).join("")
+    : '<span class="pip"></span>';
+  const stateName = done ? "cleared" : current ? "in progress" : "locked";
+  return `<li class="stage-step ${done ? "is-done" : current ? "is-current" : ""}" ${current ? 'aria-current="step"' : ""}>
+    <span class="stage-pips" aria-hidden="true">${pips}</span>
+    <span class="stage-name">${icon(done ? "check" : current ? "bolt" : "lock")}Room ${index + 1}<span class="sr-only">, ${stateName}</span></span></li>`;
+}
+
 function renderHeader() {
   document.body.dataset.theme = state.mission.category;
-  $("#badge").className = "badge " + (isCrisis() ? "badge-incident" : "badge-dossier");
-  $("#badge").innerHTML = isCrisis() ? '<span class="pulse-dot"></span>INCIDENT ACTIV' : `${icon("folder")}Dosar deschis`;
+  statusChip();
   $("#who").textContent = state.display_name;
-  $("#score").textContent = `${formatScore(state.score)} / ${formatScore(state.max_score)} p`;
-  $("#map").innerHTML = Array.from({ length: state.room_count }, (_, i) => {
-    const kind = i < state.room_index || state.completed ? "done" : i === state.room_index ? "current" : "locked";
-    const [glyph, label] = { done: ["check", "rezolvată"], current: ["bolt", "în lucru"], locked: ["lock", "încuiată"] }[kind];
-    return `<li class="node is-${kind}" ${kind === "current" ? 'aria-current="step"' : ""}>
-      <span class="node-dot">${icon(glyph)}</span><span>Camera ${i + 1}<span class="sr-only">, ${label}</span></span></li>`;
-  }).join("");
+  $("#score").textContent = formatScore(state.score);
+  $("#score-max").textContent = `of ${formatScore(state.max_score)} pts`;
+  if (lastScore !== null && state.score > lastScore) replay($("#score-box"), "bump");
+  lastScore = state.score;
+  $("#map").innerHTML = Array.from({ length: state.room_count }, (_, i) => stageHTML(i)).join("");
   tick();
 }
 
-function renderMute() {
-  $("#mute").innerHTML = icon(sound.muted ? "mute" : "sound");
-  $("#mute").setAttribute("aria-pressed", String(sound.muted));
-  $("#mute").setAttribute("aria-label", sound.muted ? "Pornește sunetul" : "Oprește sunetul");
+/* Restarts a one-shot CSS animation. */
+function replay(element, name) {
+  element.classList.remove(name);
+  void element.offsetWidth;
+  element.classList.add(name);
 }
 
+function renderMute() {
+  $("#mute").innerHTML = `${icon(sound.muted ? "mute" : "sound")}<span>${sound.muted ? "Muted" : "SFX on"}</span>`;
+  $("#mute").setAttribute("aria-pressed", String(sound.muted));
+  $("#mute").setAttribute("aria-label", sound.muted ? "Muted. Turn sound effects on" : "SFX on. Mute sound effects");
+}
+
+/* The clock is a guide: past zero it counts overtime and never blocks anything. */
 function tick() {
   if (!state) return;
-  const left = state.mission.estimated_minutes * 60 - Math.floor((Date.now() - clockStart) / 1000);
+  const total = state.mission.estimated_minutes * 60;
+  const left = total - Math.floor((Date.now() - clockStart) / 1000);
   const abs = Math.abs(left);
-  const text = `${Math.floor(abs / 60)}:${String(abs % 60).padStart(2, "0")}`;
-  // Orientativ: după expirare numără peste timp, dar nu blochează nimic.
+  const text = `${String(Math.floor(abs / 60)).padStart(2, "0")}:${String(abs % 60).padStart(2, "0")}`;
+  const phase = left < 0 ? "overtime" : left <= total * 0.2 ? "critical" : left <= total * 0.5 ? "warn" : "calm";
   $("#timer").textContent = left >= 0 ? text : "+" + text;
-  $("#timer").className = "tag" + (left < 0 ? " tag-warn" : "");
+  $("#timer-label").textContent = left >= 0 ? "time left" : "over time";
+  $("#fuse").style.transform = `scaleX(${left < 0 ? 1 : left / total})`;
+  if (phase === lastPhase) return;
+  $("#hud").dataset.phase = phase;
+  if (lastPhase !== null) {
+    replay($("#hud"), "phase-change");
+    sound.alert();
+  }
+  lastPhase = phase;
 }
 
 /* ---------- camera ---------- */
 function briefHTML() {
   return `<section class="brief">
-    <p class="brief-tab">Camera ${state.room_index + 1} din ${state.room_count}</p>
     <h1 class="stage-title">${esc(state.room.title)}</h1>
     ${sceneHTML()}
     <p class="story">${esc(state.room.story)}</p></section>`;
@@ -82,28 +119,68 @@ function sceneHTML() {
   const spots = clues.map((clue, i) => {
     const seen = found("seen", i);
     return hotspotHTML(i, `data-clue-index="${i}"`, propArt(clue.prop || DEFAULT_PROP[clue.kind]), clue.title,
-      seen ? "Inspectat ✓" : "", seen ? "is-found" : "");
+      seen ? "Inspected ✓" : "", seen ? "is-found" : "");
   });
   if (chest) {
     spots.push(hotspotHTML(CHEST_SLOT, "data-open-chest", chestArt(chest.kind, chest.open), chest.title,
-      chest.open ? "Deschis ✓" : "Încuiat", "is-chest " + (chest.open ? "is-found is-open" : "")));
+      chest.open ? "Open ✓" : "Locked", "is-chest " + (chest.open ? "is-found is-open" : "")));
   }
-  return `<div class="scene-box" role="group" aria-label="Scena camerei">
+  return `<div class="scene-box" role="group" aria-label="Room scene">
     <div class="scene">${sceneArt(scene)}${spots.join("")}</div>
-    <p class="scene-tip">Atinge obiectele ca să le examinezi. Ce descoperi intră în inventar.</p></div>`;
+    <p class="scene-tip">Tap objects to inspect them. What you find goes into your inventory.</p></div>`;
 }
 
 function hintHTML() {
   const hints = state.room.hints;
   if (!hints.length) return "";
   const level = Math.min(hintLevel("room"), hints.length);
-  return `<details class="hint" ${hintOpen ? "open" : ""}><summary>${icon("bulb")}Cere un indiciu</summary>
-    ${hints.slice(0, level).map((text, i) => `<p><b>Indiciul ${i + 1}.</b> ${esc(text)}</p>`).join("")}
-    ${level < hints.length ? `<button type="button" class="btn btn-sm mb-3" data-room-hint>${level ? "Vreau un indiciu mai concret" : "Arată indiciul 1"}</button>` : ""}
+  return `<details class="hint" ${hintOpen ? "open" : ""}><summary>${icon("bulb")}Request a hint</summary>
+    ${hints.slice(0, level).map((text, i) => `<p><b>Hint ${i + 1}.</b> ${esc(text)}</p>`).join("")}
+    ${level < hints.length ? `<button type="button" class="btn btn-sm mb-3" data-room-hint>${level ? "Give me a more specific hint" : "Show hint 1"}</button>` : ""}
   </details>`;
 }
 
-/* ---------- inventar ---------- */
+/* ---------- evidence cards ---------- */
+function evidenceItem(clue, i) {
+  const seen = found("seen", i);
+  const flagged = found("flagged", i);
+  const priority = clue.priority || "routine";
+  return `<li class="evidence prio-${esc(priority)} ${seen ? "is-inspected" : "is-unread"} ${flagged ? "is-flagged" : ""}" id="ev-${i}">
+    <button type="button" class="evidence-open" data-clue-index="${i}" data-card>
+      <span class="ev-icon">${icon(clue.kind)}</span>
+      <span class="ev-text"><b>${esc(clue.title)}</b>
+        <span class="ev-meta"><span class="prio-badge">${PRIORITY_LABEL[priority]}</span>${KIND_LABEL[clue.kind] || "File"}</span></span>
+      <span class="ev-state">${flagged ? "Flagged" : seen ? "Inspected" : "Unread"}</span></button>
+    <button type="button" class="ev-flag" data-flag="${i}" aria-pressed="${flagged}" aria-label="Flag ${esc(clue.title)}">${icon("flag")}</button></li>`;
+}
+
+function unreadLabel() {
+  const unread = state.room.clues.filter((_, i) => !found("seen", i)).length;
+  return unread ? `${unread} unread` : "All inspected";
+}
+
+function evidenceHTML() {
+  if (!state.room.clues.length) return "";
+  return `<section class="evidence-box" aria-labelledby="ev-title">
+    <h2 class="evidence-title" id="ev-title">${isCrisis() ? "Incoming intel" : "Evidence"}<span id="ev-unread">${unreadLabel()}</span></h2>
+    <ul class="evidence-list">${state.room.clues.map(evidenceItem).join("")}</ul></section>`;
+}
+
+/* Updates one card and its scene object, leaving the rest of the screen (and any typing) alone. */
+function refreshEvidence(index, animate = false) {
+  const card = $("#ev-" + index);
+  if (card) {
+    const held = card.contains(document.activeElement) && document.activeElement.dataset.flag !== undefined;
+    card.outerHTML = evidenceItem(state.room.clues[index], index);
+    if (held) $(`#ev-${index} .ev-flag`).focus();
+    if (animate) $("#ev-" + index).classList.add("just-read");
+    $("#ev-unread").textContent = unreadLabel();
+  }
+  const spot = $(`.hotspot[data-clue-index="${index}"]`);
+  if (spot && found("seen", index)) { spot.classList.add("is-found"); $(".spot-badge", spot).textContent = "Inspected ✓"; }
+}
+
+/* ---------- inventory ---------- */
 function inventoryItems() {
   const items = state.room.clues
     .map((clue, i) => ({ id: String(i), title: clue.title, glyph: clue.kind, seen: found("seen", i) }))
@@ -115,84 +192,86 @@ function inventoryItems() {
 const itemButtons = (items) => items.map((item) =>
   `<button type="button" class="inv-item" data-item="${item.id}">${icon(item.glyph)}<span>${esc(item.title)}</span></button>`).join("");
 
-/* Actualizează doar inventarul, ca textul sau varianta aleasă să rămână neatinse. */
+/* Updates only the inventory, so typed text and the chosen option stay untouched. */
 function renderInventory() {
   const items = inventoryItems();
   const bar = $("#inventory");
   bar.hidden = !state.room.clues.length && !state.room.chest;
   $("#inv-count").textContent = items.length;
-  $("#inv-items").innerHTML = items.length ? itemButtons(items) : '<p class="inv-empty">Gol deocamdată: atinge obiectele din scenă.</p>';
+  $("#inv-items").innerHTML = items.length ? itemButtons(items) : '<p class="inv-empty">Empty so far: inspect the evidence.</p>';
   $$("[data-console-inv]").forEach((box) => {
     box.hidden = !items.length;
-    box.innerHTML = `<span>Probele tale:</span>${itemButtons(items)}`;
+    box.innerHTML = `<span>Your evidence:</span>${itemButtons(items)}`;
   });
 }
 
-/* ---------- lacăte ---------- */
+/* ---------- gates ---------- */
 function answerForm(question, isLast) {
   if (question.q_type !== "free_text") {
     return `<form data-question="${question.id}" class="grid gap-2">
       ${question.options.map((o) => `<label class="choice"><input type="radio" name="answer" value="${esc(o.id)}" required><span>${esc(o.text)}</span></label>`).join("")}
-      <button class="btn btn-lg btn-primary mt-1">Verifică și deblochează</button></form>`;
+      <button class="btn btn-lg btn-primary mt-1">Lock in the answer</button></form>`;
   }
-  const title = question.console_title || (isCrisis() ? "Terminal de raportare" : "Consolă de mesaje");
+  const title = question.console_title || (isCrisis() ? "Reporting terminal" : "Message console");
   return `<form data-question="${question.id}" class="console">
     <div class="console-head">${icon(isCrisis() ? "terminal" : "email")}<b>${esc(title)}</b></div>
     <div class="console-inventory" data-console-inv></div>
-    <label class="sr-only" for="a-${question.id}">Răspunsul tău</label>
-    <textarea id="a-${question.id}" name="answer" maxlength="4000" required placeholder="Scrie mesajul aici…">${esc(store.get(draftKey(question.id)) || "")}</textarea>
-    <div class="console-foot"><span class="wc" data-count aria-live="polite"></span><span>O singură trimitere</span></div>
-    <div class="console-send"><button class="btn btn-lg btn-primary">${isLast ? "Trimite și deblochează camera" : "Trimite și deblochează lacătul"}</button></div></form>`;
+    <label class="sr-only" for="a-${question.id}">Your answer</label>
+    <textarea id="a-${question.id}" name="answer" maxlength="4000" required placeholder="Write your message here…">${esc(store.get(draftKey(question.id)) || "")}</textarea>
+    <div class="console-foot"><span class="wc" data-count aria-live="polite"></span><span>One transmission only</span></div>
+    <div class="console-send"><button class="btn btn-lg btn-primary">${isLast ? "Transmit and clear the room" : "Transmit and open the gate"}</button></div></form>`;
 }
 
 function lockHead(question, index, { glyph, stateText, points }) {
   const last = index === state.room.questions.length - 1 && index > 0;
   return `<span class="lock-icon">${icon(glyph)}</span>
-    <span class="grid"><h2>${last ? "Lacătul final" : "Lacătul " + (index + 1)}: ${STEP_NAME[question.q_type]}</h2><span class="lock-state">${stateText}</span></span>
+    <span class="grid"><h2>${last ? "Final gate" : "Gate " + (index + 1)}: ${STEP_NAME[question.q_type]}</h2><span class="lock-state">${stateText}</span></span>
     <span class="lock-points">${points}</span>`;
 }
 
 function lockHTML(question, index, currentId) {
   const sub = question.submission;
   const isLast = index === state.room.questions.length - 1;
-  const worth = plural(question.points, "punct", "puncte");
+  const worth = plural(question.points, "point", "points");
   if (!sub && (question.locked || question.id !== currentId)) {
     const waiting = question.needs_chest
-      ? `<div class="lock-body"><button type="button" class="btn" data-open-chest>${icon("key")}Deschide: ${esc(state.room.chest.title)}</button></div>` : "";
+      ? `<div class="lock-body"><button type="button" class="btn" data-open-chest>${icon("key")}Open: ${esc(state.room.chest.title)}</button></div>` : "";
     return `<li class="lock is-locked ${question.needs_chest ? "needs-chest" : ""}" id="q-${question.id}"><div class="lock-head">
-      ${lockHead(question, index, { glyph: "lock", stateText: question.needs_chest ? "Blocat: mai întâi cufărul" : "Blocat", points: worth })}</div>${waiting}</li>`;
+      ${lockHead(question, index, { glyph: "lock", stateText: question.needs_chest ? "Sealed: crack the code first" : "Sealed", points: worth })}</div>${waiting}</li>`;
   }
   if (!sub) {
     return `<li class="lock is-active" id="q-${question.id}">
-      <div class="lock-head">${lockHead(question, index, { glyph: "bolt", stateText: "Activ", points: worth })}</div>
+      <div class="lock-head">${lockHead(question, index, { glyph: "bolt", stateText: "Active", points: worth })}</div>
       <div class="lock-body"><p class="prompt">${esc(question.prompt)}</p>${answerForm(question, isLast)}</div></li>`;
   }
   const partial = sub.score < sub.max_score ? "is-partial" : "";
-  const head = lockHead(question, index, { glyph: "unlock", stateText: "Deblocat", points: `${formatScore(sub.score)} / ${formatScore(sub.max_score)} p` });
+  const head = lockHead(question, index, { glyph: "unlock", stateText: "Resolved", points: `${formatScore(sub.score)} / ${formatScore(sub.max_score)} pts` });
   const body = `<p class="prompt">${esc(question.prompt)}</p>${feedbackHTML(sub)}`;
   if (question.id !== currentId) {
     return `<li class="lock is-open ${partial}" id="q-${question.id}"><details><summary class="lock-head">${head}</summary>
       <div class="lock-body">${body}</div></details></li>`;
   }
-  const next = !roomComplete() ? "Treci la lacătul următor" : isCrisis() ? "Încheie etapa" : "Deschide ușa";
+  const next = !roomComplete() ? "Go to the next gate" : isCrisis() ? "Close this stage" : "Open the door";
+  const [stamp, tone] = sub.score >= sub.max_score ? ["Cleared", ""] : sub.is_passed ? ["Passed", "is-partial"]
+    : sub.score > 0 ? ["Partial", "is-partial"] : ["Missed", "is-missed"];
   return `<li class="lock is-open just-unlocked ${partial}" id="q-${question.id}"><div class="lock-head">${head}</div>
-    <div class="lock-body">${body}<p class="points-won" role="status">+${formatScore(sub.score)} din ${plural(sub.max_score, "punct", "puncte")}</p>
+    <div class="lock-body"><p class="m-0 stamp ${tone}">${stamp}</p>${body}<p class="points-won" role="status">+${formatScore(sub.score)} of ${plural(sub.max_score, "point", "points")}</p>
     <button class="btn btn-lg btn-primary" data-continue>${next}</button></div></li>`;
 }
 
 function render() {
   renderHeader();
   $("#paused").hidden = state.status !== "paused";
-  if (state.completed || state.status === "completed") { location.href = "/raport/" + participantId; return; }
+  if (state.completed || state.status === "completed") { location.href = "/report/" + participantId; return; }
 
   const questions = state.room.questions;
   const currentId = holdFeedback ?? questions.find((q) => !q.submission)?.id;
-  let html = briefHTML() + hintHTML()
-    + `<ol class="locks" aria-label="Lacătele camerei">${questions.map((q, i) => lockHTML(q, i, currentId)).join("")}</ol>`;
+  let html = briefHTML() + evidenceHTML() + hintHTML()
+    + `<ol class="locks" aria-label="Room gates">${questions.map((q, i) => lockHTML(q, i, currentId)).join("")}</ol>`;
   if (currentId === undefined) {
     html += `<section class="card grid gap-3 text-center" id="room-done">
-      <h2 class="m-0 text-lg font-extrabold">Toate lacătele sunt deschise</h2>
-      <p class="m-0 text-2xl font-extrabold">${formatScore(roomScore())} / ${plural(roomMax(), "punct", "puncte")}</p>
+      <h2 class="m-0 text-lg font-bold">Every gate is open</h2>
+      <p class="m-0 text-2xl font-bold mono">${formatScore(roomScore())} / ${plural(roomMax(), "point", "points")}</p>
       <button class="btn btn-lg btn-primary" data-advance>${advanceLabel()}</button></section>`;
   }
   $("#stage").innerHTML = html;
@@ -201,28 +280,28 @@ function render() {
   if (currentId === undefined && !overlayDismissed) showOverlay();
 }
 
-/* ---------- camera deblocată ---------- */
+/* ---------- room unlocked ---------- */
 function showOverlay() {
   const dialog = $("#unlock");
   if (state.status === "paused" || dialog.open) return;
   const safe = state.room.chest?.open
-    ? `<p class="m-0 tag tag-ok">${esc(state.room.chest.title)}: deschis${state.room.chest.helped ? " cu ajutor" : ""}</p>` : "";
+    ? `<p class="m-0 tag tag-ok">${esc(state.room.chest.title)}: opened${state.room.chest.helped ? " with help" : ""}</p>` : "";
   dialog.innerHTML = `<div class="unlock-card">
     <div class="unlock-seal">${icon("unlock")}</div>
-    <h2 id="unlock-title">${isCrisis() ? "ETAPĂ SECURIZATĂ" : "UȘĂ DEBLOCATĂ!"}</h2>
+    <h2 id="unlock-title">${isCrisis() ? "Stage secured" : "Door unlocked!"}</h2>
     <p class="m-0 muted">${esc(state.room.title)}</p>
     <p class="unlock-score">${formatScore(roomScore())} / ${formatScore(roomMax())}</p>
-    <p class="m-0 muted">puncte în camera ${state.room_index + 1} din ${state.room_count}</p>
+    <p class="m-0 muted">points in room ${state.room_index + 1} of ${state.room_count}</p>
     ${safe}
     <button class="btn btn-lg btn-primary mt-2" data-advance>${advanceLabel()}</button>
-    <button type="button" class="btn" data-review>Revezi lacătele</button></div>`;
+    <button type="button" class="btn" data-review>Review the gates</button></div>`;
   dialog.showModal();
   sound.win();
 }
 
-/* ---------- inspecția probelor ---------- */
+/* ---------- inspecting evidence ---------- */
 function documentBody(text) {
-  // Rândurile „Etichetă: valoare” devin câmpuri; restul rămân paragrafe.
+  // "Label: value" lines become fields; everything else stays as paragraphs.
   const blocks = [];
   for (const line of text.split("\n")) {
     const field = line.match(/^([^:]{1,28}):\s+(\S.*)$/);
@@ -237,7 +316,7 @@ function documentBody(text) {
     : b.kind === "text" ? `<p>${esc(b.rows.join("\n"))}</p>` : "").join("");
 }
 
-/* [[fragment]] devine evidențiere roșie (se aplică după escapare). */
+/* [[fragment]] becomes a red highlight (applied after escaping). */
 const highlighted = (text) => esc(text).replace(/\[\[([\s\S]+?)\]\]/g, "<mark>$1</mark>");
 
 const artifact = (kind, title, content, extra = "") =>
@@ -255,7 +334,7 @@ function drawClue() {
   }
   $("#clue-body").innerHTML = `<div class="flip">
       ${artifact(clue.kind, clue.title, front, "face face-front")}
-      <article class="artifact artifact-${esc(clue.kind)} face face-back" inert><p class="back-label">Pe spate</p><p class="handwritten">${highlighted(clue.back_text)}</p></article>
+      <article class="artifact artifact-${esc(clue.kind)} face face-back" inert><p class="back-label">On the back</p><p class="handwritten">${highlighted(clue.back_text)}</p></article>
     </div>
     <button type="button" class="btn viewer-close" data-flip data-front="${esc(clue.back_label)}">${icon("flip")}<span>${esc(clue.back_label)}</span></button>`;
 }
@@ -265,23 +344,44 @@ function flipClue(button) {
   const flipped = card.classList.toggle("is-flipped");
   $(".face-front", card).inert = flipped;
   $(".face-back", card).inert = !flipped;
-  $("span", button).textContent = flipped ? "Întoarce pe față" : button.dataset.front;
+  $("span", button).textContent = flipped ? "Flip back to front" : button.dataset.front;
   sound.click();
   if (flipped) discover(openItem, "flipped");
 }
 
-/* Salvează pe server ce s-a examinat; interfața se actualizează imediat. */
-function discover(index, action) {
-  if (found(action, index)) return;
-  for (const key of new Set(["seen", action])) if (!found(key, index)) state.room.found[key].push(index);
+/* Saves evidence progress on the server; the screen updates at once. */
+function save(index, action) {
   const body = { room_index: state.room_index, clue: index, action };
   pendingSave = pendingSave.then(() => api(base + "/discover", { method: "POST", body })).catch((error) => {
     if (![409, 410, 423].includes(error.status)) showError(error);
   });
 }
 
+function discover(index, action) {
+  if (found(action, index)) return;
+  for (const key of new Set(["seen", action])) if (!found(key, index)) state.room.found[key].push(index);
+  save(index, action);
+}
+
+function syncFlagButton() {
+  const flagged = openItem !== null && found("flagged", openItem);
+  $("#clue-flag").setAttribute("aria-pressed", String(flagged));
+  $("#clue-flag").innerHTML = `${icon("flag")}${flagged ? "Flagged" : "Flag"}`;
+}
+
+function toggleFlag(index) {
+  const flagged = state.room.found.flagged;
+  const on = !flagged.includes(index);
+  state.room.found.flagged = on ? [...flagged, index] : flagged.filter((i) => i !== index);
+  save(index, on ? "flagged" : "unflagged");
+  refreshEvidence(index);
+  sound.click();
+}
+
 function showItem(id) {
+  $("#clue-flag").hidden = id === "secret";
   if (id === "secret") {
+    openItem = null;
     const { secret } = state.room.chest;
     $("#clue-body").innerHTML = artifact("secret", secret.title, `<p>${esc(secret.text)}</p>`);
   } else {
@@ -289,9 +389,9 @@ function showItem(id) {
     const fresh = !found("seen", openItem);
     discover(openItem, "seen");
     drawClue();
+    syncFlagButton();
     if (fresh) {
-      const spot = $(`[data-clue-index="${openItem}"]`);
-      if (spot) { spot.classList.add("is-found"); $(".spot-badge", spot).textContent = "Inspectat ✓"; }
+      refreshEvidence(openItem, true);
       renderInventory();
     }
   }
@@ -301,29 +401,30 @@ function showItem(id) {
 $("#clue").addEventListener("click", (event) => {
   const flip = event.target.closest("[data-flip]");
   if (flip) flipClue(flip);
-  else if (event.target.closest("[data-reveal]")) { discover(openItem, "revealed"); drawClue(); sound.click(); }
+  else if (event.target.closest("[data-reveal]")) { discover(openItem, "revealed"); drawClue(); sound.open(); }
+  else if (event.target.closest("#clue-flag")) { toggleFlag(openItem); syncFlagButton(); }
   else if (event.target.closest("[data-close-clue]") || event.target.id === "clue") $("#clue").close();
 });
 
-/* ---------- cufărul cu cifru ---------- */
+/* ---------- combination lock ---------- */
 function drawChest(justOpened = false) {
   const chest = state.room.chest;
   const level = hintLevel("chest");
   let content;
   if (chest.open) {
     content = `${artifact("secret", chest.secret.title, `<p>${esc(chest.secret.text)}</p>`)}
-      <p class="m-0 tag tag-ok" role="status">Adăugat în inventar ✓</p>`;
+      <p class="m-0 tag tag-ok" role="status">Added to inventory ✓</p>`;
   } else {
-    const steps = chest.hints.map((text, i) => (i < level ? `<p class="m-0"><b>Indiciul ${i + 1}.</b> ${esc(text)}</p>` : "")).join("");
-    const nextLabel = level < chest.hints.length ? `Indiciu ${level + 1} pentru cifru` : chest.helped ? "" : "Arată cifrul";
-    content = `<div class="dials" role="group" aria-label="Cifru cu ${chest.digits} rotițe">
+    const steps = chest.hints.map((text, i) => (i < level ? `<p class="m-0"><b>Hint ${i + 1}.</b> ${esc(text)}</p>` : "")).join("");
+    const nextLabel = level < chest.hints.length ? `Code hint ${level + 1}` : chest.helped ? "" : "Reveal the code";
+    content = `<div class="dials" role="group" aria-label="${chest.digits}-dial combination">
         ${dials.map((value, i) => `<div class="dial">
-          <button type="button" data-step="${i}:1" aria-label="Mărește cifra ${i + 1}">▲</button>
-          <span class="dial-value" role="spinbutton" tabindex="0" data-dial="${i}" aria-label="Cifra ${i + 1}" aria-valuemin="0" aria-valuemax="9" aria-valuenow="${value}">${value}</span>
-          <button type="button" data-step="${i}:-1" aria-label="Micșorează cifra ${i + 1}">▼</button></div>`).join("")}</div>
+          <button type="button" data-step="${i}:1" aria-label="Raise digit ${i + 1}">▲</button>
+          <span class="dial-value" role="spinbutton" tabindex="0" data-dial="${i}" aria-label="Digit ${i + 1}" aria-valuemin="0" aria-valuemax="9" aria-valuenow="${value}">${value}</span>
+          <button type="button" data-step="${i}:-1" aria-label="Lower digit ${i + 1}">▼</button></div>`).join("")}</div>
       <p class="chest-message" role="status">${esc(chestMessage)}</p>
-      <button type="button" class="btn btn-lg btn-primary" data-try>Deschide</button>
-      <div class="chest-hints">${steps}${chest.helped ? `<p class="m-0">Cifrul este <b>${esc(chest.code || dials.join(""))}</b>. Apasă „Deschide”.</p>` : ""}
+      <button type="button" class="btn btn-lg btn-primary" data-try>Open the lock</button>
+      <div class="chest-hints">${steps}${chest.helped ? `<p class="m-0">The code is <b class="mono">${esc(chest.code || dials.join(""))}</b>. Press “Open the lock”.</p>` : ""}
         ${nextLabel ? `<button type="button" class="btn btn-sm" data-chest-hint>${icon("bulb")}${nextLabel}</button>` : ""}</div>`;
   }
   $("#chest").innerHTML = `<div class="chest-card ${justOpened ? "just-opened" : ""} ${chest.open ? "is-open" : ""}">
@@ -331,7 +432,7 @@ function drawChest(justOpened = false) {
     <h2 id="chest-title">${esc(chest.title)}</h2>
     ${chest.riddle && !chest.open ? `<p class="m-0 muted">${esc(chest.riddle)}</p>` : ""}
     ${content}
-    <button type="button" class="btn" data-close-chest>Închide</button></div>`;
+    <button type="button" class="btn" data-close-chest>Close</button></div>`;
 }
 
 function showChest() {
@@ -348,13 +449,13 @@ function turn(index, step, value) {
   dial.textContent = dials[index];
   dial.setAttribute("aria-valuenow", dials[index]);
   dial.classList.remove("rolled-up", "rolled-down");
-  void dial.offsetWidth; // repornește animația
+  void dial.offsetWidth; // restarts the animation
   dial.classList.add(step < 0 ? "rolled-down" : "rolled-up");
   sound.click();
 }
 
 async function tryCode(button) {
-  if (button.disabled) return; // Enter apăsat repetat pe rotiță
+  if (button.disabled) return; // Enter pressed repeatedly on a dial
   button.disabled = true;
   try {
     const result = await api(base + "/chest", { method: "POST", body: { room_index: state.room_index, code: dials.join("") } });
@@ -364,7 +465,7 @@ async function tryCode(button) {
       drawChest(true);
     } else {
       sound.wrong();
-      chestMessage = "Cod greșit. Mai caută în probe.";
+      chestMessage = "Wrong code. Go back through the evidence.";
       drawChest();
       $(".dials").classList.add("shake");
     }
@@ -402,11 +503,11 @@ $("#chest").addEventListener("click", async (event) => {
   const attempt = event.target.closest("[data-try]");
   if (attempt) await tryCode(attempt);
   const hint = event.target.closest("[data-chest-hint]");
-  if (hint && event.detail < 2) await chestHint(hint); // al doilea click dintr-un dublu-click nu cere alt indiciu
+  if (hint && event.detail < 2) await chestHint(hint); // the second click of a double click asks for nothing more
   if (event.target.closest("[data-close-chest]") || event.target.id === "chest") $("#chest").close();
 });
 
-/* Tastatură: săgeți pe rotiță sau direct cifrele. */
+/* Keyboard: arrows on a dial, or type the digits. */
 $("#chest").addEventListener("keydown", (event) => {
   const index = event.target.dataset.dial;
   if (index === undefined) return;
@@ -418,7 +519,7 @@ $("#chest").addEventListener("keydown", (event) => {
   event.preventDefault();
 });
 
-/* Pe telefon rotița se învârte trăgând cu degetul în sus sau în jos. */
+/* On a phone, drag a dial up or down to turn it. */
 let drag = null;
 $("#chest").addEventListener("pointerdown", (event) => {
   const dial = event.target.closest("[data-dial]");
@@ -431,8 +532,8 @@ $("#chest").addEventListener("pointermove", (event) => {
 });
 for (const type of ["pointerup", "pointercancel"]) $("#chest").addEventListener(type, () => { drag = null; });
 
-/* ---------- răspunsuri ---------- */
-/* Numără la fel ca serverul (fără diacritice și punctuație), ca pragul verde să fie corect. */
+/* ---------- answers ---------- */
+/* Counts words the way the server does (accents and punctuation ignored), so the green mark is accurate. */
 function wordCount(text) {
   return text.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[’‘`]/g, "'")
     .replace(/'s\b/g, "").replace(/\be-mail/g, "email").split(/[^a-z0-9]+/).filter(Boolean).length;
@@ -445,8 +546,8 @@ function updateWordCount(area) {
   const ready = minimum > 0 && words >= minimum;
   const output = $("[data-count]", area.form);
   output.classList.toggle("is-ready", ready);
-  output.textContent = !minimum ? plural(words, "cuvânt", "cuvinte")
-    : ready ? `✓ ${plural(words, "cuvânt", "cuvinte")}` : `${words} din minimum ${plural(minimum, "cuvânt", "cuvinte")}`;
+  output.textContent = !minimum ? plural(words, "word", "words")
+    : ready ? `✓ ${plural(words, "word", "words")}` : `${words} of at least ${plural(minimum, "word", "words")}`;
 }
 
 function apply(data) {
@@ -461,13 +562,13 @@ async function load() {
 }
 
 async function recover(error) {
-  if (error.status === 401 || error.status === 404) { location.href = "/intra"; return; }
+  if (error.status === 401 || error.status === 404) { location.href = "/join"; return; }
   showError(error);
   if ([409, 410, 423].includes(error.status)) await load().catch(showError);
 }
 
 function scrollToLock(target) {
-  target?.scrollIntoView({ block: "start" }); // scroll-margin-top lasă loc antetului
+  target?.scrollIntoView({ block: "start" }); // scroll-margin-top leaves room for the header
 }
 
 async function advance(button) {
@@ -477,8 +578,9 @@ async function advance(button) {
     $("#unlock").close();
     overlayDismissed = false;
     hintOpen = false;
+    openItem = null;
     dials = [];
-    if (next.completed) store.set("ce-celebrate", participantId); // confetti pe ecranul final
+    if (next.completed) store.set("ce-celebrate", participantId); // confetti on the final screen
     apply(next);
     window.scrollTo(0, 0);
   } catch (error) {
@@ -508,8 +610,9 @@ $("#stage").addEventListener("submit", async (event) => {
     await api(base + "/answer", { method: "POST", body: { question_id: questionId, answer: new FormData(form).get("answer") || "" } });
     store.del(draftKey(questionId));
     holdFeedback = questionId;
-    sound.open();
-    await load(); // serverul trimite și cerința lacătului care tocmai s-a deblocat
+    await load(); // the server also sends the task of the gate that just opened
+    const result = state.room.questions.find((q) => q.id === questionId)?.submission;
+    if (result?.score > 0) { sound.open(); sound.stamp(); } else sound.wrong();
     scrollToLock($("#q-" + questionId));
   } catch (error) {
     button.disabled = false;
@@ -530,11 +633,13 @@ document.addEventListener("click", async (event) => {
 $("#stage").addEventListener("click", async (event) => {
   const spot = event.target.closest("[data-clue-index]");
   if (spot) showItem(spot.dataset.clueIndex);
+  const flag = event.target.closest("[data-flag]");
+  if (flag) toggleFlag(Number(flag.dataset.flag));
   if (event.target.closest("[data-open-chest]")) showChest();
   if (event.target.closest("[data-room-hint]") && event.detail < 2) {
     store.set(hintKey("room"), String(hintLevel("room") + 1));
     hintOpen = true;
-    $(".hint").outerHTML = hintHTML(); // doar sertarul, restul ecranului rămâne cum e
+    $(".hint").outerHTML = hintHTML(); // only the drawer; the rest of the screen stays
   }
   if (event.target.closest("[data-continue]")) {
     holdFeedback = null;
@@ -551,14 +656,14 @@ $("#unlock").addEventListener("click", async (event) => {
   if (button) await advance(button);
   if (event.target.closest("[data-review]")) { overlayDismissed = true; $("#unlock").close(); }
 });
-$("#unlock").addEventListener("cancel", () => { overlayDismissed = true; }); // tasta Escape
+$("#unlock").addEventListener("cancel", () => { overlayDismissed = true; }); // Escape key
 
 /* ---------- walkie-talkie ---------- */
-const BROADCAST_WINDOW = 600; // un „mai aveți 5 minute” vechi nu trebuie să-l inducă în eroare pe cine intră târziu
+const BROADCAST_WINDOW = 600; // an old "5 minutes left" must not mislead someone who joins late
 const broadcastKey = `ce-broadcast-${participantId}`;
 let broadcastShown = "";
 
-/* O fereastră modală acoperă restul paginii: mesajul se mută în ea ca să rămână vizibil și închizibil. */
+/* A modal covers the page: the message moves into it so it stays visible and dismissible. */
 function placeBroadcast() {
   const banner = $("#broadcast");
   const host = $("dialog[open]") || document.body;
@@ -576,7 +681,7 @@ function showBroadcast(message) {
   }
   if (stamp === broadcastShown) return;
   broadcastShown = stamp;
-  $("#broadcast-from").textContent = isCrisis() ? "📡 Alertă Command Center" : "📻 Transmisie Coordonator";
+  $("#broadcast-from").textContent = isCrisis() ? "📡 Command Center alert" : "📻 Coordinator transmission";
   $("#broadcast-text").textContent = message.message;
   banner.hidden = false;
   placeBroadcast();
@@ -589,14 +694,15 @@ async function poll() {
     if (state) showBroadcast(broadcast);
     if (state && status !== state.status) {
       state.status = status;
+      statusChip();
       $("#paused").hidden = status !== "paused";
-      if (status === "completed") location.href = "/raport/" + participantId;
-      // Ferestrele deschise stau deasupra oricărui ecran, deci le închidem la pauză.
+      if (status === "completed") location.href = "/report/" + participantId;
+      // Open dialogs sit above every screen, so close them on pause.
       if (status === "paused") { $("#clue").close(); $("#chest").close(); $("#unlock").close(); }
       else if (status === "active" && holdFeedback === null && roomComplete() && !overlayDismissed) showOverlay();
     }
   } catch (error) {
-    if (error.status === 401 || error.status === 404) location.href = "/intra";
+    if (error.status === 401 || error.status === 404) location.href = "/join";
   }
   setTimeout(poll, 4000);
 }

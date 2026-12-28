@@ -9,18 +9,18 @@ function card(m) {
   return `<article class="card flex flex-col gap-3" data-id="${m.id}">
     <div class="flex flex-wrap gap-1.5">
       <span class="tag ${m.category === "education" ? "tag-warn" : "tag-bad"}">${CATEGORY[m.category]}</span>
-      ${m.is_template ? '<span class="tag">Șablon</span>' : ""}
+      ${m.is_template ? '<span class="tag">Template</span>' : ""}
     </div>
-    <h2 class="m-0 text-lg font-extrabold">${esc(m.title)}</h2>
+    <h2 class="m-0 text-lg font-bold">${esc(m.title)}</h2>
     <p class="m-0 muted text-sm">${esc(m.description)}</p>
-    <p class="m-0 text-sm">${plural(m.room_count, "cameră", "camere")}, ${plural(m.question_count, "întrebare", "întrebări")}, circa ${m.estimated_minutes} min, ${plural(m.session_count, "sesiune", "sesiuni")}</p>
+    <p class="m-0 text-sm">${plural(m.room_count, "room", "rooms")}, ${plural(m.question_count, "question", "questions")}, about ${m.estimated_minutes} min, ${plural(m.session_count, "session", "sessions")}</p>
     ${ready ? "" : `<p class="m-0 note note-warn text-sm">${esc(m.problems.join(" "))}</p>`}
     <div class="flex flex-wrap gap-2 mt-auto">
-      <button class="btn btn-sm btn-primary" data-act="launch" ${ready ? "" : "disabled"}>Lansează</button>
-      <a class="btn btn-sm" href="/misiuni/${m.id}">${m.is_owner ? "Editează" : "Vezi conținutul"}</a>
-      <button class="btn btn-sm" data-act="duplicate">Duplică</button>
-      <a class="btn btn-sm" href="/api/missions/${m.id}/export" download>Exportă JSON</a>
-      ${m.is_owner && m.session_count === 0 ? '<button class="btn btn-sm btn-danger" data-act="delete">Șterge</button>' : ""}
+      <button class="btn btn-sm btn-primary" data-act="launch" ${ready ? "" : "disabled"}>Launch</button>
+      <a class="btn btn-sm" href="/missions/${m.id}">${m.is_owner ? "Edit" : "View content"}</a>
+      <button class="btn btn-sm" data-act="duplicate">Duplicate</button>
+      <a class="btn btn-sm" href="/api/missions/${m.id}/export" download>Export JSON</a>
+      ${m.is_owner && m.session_count === 0 ? '<button class="btn btn-sm btn-danger" data-act="delete">Delete</button>' : ""}
     </div>
   </article>`;
 }
@@ -28,7 +28,7 @@ function card(m) {
 function render() {
   const visible = missions.filter((m) => !filter || m.category === filter);
   $("#missions").innerHTML = visible.length ? visible.map(card).join("")
-    : '<p class="card muted">Nu ai încă misiuni aici. Creează una sau duplică un șablon.</p>';
+    : '<p class="card muted">No missions here yet. Create one or duplicate a template.</p>';
 }
 
 async function load() { missions = await api("/api/missions"); render(); }
@@ -54,9 +54,9 @@ $("#missions").addEventListener("click", (event) => {
   } else if (button.dataset.act === "duplicate") {
     busy(button, async () => {
       const copy = await api(`/api/missions/${id}/duplicate`, { method: "POST" });
-      location.href = "/misiuni/" + copy.id;
+      location.href = "/missions/" + copy.id;
     });
-  } else if (confirm(`Ștergi definitiv misiunea „${mission.title}”?`)) {
+  } else if (confirm(`Permanently delete the mission “${mission.title}”?`)) {
     busy(button, async () => { await api(`/api/missions/${id}`, { method: "DELETE" }); await load(); });
   }
 });
@@ -68,7 +68,7 @@ $("#launch-form").addEventListener("submit", (event) => {
       method: "POST",
       body: { mission_id: launching, identity_mode: new FormData(event.target).get("identity_mode") },
     });
-    location.href = "/sesiuni/" + session.id;
+    location.href = "/sessions/" + session.id;
   });
 });
 
@@ -78,7 +78,7 @@ $("#create-form").addEventListener("submit", (event) => {
     const data = Object.fromEntries(new FormData(event.target));
     data.estimated_minutes = Number(data.estimated_minutes);
     const created = await api("/api/missions", { method: "POST", body: data });
-    location.href = "/misiuni/" + created.id;
+    location.href = "/missions/" + created.id;
   });
 });
 
@@ -94,19 +94,19 @@ function importFailed(message) {
 $("#import-mission").addEventListener("click", () => $("#import-file").click());
 $("#import-file").addEventListener("change", async (event) => {
   const file = event.target.files[0];
-  event.target.value = ""; // același fișier poate fi ales din nou după corectare
+  event.target.value = ""; // the same file can be picked again after a fix
   if (!file) return;
   $("#import-error").hidden = true;
-  if (file.size > MAX_FILE) return importFailed("Fișierul e prea mare (cel mult 500 KB).");
+  if (file.size > MAX_FILE) return importFailed("The file is too large (500 KB at most).");
   const text = await file.text();
   try { JSON.parse(text); }
-  catch { return importFailed(`„${file.name}” nu este un fișier JSON valid. Exportă din nou misiunea sau verifică fișierul.`); }
+  catch { return importFailed(`“${file.name}” is not a valid JSON file. Export the mission again or check the file.`); }
   const button = $("#import-mission");
   button.disabled = true;
   try {
     const created = await api("/api/missions/import", { method: "POST", body: text });
     await load();
-    toast(`Misiunea „${created.title}” a fost importată.`);
+    toast(`Mission “${created.title}” imported.`);
   } catch (error) {
     importFailed(error.message);
   } finally {
@@ -114,17 +114,17 @@ $("#import-file").addEventListener("change", async (event) => {
   }
 });
 
-/* ---------- asistent ---------- */
+/* ---------- assistant ---------- */
 $("#open-wizard").addEventListener("click", () => $("#wizard").showModal());
 $("#wizard-form").addEventListener("submit", (event) => {
   event.preventDefault();
   const button = $("#wizard-go");
   const label = button.textContent;
-  button.textContent = "Se generează…";
+  button.textContent = "Generating…";
   busy(button, async () => {
     const created = await api("/api/missions/wizard", { method: "POST", body: Object.fromEntries(new FormData(event.target)) });
     store.set("ce-draft-note", JSON.stringify({ id: created.id, source: created.source, note: created.note }));
-    location.href = "/misiuni/" + created.id;
+    location.href = "/missions/" + created.id;
   }).finally(() => { button.textContent = label; });
 });
 

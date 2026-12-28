@@ -1,9 +1,9 @@
-"""Motor de evaluare 100% determinist: fără rețea, fără AI, același input => același scor.
+"""100% deterministic grading engine: no network, no AI, same input => same score.
 
-Răspunsuri libere, 3 straturi:
-  1. Structură   (implicit 20% din punctaj): lungime minimă + elemente cerute.
-  2. Concepte    (restul de 80%): fiecare concept are aliasuri; un singur alias găsit ajunge.
-  3. Capcane     : expresii interzise care scad puncte și adaugă avertisment.
+Free-text answers are graded in 3 layers:
+  1. Structure  (20% of the points by default): minimum length + required elements.
+  2. Concepts   (the remaining 80%): every concept has aliases; one hit is enough.
+  3. Tone traps : banned expressions that cost points and raise a warning.
 """
 from __future__ import annotations
 
@@ -14,10 +14,7 @@ from typing import Any
 
 import snowballstemmer
 
-_STEMMERS = {
-    "en": snowballstemmer.stemmer("english"),
-    "ro": snowballstemmer.stemmer("romanian"),
-}
+_STEMMER = snowballstemmer.stemmer("english")
 
 _CONTRACTIONS: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"\bcan't\b"), "can not"),
@@ -44,19 +41,20 @@ END_WINDOW = 12
 _PATTERNS = {
     "number": re.compile(r"\d"),
     "time": re.compile(
-        r"\b\d{1,2}[:.h]\d{2}\b|\b\d{1,2}\s?(?:am|pm)\b|\bora\s+\d{1,2}\b"
-        r"|\b(?:in|within|peste|maxim|maximum)\s+\d+\s*(?:de\s+)?(?:min|ore|ora|zile|hour|day)"
+        r"\b\d{1,2}[:.h]\d{2}\b|\b\d{1,2}\s?(?:am|pm)\b|\b(?:at|by|before)\s+\d{1,2}\b"
+        r"|\b(?:in|within|under|maximum|max)\s+\d+\s*(?:min|hour|hr|day)"
     ),
 }
 
 
 def strip_diacritics(text: str) -> str:
+    """"café" and "cafe" must grade the same."""
     decomposed = unicodedata.normalize("NFKD", text)
     return "".join(ch for ch in decomposed if not unicodedata.combining(ch))
 
 
 def normalize(text: str) -> str:
-    """lowercase + fără diacritice + contracții desfăcute + fără punctuație."""
+    """Lowercase, no accents, contractions expanded, no punctuation."""
     text = strip_diacritics(str(text or "").lower())
     text = text.replace("’", "'").replace("‘", "'").replace("`", "'")
     for pattern, replacement in _CONTRACTIONS:
@@ -70,41 +68,31 @@ def tokenize(text: str) -> list[str]:
 
 
 @lru_cache(maxsize=20000)
-def stem(token: str, language: str) -> str:
-    return _STEMMERS[language].stemWord(token)
+def stem(token: str) -> str:
+    return _STEMMER.stemWord(token)
 
 
-def _token_matches(word: str, target: str, language: str, loose: bool) -> bool:
+def _token_matches(word: str, target: str) -> bool:
     if word == target:
         return True
-    # Cuvintele foarte scurte (nu, va, hi, my) se potrivesc doar exact.
+    # Very short words (no, hi, my) only match exactly.
     if len(word) <= 3 or len(target) <= 3:
         return False
-    a, b = stem(word, language), stem(target, language)
-    if a == b:
-        return True
-    # Stemmerul românesc taie inegal ("verific" -> "verif", "verificare" -> "verific"),
-    # așa că acceptăm și rădăcini care diferă prin cel mult 2 litere la final.
-    if loose and language == "ro":
-        short, long = sorted((a, b), key=len)
-        return len(short) >= 5 and long.startswith(short) and len(long) - len(short) <= 2
-    return False
+    return stem(word) == stem(target)
 
 
-def find_term(tokens: list[str], term: str, language: str, *, gap: int = 1, loose: bool = True) -> int:
-    """Poziția primei apariții a expresiei (sau -1). `gap` = cuvinte de umplutură permise."""
+def find_term(tokens: list[str], term: str, *, gap: int = 1) -> int:
+    """Position of the first occurrence of the phrase (or -1). `gap` = filler words allowed."""
     target = tokenize(term)
     if not target:
         return -1
     for start in range(len(tokens)):
-        if not _token_matches(tokens[start], target[0], language, loose):
+        if not _token_matches(tokens[start], target[0]):
             continue
         position = start
         for wanted in target[1:]:
             window = range(position + 1, min(position + 2 + gap, len(tokens)))
-            position = next(
-                (i for i in window if _token_matches(tokens[i], wanted, language, loose)), -1
-            )
+            position = next((i for i in window if _token_matches(tokens[i], wanted)), -1)
             if position == -1:
                 break
         else:
@@ -116,21 +104,16 @@ def _round(value: float) -> float:
     return round(value + 1e-9, 1)
 
 
-def count_ro(n: int, one: str, many: str) -> str:
-    """Acord românesc: 1 cuvânt, 2 cuvinte, 20 de cuvinte, 101 cuvinte."""
-    if n == 1:
-        return f"1 {one}"
-    if n == 0 or 1 <= n % 100 <= 19:
-        return f"{n} {many}"
-    return f"{n} de {many}"
+def count_words(n: int) -> str:
+    return f"{n} word" if n == 1 else f"{n} words"
 
 
 def _min_words_check(min_words: int, word_count: int, passed: bool, is_author_view: bool) -> dict[str, Any]:
-    verb = "A scris" if is_author_view else "Ai scris"
+    subject = "The player wrote" if is_author_view else "You wrote"
     return {
-        "label": f"Cel puțin {count_ro(min_words, 'cuvânt', 'cuvinte')}",
+        "label": f"At least {count_words(min_words)}",
         "passed": passed,
-        "detail": f"{verb} {count_ro(word_count, 'cuvânt', 'cuvinte')}.",
+        "detail": f"{subject} {count_words(word_count)}.",
     }
 
 
@@ -138,33 +121,32 @@ def _enabled(items: list[dict[str, Any]] | None) -> list[dict[str, Any]]:
     return [item for item in (items or []) if item.get("enabled", True)]
 
 
-def _check_structure_item(item: dict[str, Any], raw: str, tokens: list[str], language: str) -> bool:
+def _check_structure_item(item: dict[str, Any], raw: str, tokens: list[str]) -> bool:
     position = item.get("position", "any")
     scope = tokens
     if position == "start":
         scope = tokens[:START_WINDOW]
     elif position == "end":
         scope = tokens[-END_WINDOW:]
-    if any(find_term(scope, term, language) >= 0 for term in item.get("terms", [])):
+    if any(find_term(scope, term) >= 0 for term in item.get("terms", [])):
         return True
     pattern = _PATTERNS.get(item.get("pattern") or "")
     return bool(pattern and pattern.search(strip_diacritics(raw.lower())))
 
 
 def evaluate_free_text(answer: str, rubric: dict[str, Any], points: float) -> dict[str, Any]:
-    language = rubric.get("language") if rubric.get("language") in _STEMMERS else "ro"
     raw = str(answer or "")
     tokens = tokenize(raw)
     word_count = len(tokens)
 
-    # Strat 1: structură
+    # Layer 1: structure
     checks: list[dict[str, Any]] = []
     min_words = int(rubric.get("min_words") or 0)
     if min_words > 0:
         checks.append(_min_words_check(min_words, word_count, word_count >= min_words, False))
     for item in _enabled(rubric.get("required_structure")):
-        passed = _check_structure_item(item, raw, tokens, language)
-        checks.append({"label": item.get("label", "Element cerut"), "passed": passed, "detail": ""})
+        passed = _check_structure_item(item, raw, tokens)
+        checks.append({"label": item.get("label", "Required element"), "passed": passed, "detail": ""})
 
     concepts = _enabled(rubric.get("keywords_with_aliases"))
     structure_percent = float(rubric.get("structure_weight_percent", 20))
@@ -177,7 +159,7 @@ def evaluate_free_text(answer: str, rubric: dict[str, Any], points: float) -> di
     if word_count == 0:
         structure_score = 0.0
 
-    # Strat 2: concepte cu aliasuri
+    # Layer 2: concepts with aliases
     concept_pool = points - structure_max
     total_weight = sum(float(c.get("weight") or 1) for c in concepts) or 1.0
     matched: list[dict[str, Any]] = []
@@ -185,7 +167,7 @@ def evaluate_free_text(answer: str, rubric: dict[str, Any], points: float) -> di
     concept_score = 0.0
     for concept in concepts:
         worth = concept_pool * float(concept.get("weight") or 1) / total_weight
-        hit = next((t for t in concept.get("terms", []) if find_term(tokens, t, language) >= 0), None)
+        hit = next((t for t in concept.get("terms", []) if find_term(tokens, t) >= 0), None)
         entry = {"concept": concept.get("concept", "Concept"), "points": _round(worth)}
         if hit is None:
             missed.append({**entry, "examples": list(concept.get("terms", []))[:3]})
@@ -193,13 +175,13 @@ def evaluate_free_text(answer: str, rubric: dict[str, Any], points: float) -> di
             concept_score += worth
             matched.append({**entry, "matched_term": hit})
 
-    # Strat 3: capcane de ton (potrivire strictă, ca să nu penalizăm din greșeală)
+    # Layer 3: tone traps (strict matching, so nobody is penalised by accident)
     traps: list[dict[str, Any]] = []
     for trap in _enabled(rubric.get("negative_keywords")):
         term = trap.get("term", "")
-        if find_term(tokens, term, language, gap=0, loose=False) >= 0:
+        if find_term(tokens, term, gap=0) >= 0:
             penalty = points * float(trap.get("penalty_percent", 15)) / 100
-            warning = trap.get("warning") or f"Expresia „{term}” nu se potrivește registrului cerut."
+            warning = trap.get("warning") or f"“{term}” does not fit the register this message needs."
             traps.append({"term": term, "penalty": _round(penalty), "warning": warning})
 
     penalty_total = sum(t["penalty"] for t in traps)
@@ -215,6 +197,7 @@ def evaluate_free_text(answer: str, rubric: dict[str, Any], points: float) -> di
             "max": _round(structure_max),
             "checks": checks,
         },
+        "concept_check": {"score": _round(concept_score), "max": _round(concept_pool if concepts else 0.0)},
         "matched_concepts": matched,
         "missed_concepts": missed,
         "tone_traps_triggered": traps,
@@ -222,56 +205,54 @@ def evaluate_free_text(answer: str, rubric: dict[str, Any], points: float) -> di
     }
 
 
-# (prag minim, mesaj pentru jucător, mesaj pentru autor); primul prag atins câștigă.
+# (minimum ratio, message); the first threshold reached wins.
 _BANDS = [
-    (0.8, "Răspuns solid și bine structurat!", "Răspuns solid și bine structurat."),
-    (0.5, "Direcție bună! Mai ai câteva detalii de consolidat.", "Direcție bună. Mai are câteva detalii de consolidat."),
-    (0.0, "Ai prins câteva elemente, dar lipsesc idei esențiale.", "A prins câteva elemente, dar lipsesc idei esențiale."),
+    (0.8, "Solid, well-structured response."),
+    (0.5, "Right direction. A few details still need locking down."),
+    (0.0, "Some elements landed, but essential ideas are missing."),
 ]
-_NOTHING_YET = (
-    "Răspuns incomplet — nu ai atins încă ideile-cheie din cerință.",
-    "Răspuns incomplet — nu a atins încă ideile-cheie din cerință.",
-)
+_NOTHING_YET = "Incomplete response: the key ideas in the brief are not there yet."
 
 
 def _summary(score, points, word_count, matched, missed, traps, checks, is_author_view=False) -> str:
-    view = 1 if is_author_view else 0
     if word_count == 0:
-        return (
-            "Nu ai trimis niciun text. Data viitoare scrie măcar două fraze: fiecare idee contează.",
-            "Nu a trimis niciun text.",
-        )[view]
+        if is_author_view:
+            return "The player sent no text."
+        return "Nothing was transmitted. Next time, send at least two sentences: every idea counts."
     ratio = score / points if points else 0
-    parts = [_NOTHING_YET[view] if score <= 0 else next(band[1 + view] for band in _BANDS if ratio >= band[0])]
+    parts = [_NOTHING_YET if score <= 0 else next(text for limit, text in _BANDS if ratio >= limit)]
     if matched:
-        covered = "A acoperit" if is_author_view else "Ai acoperit"
-        parts.append(f"{covered}: " + ", ".join(m["concept"] for m in matched) + ".")
+        parts.append("Covered: " + ", ".join(m["concept"] for m in matched) + ".")
     if missed:
-        parts.append("Lipsesc: " + ", ".join(m["concept"] for m in missed) + ".")
+        parts.append("Missing: " + ", ".join(m["concept"] for m in missed) + ".")
     failed = [c["label"] for c in checks if not c["passed"]]
     if failed:
-        lead = "La structură lipsesc" if is_author_view else "La structură mai verifică"
-        parts.append(f"{lead}: " + "; ".join(failed) + ".")
+        parts.append("Structure gaps: " + "; ".join(failed) + ".")
     if traps:
-        lead = "Expresii nepotrivite ca ton" if is_author_view else "Atenție la ton"
-        parts.append(f"{lead}: " + ", ".join(f"„{t['term']}”" for t in traps) + ".")
+        parts.append("Watch the tone: " + ", ".join(f"“{t['term']}”" for t in traps) + ".")
     return " ".join(parts)
 
 
 def present_feedback(feedback: dict[str, Any], is_author_view: bool = False) -> dict[str, Any]:
-    """Textele se recompun la afișare din datele salvate, așa că perspectiva (jucător sau autor),
-    acordul și pragurile se aplică și rezultatelor salvate de versiunile anterioare."""
+    """Texts are rebuilt from the saved data at display time, so the point of view
+    (player or facilitator) is always right."""
     if feedback.get("type") != "free_text":
         return dict(feedback)
     word_count = int(feedback.get("word_count") or 0)
     checks = []
     for check in feedback["structure_check"]["checks"]:
         minimum = re.search(r"\d+", check["label"]) if check.get("detail") else None
-        if minimum:  # doar verificarea de lungime are detaliu
+        if minimum:  # only the length check carries a detail line
             check = _min_words_check(int(minimum.group()), word_count, check["passed"], is_author_view)
         checks.append(check)
+    concepts = feedback.get("concept_check") or {
+        # results saved before the engine reported this layer
+        "score": _round(sum(m["points"] for m in feedback["matched_concepts"])),
+        "max": _round(feedback["max_score"] - feedback["structure_check"]["max"]),
+    }
     return {
         **feedback,
+        "concept_check": concepts,
         "structure_check": {**feedback["structure_check"], "checks": checks},
         "human_readable_feedback": _summary(
             feedback["score"],
@@ -287,9 +268,9 @@ def present_feedback(feedback: dict[str, Any], is_author_view: bool = False) -> 
 
 
 def evaluate_objective(answer: str, correct_option_id: str, points: float, explanation: str) -> dict[str, Any]:
-    """MCQ și Adevărat/Fals: comparație exactă."""
+    """Multiple choice and True/False: exact comparison."""
     is_correct = str(answer).strip().upper() == str(correct_option_id).strip().upper()
-    lead = "Corect." if is_correct else "Nu e varianta corectă."
+    lead = "Correct call." if is_correct else "Wrong call."
     return {
         "type": "objective",
         "score": float(points) if is_correct else 0.0,
@@ -301,7 +282,7 @@ def evaluate_objective(answer: str, correct_option_id: str, points: float, expla
 
 
 def evaluate(question: Any, answer: str, passing_percent: int | None = None) -> dict[str, Any]:
-    """Punct unic de intrare pentru o întrebare (obiect cu atributele din models.Question)."""
+    """Single entry point for one question (an object with the attributes of models.Question)."""
     if question.q_type == "free_text":
         result = evaluate_free_text(answer, question.rubric_json or {}, question.points)
     else:

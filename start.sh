@@ -1,6 +1,6 @@
 #!/usr/bin/env sh
-# Rulare: sh start.sh
-# Pornește ConstructEd cu o singură comandă: creează .venv, instalează dependențele, rulează serverul.
+# Usage: sh start.sh
+# One command to start ConstructEd: creates .venv, installs dependencies, runs the server.
 set -e
 cd "$(dirname "$0")"
 [ -x .venv/bin/python ] || python3 -m venv .venv

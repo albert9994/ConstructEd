@@ -1,4 +1,4 @@
-/* Confetti discret pe un canvas temporar (respectă „reduce motion”). */
+/* Restrained confetti on a temporary canvas (honours "reduce motion"). */
 "use strict";
 
 function confetti(duration = 2600) {
@@ -10,7 +10,7 @@ function confetti(duration = 2600) {
   canvas.height = window.innerHeight;
   document.body.append(canvas);
   const ctx = canvas.getContext("2d");
-  const colors = ["#f0b23e", "#4fd6a0", "#3fd2e3", "#ff6d85", "#eeeade"];
+  const colors = ["#ffb000", "#2ee6a0", "#38d6f5", "#ff3b52", "#e6ebf2"];
   const pieces = Array.from({ length: 110 }, (_, i) => ({
     x: Math.random() * canvas.width,
     y: -20 - Math.random() * canvas.height * 0.5,

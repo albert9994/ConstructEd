@@ -1,53 +1,53 @@
 {% extends "author_base.html" %}
-{% block title %}Monitorizare live · ConstructEd{% endblock %}
+{% block title %}Control room | ConstructEd{% endblock %}
 {% block main %}
 <div id="live" data-session="{{ session_id }}" class="grid grid-cols-1 gap-4">
   <div class="flex flex-wrap items-center justify-between gap-3">
-    <div><h1 class="m-0 text-2xl font-extrabold" id="title">Se încarcă…</h1><div class="flex gap-1.5 mt-1" id="tags"></div></div>
+    <div><h1 class="m-0 text-2xl font-bold" id="title">Loading…</h1><div class="flex gap-1.5 mt-1" id="tags"></div></div>
     <div class="flex flex-wrap gap-2" id="controls">
-      <a class="btn" id="project" href="/sesiuni/{{ session_id }}/proiector" target="_blank" rel="noopener">Mod Proiector</a>
-      <a class="btn" href="/api/sessions/{{ session_id }}/export.csv" download>Exportă CSV</a>
-      <button type="button" class="btn" data-print>Printează / Salvează PDF</button>
-      <button class="btn" id="pause" hidden>Pauză</button>
-      <button class="btn btn-primary" id="resume" hidden>Reia sesiunea</button>
-      <button class="btn btn-danger" id="end" hidden>Încheie sesiunea</button>
+      <a class="btn" id="project" href="/sessions/{{ session_id }}/projector" target="_blank" rel="noopener">Projector mode</a>
+      <a class="btn" href="/api/sessions/{{ session_id }}/export.csv" download>Export CSV</a>
+      <button type="button" class="btn" data-print>Print / Save PDF</button>
+      <button class="btn" id="pause" hidden>Pause</button>
+      <button class="btn btn-primary" id="resume" hidden>Resume session</button>
+      <button class="btn btn-danger" id="end" hidden>End session</button>
     </div>
   </div>
   <p class="m-0 print-only" id="printed"></p>
   <p class="m-0 note note-bad" id="warning" hidden></p>
-  <p class="m-0 note note-warn" id="offline" hidden>Am pierdut legătura cu serverul. Reîncerc…</p>
+  <p class="m-0 note note-warn" id="offline" hidden>Lost contact with the server. Retrying…</p>
 
   <section class="card no-print flex flex-wrap items-center justify-center gap-8 text-center" id="board">
     <div>
-      <p class="m-0 muted">Cod de cameră</p>
+      <p class="m-0 muted">Room code</p>
       <div class="board-code" id="code"></div>
-      <p class="text-sm sm:text-base m-0 mt-2 break-all" id="url"></p>
+      <p class="text-sm sm:text-base m-0 mt-2 break-all font-mono" id="url"></p>
     </div>
-    <img id="qr" alt="Cod QR pentru intrarea în cameră" class="w-56 h-56 bg-white rounded-xl" src="/api/sessions/{{ session_id }}/qr.png">
+    <img id="qr" alt="QR code to join the room" class="w-56 h-56 bg-white rounded-xl" src="/api/sessions/{{ session_id }}/qr.png">
   </section>
 
   <section class="card no-print" id="radio" hidden>
-    <h2 class="mt-0 text-lg font-extrabold"><label for="radio-text">Trimite indiciu / anunț către toată camera</label></h2>
+    <h2 class="mt-0 text-lg font-bold"><label for="radio-text">Broadcast a hint or an alert to the whole room</label></h2>
     <form id="radio-form" class="flex flex-wrap gap-2">
-      <input class="input flex-1 min-w-0 basis-56" id="radio-text" maxlength="160" required autocomplete="off" placeholder="Scrie mesajul…">
-      <button class="btn btn-primary max-sm:w-full">Trimite</button>
+      <input class="input flex-1 min-w-0 basis-56" id="radio-text" maxlength="160" required autocomplete="off" placeholder="Type the message…">
+      <button class="btn btn-primary max-sm:w-full">Send</button>
     </form>
-    <div class="flex flex-wrap gap-2 mt-3" role="group" aria-label="Mesaje rapide">
-      <button type="button" class="btn btn-sm" data-preset>Mai aveți 5 minute!</button>
-      <button type="button" class="btn btn-sm" data-preset>Întoarceți documentele: unele au ceva scris pe spate.</button>
-      <button type="button" class="btn btn-sm" data-preset>Examinați toate obiectele din scenă.</button>
+    <div class="flex flex-wrap gap-2 mt-3" role="group" aria-label="Quick messages">
+      <button type="button" class="btn btn-sm" data-preset>5 minutes left!</button>
+      <button type="button" class="btn btn-sm" data-preset>Flip your documents: some have writing on the back.</button>
+      <button type="button" class="btn btn-sm" data-preset>Inspect every object in the scene.</button>
     </div>
     <p class="m-0 mt-3 muted text-sm wrap-any" id="radio-last" role="status"></p>
   </section>
 
   <section class="card">
-    <h2 class="mt-0 text-lg font-extrabold">Participanți <span class="tag" id="count">0</span></h2>
-    <div class="overflow-x-auto"><table class="table stack"><thead><tr><th>Nume în sesiune</th><th class="w-2/5">Progres</th><th>Scor</th><th></th></tr></thead><tbody id="participants"></tbody></table></div>
+    <h2 class="mt-0 text-lg font-bold">Players <span class="tag mono" id="count">0</span></h2>
+    <div class="overflow-x-auto"><table class="table stack"><thead><tr><th>Name in session</th><th class="w-2/5">Progress</th><th>Score</th><th></th></tr></thead><tbody id="participants"></tbody></table></div>
   </section>
 
   <section class="card">
-    <h2 class="mt-0 text-lg font-extrabold">Unde se blochează grupul</h2>
-    <p class="mt-0 muted text-sm">Rata de greșeală pe întrebare. La răspuns liber, „greșit” înseamnă sub pragul camerei.</p>
+    <h2 class="mt-0 text-lg font-bold">Where the room gets stuck</h2>
+    <p class="mt-0 muted text-sm">Failure rate per question. For written answers, “failed” means below the room's pass mark.</p>
     <div id="heatmap" class="grid gap-2"></div>
   </section>
 </div>
