@@ -2,7 +2,7 @@
 {% block body %}
 <header class="border-b border-(--line) bg-(--surface)">
   <div class="max-w-6xl mx-auto px-4 py-2 flex flex-wrap items-center gap-x-5 gap-y-1">
-    <a href="/dashboard" class="brand text-lg">ConstructEd</a>
+    <a href="/dashboard" class="brand text-lg"><img class="brand-logo" src="/static/img/breakglass-logo.png" alt="" width="30" height="25"><span>Breakglass</span></a>
     <nav class="flex gap-1 order-last w-full sm:order-none sm:w-auto" aria-label="Main">
       {% for key, href, label in [("missions","/dashboard","Missions"), ("sessions","/sessions","Live sessions"), ("players","/players","Players")] %}
       <a href="{{ href }}" class="btn btn-sm btn-ghost {% if nav == key %}bg-(--accent-soft) text-(--text)!{% endif %}" {% if nav == key %}aria-current="page"{% endif %}>{{ label }}</a>

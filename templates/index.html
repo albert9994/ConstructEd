@@ -1,14 +1,23 @@
 {% extends "base.html" %}
-{% block title %}ConstructEd: crisis drills and escape-room lessons{% endblock %}
+{% block title %}Breakglass — In case of emergency, break glass.{% endblock %}
 {% block body %}
 <main class="landing">
   <header class="landing-top">
-    <span class="brand text-lg">ConstructEd</span>
+    <a class="brand text-lg" href="/">
+      <img class="brand-logo" src="/static/img/breakglass-logo.png" alt="" width="34" height="28">
+      <span>Breakglass</span>
+    </a>
     <a class="btn btn-sm btn-ghost" href="/host">Facilitator sign-in</a>
   </header>
   <div class="landing-grid">
     <section class="landing-hero">
-      <h1>Run the crisis before it runs you.</h1>
+      <div class="hero-brand">
+        <img class="hero-logo" src="/static/img/breakglass-logo.png" alt="Breakglass" width="76" height="63">
+        <div class="hero-brand-copy">
+          <p class="hero-slogan"><span class="slogan-dot" aria-hidden="true"></span>In case of emergency, break glass.</p>
+          <h1>Run the crisis before it runs you.</h1>
+        </div>
+      </div>
       <p class="lede">Escape-room lessons and incident drills for classrooms and teams. Every answer is scored on the spot: structure, key concepts, tone.</p>
       {% if demo_mode %}
       <article class="transmission" aria-labelledby="h-demo">

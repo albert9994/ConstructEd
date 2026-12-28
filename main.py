@@ -1,4 +1,4 @@
-"""ConstructEd: playable missions for classrooms and crisis simulations for L&D.
+"""Breakglass: playable missions for classrooms and crisis simulations for L&D.
 
 Run (also reachable from phones on the same network):  python main.py
 Development (this computer only):                      uvicorn main:app --reload
@@ -34,7 +34,7 @@ async def lifespan(_app: FastAPI):
 
 
 # No /docs or /openapi.json: those pages load scripts from a CDN and expose the whole API schema.
-app = FastAPI(title="ConstructEd", version="1.0.0", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+app = FastAPI(title="Breakglass", version="1.0.0", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 app.mount("/static", StaticFiles(directory=config.BASE_DIR / "static"), name="static")
 for module in (auth, demo, missions, sessions, player, pages):
     app.include_router(module.router)
@@ -98,7 +98,7 @@ if __name__ == "__main__":
     import netinfo
 
     address = netinfo.lan_ip()
-    print(f"\n  ConstructEd\n  On this computer:  http://localhost:{config.PORT}")
+    print(f"\n  Breakglass\n  On this computer:  http://localhost:{config.PORT}")
     if address and config.HOST == "0.0.0.0":
         print(f"  From phones:       http://{address}:{config.PORT}\n")
     uvicorn.run(app, host=config.HOST, port=config.PORT)

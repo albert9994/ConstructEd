@@ -34,7 +34,7 @@ def access_card_png(pin: str, resume_url: str) -> bytes:
         font = ImageFont.load_default(size=size)
         draw.text(((width - draw.textlength(content, font=font)) / 2, y), content, font=font, fill=fill)
 
-    text(52, "ConstructEd", 44, "#ffb000")
+    text(52, "Breakglass", 44, "#ffb000")
     text(116, "Your access card", 34, "#ffffff")
     code = _qr_image(resume_url).resize((520, 520), Image.Resampling.NEAREST)
     card.paste(code, ((width - 520) // 2, 190))

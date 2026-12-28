@@ -3,7 +3,7 @@
   "version": 1,
   "mission": {
     "title": "Demo Crisis: The Leaked Capstone Deck",
-    "description": "5-minute live demo mission built for the hackathon jury. Ten minutes before your university Capstone Final, a shared folder goes public and a teammate blames the wrong person. Verify the audit log, crack the lock, and write the accountability response that showcases ConstructEd's 3-layer deterministic evaluator.",
+    "description": "5-minute live demo mission built for the hackathon jury. Ten minutes before your university Capstone Final, a shared folder goes public and a teammate blames the wrong person. Verify the audit log, crack the lock, and write the accountability response that showcases Breakglass's 3-layer deterministic evaluator.",
     "category": "education",
     "estimated_minutes": 5
   },

@@ -783,6 +783,8 @@ def test_pages_send_a_content_policy_and_no_api_docs(teacher):
     for path in ("/docs", "/redoc", "/openapi.json"):
         assert teacher.get(path).status_code == 404
     assert teacher.head("/").status_code == 200 and teacher.head("/health").status_code == 200
+    landing = teacher.get("/").text
+    assert "Breakglass" in landing and "In case of emergency, break glass." in landing and "/static/img/breakglass-logo.png" in landing
 
 
 # ---------- judge mode, evidence flags, three-layer result ----------

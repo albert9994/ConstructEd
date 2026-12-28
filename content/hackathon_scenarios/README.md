@@ -1,6 +1,6 @@
 # Hackathon Scenarios (`constructed-mission` v1)
 
-Two English crisis simulations ready for **one-click import** into ConstructEd (`Missions` → **Import JSON**, or `POST /api/missions/import`). Both strictly conform to `schemas.MissionFile` (`format: "constructed-mission"`, `version: 1`) and use `language: "en"` rubrics tuned for the 3-layer deterministic evaluator (`evaluator.py`).
+Two English crisis simulations ready for **one-click import** into Breakglass (`Missions` → **Import JSON**, or `POST /api/missions/import`). Both strictly conform to `schemas.MissionFile` (`format: "constructed-mission"`, `version: 1`) and use `language: "en"` rubrics tuned for the 3-layer deterministic evaluator (`evaluator.py`).
 
 ## Included Missions
 
@@ -26,6 +26,6 @@ Two English crisis simulations ready for **one-click import** into ConstructEd (
 
 ## One-Step Import
 
-1. Open the ConstructEd Game Master dashboard and log in.
+1. Open the Breakglass Game Master dashboard and log in.
 2. Click **Import JSON** (or POST the file body to `/api/missions/import`).
-3. Select either `.json` file from this folder — ConstructEd validates every field strictly and creates a launch-ready mission with scenes, clues, chests, and 3-layer rubrics intact.
+3. Select either `.json` file from this folder — Breakglass validates every field strictly and creates a launch-ready mission with scenes, clues, chests, and 3-layer rubrics intact.

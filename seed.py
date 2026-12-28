@@ -913,7 +913,7 @@ def seed_if_empty() -> bool:
         else:  # no demo account: templates belong to a technical account nobody can sign in to
             author = Author(
                 email="templates@constructed.local", password_hash=security.hash_password(secrets.token_urlsafe(32)),
-                full_name="ConstructEd Templates", role_type="teacher",
+                full_name="Breakglass Templates", role_type="teacher",
             )
         missions = _add_templates(db, author)
         if config.DEMO_MODE:
