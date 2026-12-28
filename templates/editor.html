@@ -1,93 +1,91 @@
 {% extends "author_base.html" %}
-{% block title %}Editor misiune · ConstructEd{% endblock %}
+{% block title %}Mission editor | ConstructEd{% endblock %}
 {% block main %}
-<a href="/dashboard" class="btn btn-sm mb-3">Înapoi la misiuni</a>
-<div id="editor" data-mission="{{ mission_id }}" class="grid gap-4"><p class="muted">Se încarcă…</p></div>
+<a href="/dashboard" class="btn btn-sm mb-3">Back to missions</a>
+<div id="editor" data-mission="{{ mission_id }}" class="grid gap-4"><p class="muted">Loading…</p></div>
 
 <dialog class="sheet" id="room-dialog">
   <form id="room-form" class="grid gap-3">
-    <h2 class="m-0 text-xl font-extrabold">Cameră</h2>
-    <div><label class="label" for="r-title">Titlu</label><input class="input" id="r-title" name="title" required maxlength="160"></div>
-    <div><label class="label" for="r-story">Povestea camerei (contextul pe care îl citește jucătorul)</label><textarea class="input" id="r-story" name="narrative_story" maxlength="4000"></textarea></div>
+    <h2 class="m-0 text-xl font-bold">Room</h2>
+    <div><label class="label" for="r-title">Title</label><input class="input" id="r-title" name="title" required maxlength="160"></div>
+    <div><label class="label" for="r-story">Room story (the context the player reads)</label><textarea class="input" id="r-story" name="narrative_story" maxlength="4000"></textarea></div>
     <div class="grid sm:grid-cols-2 gap-3">
-      <div><label class="label" for="r-pass">Prag de trecere (%)</label><input class="input" id="r-pass" name="passing_score_percent" type="number" min="0" max="100" value="60" required></div>
-      <div><label class="label" for="r-scene">Decorul scenei</label><select class="input" id="r-scene" name="scene_key">
-        <option value="">Cameră neutră</option><option value="airport">Aeroport</option><option value="hotel">Recepție de hotel</option>
-        <option value="lostproperty">Obiecte pierdute</option><option value="soc">Centru de securitate</option>
-        <option value="client">Birou relații clienți</option><option value="boardroom">Sală de consiliu</option>
-        <option value="gallery">Galerie de muzeu</option><option value="archive">Arhivă</option><option value="study">Birou de curator</option></select></div>
+      <div><label class="label" for="r-pass">Pass mark (%)</label><input class="input" id="r-pass" name="passing_score_percent" type="number" min="0" max="100" value="60" required></div>
+      <div><label class="label" for="r-scene">Scene backdrop</label><select class="input" id="r-scene" name="scene_key">
+        <option value="">Neutral room</option><option value="airport">Airport</option><option value="hotel">Hotel front desk</option>
+        <option value="lostproperty">Lost property</option><option value="soc">Security operations centre</option>
+        <option value="client">Client relations desk</option><option value="boardroom">Boardroom</option>
+        <option value="gallery">Museum gallery</option><option value="archive">Archive</option><option value="study">Curator's study</option></select></div>
     </div>
 
-    <details class="fold" id="fold-hints"><summary>Indicii în două trepte</summary>
+    <details class="fold" id="fold-hints"><summary>Two-step hints</summary>
       <div class="grid gap-2">
-        <div><label class="label" for="r-hint">Indiciul 1: subtil</label><textarea class="input min-h-20!" id="r-hint" name="hint_text" maxlength="600" placeholder="Un pont care îndrumă, fără să dea răspunsul."></textarea></div>
-        <div><label class="label" for="r-hint2">Indiciul 2: concret</label><textarea class="input min-h-20!" id="r-hint2" name="hint_detail" maxlength="600" placeholder="Ce anume trebuie să conțină răspunsul."></textarea></div>
+        <div><label class="label" for="r-hint">Hint 1: subtle</label><textarea class="input min-h-20!" id="r-hint" name="hint_text" maxlength="600" placeholder="A nudge that guides without giving the answer."></textarea></div>
+        <div><label class="label" for="r-hint2">Hint 2: concrete</label><textarea class="input min-h-20!" id="r-hint2" name="hint_detail" maxlength="600" placeholder="What exactly the answer needs to contain."></textarea></div>
       </div></details>
 
-    <details class="fold" id="fold-clues"><summary>Probe din dosar (cel mult 3)</summary>
+    <details class="fold" id="fold-clues"><summary>Evidence (3 at most)</summary>
       <div class="grid gap-2">
-        <p class="m-0 text-sm muted">Fiecare probă devine un obiect în scenă. Un rând „Etichetă: valoare” apare ca un câmp de document.</p>
+        <p class="m-0 text-sm muted">Each piece of evidence becomes an object in the scene and a card below it. A "Label: value" line is drawn as a document field.</p>
         <div id="clues" class="grid gap-2"></div>
-        <button type="button" class="btn btn-sm justify-self-start" id="add-clue">Adaugă probă</button>
+        <button type="button" class="btn btn-sm justify-self-start" id="add-clue">Add evidence</button>
       </div></details>
 
-    <details class="fold" id="fold-chest"><summary>Cufăr cu cifru (opțional)</summary>
+    <details class="fold" id="fold-chest"><summary>Combination lock (optional)</summary>
       <div class="grid gap-2">
-        <label class="flex gap-2 items-center font-semibold"><input type="checkbox" id="c-on">Camera are un cufăr</label>
-        <p class="m-0 text-sm muted">Ultimul lacăt se deschide după cufăr. Ascunde cifrul în probe; dacă un jucător se blochează, poate cere codul după cele două indicii.</p>
+        <label class="flex gap-2 items-center font-semibold"><input type="checkbox" id="c-on">This room has a lock</label>
+        <p class="m-0 text-sm muted">The last gate opens after the lock is cracked. Hide the code in the evidence; a stuck player can ask for it after both hints.</p>
         <div id="chest-fields" class="grid gap-2" hidden>
           <div class="grid sm:grid-cols-3 gap-2">
-            <div><label class="label" for="c-kind">Tip</label><select class="input" id="c-kind">
-              <option value="safe">Seif</option><option value="briefcase">Servietă</option><option value="locker">Dulap</option>
-              <option value="terminal">Terminal</option><option value="dossier">Dosar</option><option value="channel">Canal securizat</option></select></div>
-            <div><label class="label" for="c-title">Nume</label><input class="input" id="c-title" maxlength="60"></div>
-            <div><label class="label" for="c-code">Cifru (3 sau 4 cifre)</label><input class="input" id="c-code" maxlength="4" inputmode="numeric" autocomplete="off"></div>
+            <div><label class="label" for="c-kind">Type</label><select class="input" id="c-kind">
+              <option value="safe">Safe</option><option value="briefcase">Briefcase</option><option value="locker">Locker</option>
+              <option value="terminal">Terminal</option><option value="dossier">File</option><option value="channel">Secure channel</option></select></div>
+            <div><label class="label" for="c-title">Name</label><input class="input" id="c-title" maxlength="60"></div>
+            <div><label class="label" for="c-code">Code (3 or 4 digits)</label><input class="input" id="c-code" maxlength="4" inputmode="numeric" autocomplete="off"></div>
           </div>
-          <div><label class="label" for="c-riddle">Ce citește jucătorul pe cufăr</label><textarea class="input min-h-16!" id="c-riddle" maxlength="400"></textarea></div>
-          <div><label class="label" for="c-hint1">Indiciu 1 pentru cifru</label><input class="input" id="c-hint1" maxlength="300"></div>
-          <div><label class="label" for="c-hint2">Indiciu 2 pentru cifru</label><input class="input" id="c-hint2" maxlength="300"></div>
-          <div><label class="label" for="c-secret-title">Proba secretă: nume</label><input class="input" id="c-secret-title" maxlength="60"></div>
-          <div><label class="label" for="c-secret">Proba secretă: conținut</label><textarea class="input min-h-24!" id="c-secret" maxlength="800"></textarea></div>
+          <div><label class="label" for="c-riddle">What the player reads on the lock</label><textarea class="input min-h-16!" id="c-riddle" maxlength="400"></textarea></div>
+          <div><label class="label" for="c-hint1">Code hint 1</label><input class="input" id="c-hint1" maxlength="300"></div>
+          <div><label class="label" for="c-hint2">Code hint 2</label><input class="input" id="c-hint2" maxlength="300"></div>
+          <div><label class="label" for="c-secret-title">Secret file: name</label><input class="input" id="c-secret-title" maxlength="60"></div>
+          <div><label class="label" for="c-secret">Secret file: content</label><textarea class="input min-h-24!" id="c-secret" maxlength="800"></textarea></div>
         </div>
       </div></details>
 
-    <div class="flex gap-2 justify-end"><button type="button" class="btn" data-close>Renunță</button><button class="btn btn-primary">Salvează camera</button></div>
+    <div class="flex gap-2 justify-end"><button type="button" class="btn" data-close>Cancel</button><button class="btn btn-primary">Save room</button></div>
   </form>
 </dialog>
 
 <dialog class="sheet" id="question-dialog">
   <form id="question-form" class="grid gap-3">
-    <h2 class="m-0 text-xl font-extrabold">Întrebare</h2>
+    <h2 class="m-0 text-xl font-bold">Question</h2>
     <div class="grid sm:grid-cols-3 gap-3">
-      <div><label class="label" for="q-type">Tip</label><select class="input" id="q-type">
-        <option value="mcq">Grilă</option><option value="true_false">Adevărat / Fals</option><option value="free_text">Răspuns liber</option></select></div>
-      <div><label class="label" for="q-points">Puncte</label><input class="input" id="q-points" type="number" min="1" max="100" value="10" required></div>
-      <div><label class="label" for="q-comp">Competență urmărită</label><input class="input" id="q-comp" maxlength="60" list="competencies" placeholder="ex. Diplomație">
-        <datalist id="competencies"><option>Atenție la detalii</option><option>Comunicare scrisă</option><option>Judecată procedurală</option><option>Gramatică engleză</option><option>Registru și politețe</option><option>Sinteză executivă</option></datalist></div>
+      <div><label class="label" for="q-type">Type</label><select class="input" id="q-type">
+        <option value="mcq">Multiple choice</option><option value="true_false">True / False</option><option value="free_text">Written answer</option></select></div>
+      <div><label class="label" for="q-points">Points</label><input class="input" id="q-points" type="number" min="1" max="100" value="10" required></div>
+      <div><label class="label" for="q-comp">Skill assessed</label><input class="input" id="q-comp" maxlength="60" list="competencies" placeholder="e.g. Diplomacy">
+        <datalist id="competencies"><option>Attention to detail</option><option>Written communication</option><option>Procedural judgement</option><option>English grammar</option><option>Register and politeness</option><option>Executive summary</option></datalist></div>
     </div>
-    <div><label class="label" for="q-prompt">Cerința</label><textarea class="input" id="q-prompt" required maxlength="3000"></textarea></div>
+    <div><label class="label" for="q-prompt">The task</label><textarea class="input" id="q-prompt" required maxlength="3000"></textarea></div>
 
     <div id="objective" class="grid gap-2">
-      <span class="label">Variante (bifează răspunsul corect)</span>
+      <span class="label">Options (mark the correct one)</span>
       <div id="options" class="grid gap-2"></div>
-      <button type="button" class="btn btn-sm justify-self-start" id="add-option">Adaugă variantă</button>
-      <label class="label" for="q-expl">Explicația afișată după răspuns</label>
+      <button type="button" class="btn btn-sm justify-self-start" id="add-option">Add option</button>
+      <label class="label" for="q-expl">Explanation shown after answering</label>
       <textarea class="input" id="q-expl" maxlength="1500"></textarea>
     </div>
 
     <div id="free" class="grid gap-3" hidden>
-      <div><label class="label" for="q-ideal">Răspuns ideal</label><textarea class="input" id="q-ideal" maxlength="3000"></textarea></div>
-      <div><label class="label" for="q-console">Titlul consolei în poveste (opțional)</label><input class="input" id="q-console" maxlength="80" placeholder="ex. Email către recepție"></div>
+      <div><label class="label" for="q-ideal">Ideal answer (in English)</label><textarea class="input" id="q-ideal" maxlength="3000"></textarea></div>
+      <div><label class="label" for="q-console">In-story console title (optional)</label><input class="input" id="q-console" maxlength="80" placeholder="e.g. Email to reception"></div>
       <div class="flex flex-wrap items-end gap-3">
-        <div><label class="label" for="q-lang">Limba răspunsului</label><select class="input" id="q-lang">
-          <option value="auto">Detectează automat</option><option value="ro">Română</option><option value="en">Engleză</option></select></div>
-        <button type="button" class="btn btn-primary" id="generate">Generează Barem Automat (AI)</button>
+        <button type="button" class="btn btn-primary" id="generate">Auto-build rubric (AI)</button>
       </div>
       <p class="m-0 note text-sm" id="generator-note" hidden></p>
       <div id="rubric" class="grid gap-4" hidden></div>
     </div>
 
-    <div class="flex gap-2 justify-end"><button type="button" class="btn" data-close>Renunță</button><button class="btn btn-primary">Salvează întrebarea</button></div>
+    <div class="flex gap-2 justify-end"><button type="button" class="btn" data-close>Cancel</button><button class="btn btn-primary">Save question</button></div>
   </form>
 </dialog>
 {% endblock %}

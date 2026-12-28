@@ -1,4 +1,4 @@
-/* Iconițe SVG desenate local (fără fonturi sau biblioteci externe). */
+/* SVG icons drawn locally (no icon fonts or external libraries). */
 "use strict";
 
 const ICON_PATHS = {
@@ -19,6 +19,7 @@ const ICON_PATHS = {
   board: '<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M7 9h10M7 13h6M12 17v3M8 20h8"/>',
   log: '<path d="M4 6h16M4 12h16M4 18h10"/>',
   secret: '<circle cx="8" cy="15" r="4"/><path d="m11 12 8.5-8.5M16 7l3 3"/>',
+  flag: '<path d="M6 21V4h11l-2 4 2 4H6"/>',
   search: '<circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/>',
   flip: '<path d="M4 9a8 8 0 0 1 14-3l2 2M20 15a8 8 0 0 1-14 3l-2-2M20 4v4h-4M4 20v-4h4"/>',
   sound: '<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/>',

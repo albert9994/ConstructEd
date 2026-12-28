@@ -1,33 +1,66 @@
 {% extends "base.html" %}
+{% block title %}ConstructEd: crisis drills and escape-room lessons{% endblock %}
 {% block body %}
-<main class="min-h-dvh max-w-4xl mx-auto px-4 py-6 flex flex-col justify-center gap-6">
-  <header>
-    <p class="m-0 font-extrabold text-xl">ConstructEd</p>
-    <h1 class="text-3xl sm:text-4xl font-extrabold mt-2 mb-0 text-balance">Lecții și simulări care se joacă ca un escape room</h1>
+<main class="landing">
+  <header class="landing-top">
+    <span class="brand text-lg">ConstructEd</span>
+    <a class="btn btn-sm btn-ghost" href="/host">Facilitator sign-in</a>
   </header>
-  <div class="grid gap-4 md:grid-cols-[1.25fr_1fr]">
-    <section class="card grid gap-3 content-start" aria-labelledby="h-player">
-      <h2 class="m-0 text-2xl font-extrabold" id="h-player">Intru într-o misiune</h2>
-      <form id="code-form" class="grid gap-2">
-        <label for="code" class="label">Codul camerei de pe ecran (6 caractere)</label>
-        <input id="code" class="input input-code" maxlength="6" minlength="6" required autocomplete="off" autocapitalize="characters" spellcheck="false">
-        <button class="btn btn-lg btn-primary">Intru în cameră</button>
-      </form>
-      <p class="m-0 text-sm muted">Fără cont și fără parolă. <a class="home-link" href="/intra">Am un PIN sau vreau unul</a></p>
+  <div class="landing-grid">
+    <section class="landing-hero">
+      <h1>Run the crisis before it runs you.</h1>
+      <p class="lede">Escape-room lessons and incident drills for classrooms and teams. Every answer is scored on the spot: structure, key concepts, tone.</p>
+      {% if demo_mode %}
+      <article class="transmission" aria-labelledby="h-demo">
+        <p class="tx-meta"><span class="status status-live"><span class="dot"></span>Incoming</span><span class="mono">Monday 08:47</span></p>
+        <h2 id="h-demo">“URGENT and confidential: approve this payment within 30 minutes.”</h2>
+        <p class="muted">It is signed by your Managing Director. Three rooms stand between you and a very bad day.</p>
+        <button type="button" class="btn btn-lg btn-primary" data-demo="crisis">Launch Instant Demo</button>
+        <p class="tx-alt">No sign-up needed. Or play another mission:</p>
+        <div class="tx-scenarios">
+          <button type="button" class="btn btn-sm" data-demo="museum">The Vanished Manuscript</button>
+          <button type="button" class="btn btn-sm" data-demo="london">London Express</button>
+        </div>
+      </article>
+      {% endif %}
     </section>
-    <section class="card flex flex-col gap-3" aria-labelledby="h-author">
-      <h2 class="m-0 text-2xl font-extrabold" id="h-author">Sunt Profesor / HR</h2>
-      <p class="m-0 muted">Creezi sau alegi o misiune, lansezi sesiunea, urmărești camera în timp real și primești raportul fiecăruia.</p>
-      <a class="btn btn-lg mt-auto" href="/autor">Deschid panoul de organizator</a>
-    </section>
+    <div class="landing-side">
+      <section class="card grid gap-3 content-start" aria-labelledby="h-player">
+        <h2 class="m-0 text-xl font-bold" id="h-player">Join your mission</h2>
+        <form id="code-form" class="grid gap-2">
+          <label for="code" class="label">Room code from the main screen (6 characters)</label>
+          <input id="code" class="input input-code" maxlength="6" minlength="6" required autocomplete="off" autocapitalize="characters" spellcheck="false">
+          <button class="btn btn-lg {% if not demo_mode %}btn-primary{% endif %}">Enter the room</button>
+        </form>
+        <p class="m-0 text-sm muted">No account, no password. <a class="home-link" href="/join">I have a PIN or need one</a></p>
+      </section>
+      <section class="card grid gap-3" aria-labelledby="h-author">
+        <h2 class="m-0 text-xl font-bold" id="h-author">Run a session</h2>
+        <p class="m-0 muted">Pick or build a mission, put the code on the big screen, watch the room live and get a debrief for every player.</p>
+        <a class="btn" href="/host">Open the facilitator desk</a>
+        {% if demo_mode %}<button type="button" class="btn btn-ghost" id="demo-host">Open a demo control room</button>{% endif %}
+      </section>
+    </div>
   </div>
 </main>
 {% endblock %}
 {% block scripts %}
+<script src="/static/js/sound.js"></script>
 <script nonce="{{ request.state.csp_nonce }}">
   $("#code-form").addEventListener("submit", (event) => {
     event.preventDefault();
-    location.href = "/intra?cod=" + encodeURIComponent($("#code").value.trim().toUpperCase());
+    location.href = "/join?code=" + encodeURIComponent($("#code").value.trim().toUpperCase());
   });
+  $$("[data-demo]").forEach((button) => button.addEventListener("click", () => {
+    sound.alert();
+    busy(button, async () => {
+      const { participant_id } = await api("/api/demo/launch", { method: "POST", body: { scenario: button.dataset.demo } });
+      location.href = "/play/" + participant_id;
+    });
+  }));
+  $("#demo-host")?.addEventListener("click", (event) => busy(event.currentTarget, async () => {
+    const { session_id } = await api("/api/demo/host", { method: "POST" });
+    location.href = "/sessions/" + session_id;
+  }));
 </script>
 {% endblock %}

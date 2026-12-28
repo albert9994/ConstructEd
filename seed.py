@@ -1,12 +1,10 @@
-"""Date de demo realiste. Rulează automat când baza de date e goală.
+"""Realistic demo data. Runs automatically when the database is empty.
 
-python seed.py            populează dacă nu există niciun cont
-python seed.py --reset    ȘTERGE toate datele și populează din nou
+python seed.py            seed only if there is no account yet
+python seed.py --reset    DELETE all data and seed again
 """
 from __future__ import annotations
 
-import hashlib
-import json
 import secrets
 import sys
 from datetime import timedelta
@@ -21,10 +19,8 @@ from database import Base, SessionLocal, engine, init_db, utcnow
 from models import Author, LiveSession, Mission, Question, Room, SessionParticipant
 from schemas import Chest, Clue, Rubric
 
-EN_GREET = rubric_generator.GREETINGS["en"] + ["excuse me"]
-EN_CLOSE = rubric_generator.CLOSINGS["en"] + ["thank you very much", "many thanks", "thank you for your help"]
-RO_GREET = rubric_generator.GREETINGS["ro"]
-RO_CLOSE = rubric_generator.CLOSINGS["ro"] + ["cu drag", "toate bune"]
+EN_GREET = rubric_generator.GREETINGS + ["excuse me"]
+EN_CLOSE = rubric_generator.CLOSINGS + ["thank you very much", "many thanks", "thank you for your help", "yours sincerely"]
 
 
 def concept(name: str, weight: int, *terms: str) -> dict:
@@ -39,9 +35,8 @@ def traps(*terms: str, warning: str) -> list[dict]:
     return [{"term": t, "penalty_percent": 15, "warning": warning.format(t)} for t in terms]
 
 
-def rubric(language: str, min_words: int, ideal: str, items: list, concepts: list, negative: list) -> dict:
+def rubric(min_words: int, ideal: str, items: list, concepts: list, negative: list) -> dict:
     return Rubric(
-        language=language,
         min_words=min_words,
         ideal_answer=ideal,
         required_structure=items,
@@ -67,25 +62,25 @@ def true_false(prompt: str, is_true: bool, explanation: str, competency: str) ->
         "q_type": "true_false",
         "prompt_text": prompt,
         "points": 10,
-        "options_json": [{"id": "A", "text": "Adevărat"}, {"id": "B", "text": "Fals"}],
+        "options_json": [{"id": "A", "text": "True"}, {"id": "B", "text": "False"}],
         "correct_option_id": "A" if is_true else "B",
         "explanation": explanation,
         "competency": competency,
     }
 
 
-def free_text(prompt: str, data: dict, console: str, competency: str = "Comunicare scrisă") -> dict:
+def free_text(prompt: str, data: dict, console: str, competency: str = "Written communication") -> dict:
     data = {**data, "channel_title": console}
     return {"q_type": "free_text", "prompt_text": prompt, "points": 20, "rubric_json": data, "competency": competency}
 
 
 def clue(
     kind: str, title: str, body: str, reveal_label: str = "", reveal: str = "",
-    back: str = "", back_label: str = "", prop: str = "",
+    back: str = "", back_label: str = "", prop: str = "", priority: str = "routine",
 ) -> dict:
     return Clue(
         kind=kind, title=title, body=body, reveal_label=reveal_label, reveal_text=reveal,
-        back_text=back, back_label=back_label, prop=prop,
+        back_text=back, back_label=back_label, prop=prop, priority=priority,
     ).model_dump()
 
 
@@ -96,641 +91,615 @@ def chest(kind: str, title: str, code: str, riddle: str, first: str, second: str
     ).model_dump()
 
 
-EN_RUDE = "„{}” sună prea direct sau informal pentru un angajat pe care nu îl cunoști."
+EN_RUDE = "“{}” lands as blunt or too casual with a member of staff you have never met."
 
 LONDON = {
-    "title": "Operațiunea London Express: Misiune de Comunicare în Engleză",
-    "description": "Ai aterizat la Londra și nimic nu merge conform planului. Treci de aeroport, hotel și biroul de obiecte pierdute folosind o engleză clară și politicoasă.",
+    "title": "Operation London Express",
+    "description": "You touch down in London and nothing goes to plan. Talk your way through the airport, the hotel and lost property in clear, polite English while the clock runs.",
     "category": "education",
     "estimated_minutes": 20,
     "rooms": [
         {
-            "title": "Aeroportul Heathrow: verificare și detalii",
-            "story": "Terminal 5, ora 14:10. Avionul tău a aterizat cu întârziere, iar legătura spre Edinburgh pleacă fără tine. Din difuzoare se aude:\n\n“Attention please. Passengers who have missed flight BA 412 to Edinburgh should go to the rebooking desk in Zone C.”",
+            "title": "Heathrow: the missed connection",
+            "story": "Terminal 5, 14:10. Your flight landed late and the Edinburgh connection has left without you. The speakers crackle:\n\n“Attention please. Passengers who have missed flight BA 412 to Edinburgh should go to the rebooking desk in Zone C.”",
             "questions": [
                 mcq(
                     "What should you do after hearing the announcement?",
                     ["Run to the departure gate", "Go to the rebooking desk in Zone C", "Collect your bags and leave the airport", "Wait on the plane for instructions"],
                     "B",
-                    "Anunțul spune „go to the rebooking desk in Zone C”.",
-                    "Atenție la detalii",
+                    "The announcement says “go to the rebooking desk in Zone C”.",
+                    "Attention to detail",
                 ),
                 true_false(
                     "This sentence is correct: “I have missed my flight yesterday.”",
                     False,
-                    "Cu un moment încheiat (yesterday) folosim Past Simple: “I missed my flight yesterday.”",
-                    "Gramatică engleză",
+                    "A finished moment (yesterday) takes the Past Simple: “I missed my flight yesterday.”",
+                    "English grammar",
                 ),
                 free_text(
-                    "You are at the rebooking desk. Write (in English) what you say to the agent: greet them, explain that you missed your flight to Edinburgh and politely ask to be rebooked.",
+                    "You reach the rebooking desk. Write what you say to the agent: greet them, explain that you missed your flight to Edinburgh and politely ask to be rebooked.",
                     rubric(
-                        "en",
                         20,
                         "Good afternoon. I am sorry to bother you, but I missed my flight BA 412 to Edinburgh because my first plane was delayed. Could you please rebook me on the next flight? Thank you very much for your help.",
                         [
-                            structure("Salut la început", EN_GREET, "start"),
-                            structure("Mulțumire sau încheiere la final", EN_CLOSE, "end"),
-                            structure("Un detaliu concret (număr de zbor sau oră)", [], pattern="number"),
+                            structure("Greeting at the start", EN_GREET, "start"),
+                            structure("Thanks or sign-off at the end", EN_CLOSE, "end"),
+                            structure("A concrete detail (flight number or time)", [], pattern="number"),
                         ],
                         [
-                            concept("Explică problema", 25, "missed", "miss my flight", "delayed", "delay", "arrived late", "late"),
-                            concept("Cere reprogramarea", 30, "rebook", "reschedule", "next flight", "another flight", "change my flight", "new ticket", "later flight"),
-                            concept("Formulare politicoasă", 30, "could you", "would you", "may I", "would it be possible", "please", "I would like", "can I please"),
-                            concept("Destinația", 15, "Edinburgh", "my destination"),
+                            concept("Explains the problem", 25, "missed", "miss my flight", "delayed", "delay", "arrived late", "late"),
+                            concept("Asks to be rebooked", 30, "rebook", "reschedule", "next flight", "another flight", "change my flight", "new ticket", "later flight"),
+                            concept("Polite phrasing", 30, "could you", "would you", "may I", "would it be possible", "please", "I would like", "can I please"),
+                            concept("Destination", 15, "Edinburgh", "my destination"),
                         ],
                         traps("hey", "gimme", "right now", "whatever", "you must", "your fault", "wanna", "gonna", warning=EN_RUDE),
                     ),
-                    "Mesaj către agentul de la Rebooking Desk",
+                    "Message to the rebooking agent",
                 ),
             ],
         },
         {
-            "title": "Recepția hotelului: rezolvare de probleme",
-            "story": "Ai ajuns la hotel. Recepționerul zâmbește, dar în sistem apare altceva decât ai rezervat: o cameră single pentru o singură noapte. Tu ai confirmarea pentru o cameră dublă, 3 nopți.",
+            "title": "Front desk: the wrong booking",
+            "story": "You reach the hotel. The receptionist smiles, but the screen shows something you never booked: a single room for one night. Your confirmation says a double room, three nights.",
             "questions": [
                 mcq(
                     "Which is the most polite way to start explaining the problem?",
                     ["You made a mistake with my room.", "I'm afraid there seems to be a problem with my booking.", "This is wrong. Fix it.", "Why is my room like this?"],
                     "B",
-                    "“I'm afraid there seems to be…” semnalează problema fără să acuze pe nimeni.",
-                    "Registru și politețe",
+                    "“I'm afraid there seems to be…” raises the problem without accusing anyone.",
+                    "Register and politeness",
                 ),
                 true_false(
                     "The receptionist says: “We can give you a single room tonight and move you to a double tomorrow.” This means you get the room you booked tonight.",
                     False,
-                    "În seara asta primești o cameră single; dubla vine abia mâine.",
-                    "Atenție la detalii",
+                    "Tonight you get a single room; the double only comes tomorrow.",
+                    "Attention to detail",
                 ),
                 free_text(
                     "Write a polite complaint to the receptionist: say what is wrong with your booking, what you actually reserved and what solution you would like.",
                     rubric(
-                        "en",
                         25,
                         "Good evening. I'm afraid there is a mistake with my booking. I reserved a double room for 3 nights, but your system shows a single room for one night. Could you please check my confirmation and correct it? Thank you.",
                         [
-                            structure("Salut la început", EN_GREET, "start"),
-                            structure("Mulțumire sau încheiere la final", EN_CLOSE, "end"),
-                            structure("Detalii exacte (număr de nopți sau tip de cameră)", ["one night", "two nights", "three nights", "double", "single"], pattern="number"),
+                            structure("Greeting at the start", EN_GREET, "start"),
+                            structure("Thanks or sign-off at the end", EN_CLOSE, "end"),
+                            structure("Exact details (number of nights or room type)", ["one night", "two nights", "three nights", "double", "single"], pattern="number"),
                         ],
                         [
-                            concept("Semnalează eroarea", 25, "mistake", "error", "problem", "wrong", "incorrect", "issue", "not correct"),
-                            concept("Rezervarea", 25, "booking", "reservation", "reserved", "booked", "confirmation"),
-                            concept("Cere o soluție", 30, "check", "correct", "fix", "solve", "solution", "change", "upgrade", "sort out"),
-                            concept("Ton politicos", 20, "please", "I'm afraid", "could you", "would you", "would it be possible", "I would appreciate"),
+                            concept("Flags the error", 25, "mistake", "error", "problem", "wrong", "incorrect", "issue", "not correct"),
+                            concept("The booking", 25, "booking", "reservation", "reserved", "booked", "confirmation"),
+                            concept("Asks for a fix", 30, "check", "correct", "fix", "solve", "solution", "change", "upgrade", "sort out"),
+                            concept("Polite tone", 20, "please", "I'm afraid", "could you", "would you", "would it be possible", "I would appreciate"),
                         ],
                         traps("hey", "whatever", "stupid", "you are useless", "your fault", "you must", "right now", "shut up", warning=EN_RUDE),
                     ),
-                    "Sesizare către recepția hotelului",
+                    "Note to the front desk",
                 ),
             ],
         },
         {
-            "title": "Biroul de obiecte pierdute: descriere și sinteză",
-            "story": "Ultima probă. Rucsacul tău a rămas undeva între hotel și stația de metrou. Ofițerul de la Lost Property are nevoie de o descriere exactă, altfel nu îl poate căuta.",
+            "title": "Lost property: the last call",
+            "story": "Last test. Your backpack is somewhere between the hotel and the Tube station. The lost property officer can only search if you describe it precisely. The office closes in minutes.",
             "questions": [
                 mcq(
                     "The officer asks: “What does your bag look like?” Which answer has the natural adjective order?",
                     ["It's a small black leather backpack.", "It's a leather black small backpack.", "It's a black small backpack leather.", "It's a backpack small of black leather."],
                     "A",
-                    "Ordinea firească: mărime, culoare, material, apoi substantivul.",
-                    "Gramatică engleză",
+                    "Natural order: size, colour, material, then the noun.",
+                    "English grammar",
                 ),
                 true_false(
                     "This sentence is correct: “My luggages are missing.”",
                     False,
-                    "“Luggage” este nenumărabil: “My luggage is missing.”",
-                    "Gramatică engleză",
+                    "“Luggage” is uncountable: “My luggage is missing.”",
+                    "English grammar",
                 ),
                 free_text(
                     "Write a short lost property report: what you lost, what it looks like, what is inside, where and when you last had it, and how to contact you.",
                     rubric(
-                        "en",
                         30,
                         "Hello, I lost a small black leather backpack with a red label. Inside there is a laptop and my documents. I last had it at Paddington station at about 9:30 this morning. Please call me on 07700 900123. Thank you.",
                         [
-                            structure("Salut la început", EN_GREET, "start"),
-                            structure("Mulțumire sau încheiere la final", EN_CLOSE, "end"),
-                            structure("O cifră utilă (oră, telefon, număr)", [], pattern="number"),
+                            structure("Greeting at the start", EN_GREET, "start"),
+                            structure("Thanks or sign-off at the end", EN_CLOSE, "end"),
+                            structure("A useful number (time, phone or other)", [], pattern="number"),
                         ],
                         [
-                            concept("Obiectul pierdut", 20, "backpack", "rucksack", "bag", "suitcase", "luggage"),
-                            concept("Descriere (culoare, mărime, material)", 20, "black", "blue", "red", "brown", "green", "grey", "gray", "white", "small", "large", "big", "medium", "leather", "colour", "color", "brand", "label"),
-                            concept("Conținut", 20, "inside", "contains", "there is a laptop", "laptop", "passport", "documents", "clothes", "keys", "wallet", "books"),
-                            concept("Unde și când", 25, "station", "hotel", "underground", "tube", "train", "bus", "airport", "yesterday", "this morning", "this afternoon", "last night", "o'clock", "last had it", "left it"),
-                            concept("Date de contact", 15, "phone", "call me", "contact", "email", "reach me", "my number"),
+                            concept("The lost item", 20, "backpack", "rucksack", "bag", "suitcase", "luggage"),
+                            concept("Description (colour, size, material)", 20, "black", "blue", "red", "brown", "green", "grey", "gray", "white", "small", "large", "big", "medium", "leather", "colour", "color", "brand", "label"),
+                            concept("Contents", 20, "inside", "contains", "there is a laptop", "laptop", "passport", "documents", "clothes", "keys", "wallet", "books"),
+                            concept("Where and when", 25, "station", "hotel", "underground", "tube", "train", "bus", "airport", "yesterday", "this morning", "this afternoon", "last night", "o'clock", "last had it", "left it"),
+                            concept("Contact details", 15, "phone", "call me", "contact", "email", "reach me", "my number"),
                         ],
                         traps("hey", "whatever", "you lost", "your fault", "find it now", "asap", "stupid", warning=EN_RUDE),
                     ),
-                    "Formular Lost Property",
+                    "Lost property form",
                 ),
             ],
         },
     ],
 }
 
-BLAME = "„{}” mută vina sau alimentează tensiunea. Rămâi la fapte și la ce urmează să faci."
-DRAMA = "„{}” este limbaj de panică sau blamare. Conducerea are nevoie de fapte, impact și opțiuni."
+BLAME = "“{}” shifts blame or raises the temperature. Stick to facts and your next move."
+DRAMA = "“{}” reads as panic or blame. Leadership needs facts, impact and options."
 
 CRISIS = {
-    "title": "Audit de Criză: Incident Operațional & Comunicare",
-    "description": "O dimineață în care se suprapun un email suspect, un client VIP gata să plece și o conducere care vrea răspunsuri. Evaluează triajul, diplomația și sinteza sub presiune.",
+    "title": "Red Monday: Incident Response",
+    "description": "A spoofed executive email, a VIP client about to walk and a director who wants answers. Triage, de-escalate and brief under pressure, one decision at a time.",
     "category": "corporate",
     "estimated_minutes": 25,
     "rooms": [
         {
-            "title": "Triaj phishing și atenție la detalii",
-            "story": "Luni, 08:47. În inbox a intrat un mesaj „URGENT și confidențial”, semnat de Directorul General, care cere aprobarea unei plăți în 30 de minute. Domeniul oficial al companiei este compania.ro. Examinează dosarul înainte să răspunzi.",
+            "title": "Triage: the urgent email",
+            "story": "Monday, 08:47. An email marked “URGENT and confidential” hits your inbox, signed by the Managing Director: approve a payment within 30 minutes. Your company's official domain is meridian.com. Work the evidence before you touch anything.",
             "questions": [
                 mcq(
-                    "Care este cel mai puternic semnal de alarmă verificabil din acest email?",
-                    ["Mesajul este trimis luni dimineață", "Domeniul expeditorului și linkul nu sunt cele ale companiei", "Mesajul este scurt", "Directorul spune că este în ședință"],
+                    "What is the strongest verifiable red flag in this email?",
+                    ["It arrived on a Monday morning", "The sender domain and the link are not the company's", "The message is short", "The director says he is in a meeting"],
                     "B",
-                    "compania-group-secure.co și login-verify.net nu aparțin domeniului oficial compania.ro. Urgența și secretul întăresc suspiciunea.",
-                    "Atenție la detalii",
+                    "meridian-group-secure.co and login-verify.net do not belong to meridian.com. Urgency and secrecy make it worse.",
+                    "Attention to detail",
                 ),
                 mcq(
-                    "Care este prima acțiune corectă?",
-                    ["Deschizi linkul ca să verifici dacă pagina arată legitim", "Răspunzi la email și ceri confirmarea", "Nu dai click și raportezi mesajul echipei de securitate prin canalul oficial", "Trimiți emailul colegilor ca să îi avertizezi"],
+                    "What is the correct first move?",
+                    ["Open the link to see whether the page looks legitimate", "Reply to the email and ask for confirmation", "Do not click, and report the message to Security on the official channel", "Forward the email to colleagues to warn them"],
                     "C",
-                    "Fără click, fără răspuns, fără redistribuire. Raportezi pe canalul oficial, iar cererea se verifică separat.",
-                    "Judecată procedurală",
+                    "No click, no reply, no forwarding. Report on the official channel; the payment request is verified separately.",
+                    "Procedural judgement",
                 ),
                 free_text(
-                    "Scrie mesajul de raportare către echipa de securitate: ce ai primit, ce indicatori suspecți ai observat și ce ai făcut (sau nu ai făcut) până acum.",
+                    "Write your report to the Security team: what you received, which warning signs you spotted and what you have (and have not) done so far.",
                     rubric(
-                        "ro",
                         30,
-                        "Bună ziua, raportez un email suspect primit azi la 08:47, aparent de la directorul general. Expeditorul folosește domeniul compania-group-secure.co, iar linkul duce la login-verify.net. Mesajul cere urgent și confidențial aprobarea unei plăți. Nu am dat click și nu am răspuns. Cu stimă, Ana",
+                        "Hello, I am reporting a suspicious email received today at 08:47, apparently from the Managing Director. The sender uses the domain meridian-group-secure.co and the link leads to login-verify.net. It demands an urgent and confidential payment approval. I did not click the link and I did not reply. Kind regards, Ana",
                         [
-                            structure("Formulă de salut la început", RO_GREET, "start"),
-                            structure("Încheiere la final", RO_CLOSE, "end"),
-                            structure("Un detaliu verificabil (oră, termen sau adresă)", ["compania-group-secure", "login-verify"], pattern="number"),
+                            structure("Greeting at the start", EN_GREET, "start"),
+                            structure("Sign-off at the end", EN_CLOSE, "end"),
+                            structure("A verifiable detail (time, deadline or address)", ["meridian-group-secure", "login-verify"], pattern="number"),
                         ],
                         [
-                            concept("Semnalează incidentul", 15, "raportez", "semnalez", "am primit", "phishing", "email suspect", "mesaj suspect", "tentativă de fraudă"),
-                            concept("Expeditor / domeniu fals", 20, "expeditor", "domeniu", "adresa de email", "adresa expeditorului", "de la director", "director general", "CEO"),
-                            concept("Link suspect", 20, "link", "url", "site", "pagina de autentificare", "login-verify"),
-                            concept("Presiune și secretizare", 20, "urgent", "urgență", "presiune", "30 de minute", "confidențial", "discreție", "secret"),
-                            concept("Ce ai făcut / nu ai făcut", 25, "nu am dat click", "nu am accesat", "nu am deschis", "nu am răspuns", "nu am introdus", "n-am dat click", "nu am apăsat", "nu am aprobat", "am dat click", "am accesat"),
+                            concept("Flags the incident", 15, "reporting", "I want to report", "flagging", "I received", "I have received", "phishing", "suspicious email", "suspicious message", "fraud attempt"),
+                            concept("Fake sender / domain", 20, "sender", "domain", "email address", "from the director", "Managing Director", "CEO", "spoofed", "lookalike"),
+                            concept("Suspicious link", 20, "link", "URL", "website", "login page", "portal", "login-verify"),
+                            concept("Pressure and secrecy", 20, "urgent", "urgency", "pressure", "30 minutes", "confidential", "secret", "secrecy", "discretion"),
+                            concept("What you did / did not do", 25, "did not click", "have not clicked", "not clicked", "did not open", "have not opened", "did not reply", "have not replied", "did not enter", "did not approve", "have not approved", "I clicked", "I opened"),
                         ],
-                        traps("nu e problema mea", "habar n-am", "dezastru", "panică", "nu e treaba mea", "vina lor", warning=BLAME),
+                        traps("not my problem", "no idea", "disaster", "panic", "not my job", "their fault", warning=BLAME),
                     ),
-                    "Raport de incident către echipa Security",
+                    "Incident report to Security",
                 ),
             ],
         },
         {
-            "title": "Client furios: diplomație și politică internă",
-            "story": "09:30. Doamna Marinescu, client VIP (Norvik Logistic), amenință cu rezilierea după 5 zile de întârziere. Citește mesajul ei și fișa de politică internă din dosar înainte să promiți ceva.",
+            "title": "Client on the line: Norvik wants out",
+            "story": "09:30. Ms Marsh from Norvik Logistics, a VIP client, will cancel the contract: the order is five days late. Read her message and the service policy before you promise a thing.",
             "questions": [
                 mcq(
-                    "Ce poți promite clientei acum, în limitele procedurii?",
-                    ["Livrarea mâine dimineață, ca să se liniștească", "O actualizare scrisă până la o oră clară și escaladarea prioritară a cazului", "O reducere de 20% la următoarea factură", "Rambursarea integrală a comenzii"],
+                    "What can you promise her right now, within procedure?",
+                    ["Delivery tomorrow morning, so she calms down", "A written update by a fixed time and a priority escalation of the case", "A 20% discount on the next invoice", "A full refund of the order"],
                     "B",
-                    "Promiți doar ce controlezi: preluare, escaladare și o oră fermă pentru actualizare.",
-                    "Judecată procedurală",
+                    "Promise only what you control: ownership, escalation and a firm time for the update.",
+                    "Procedural judgement",
                 ),
                 true_false(
-                    "Ca să păstrezi clienta, poți confirma pe loc o compensație, urmând să ceri aprobarea ulterior.",
+                    "To keep the client, you may confirm compensation on the spot and ask for approval afterwards.",
                     False,
-                    "Compensațiile se aprobă de director înainte de a fi promise. O promisiune retrasă costă mai mult decât o așteptare.",
-                    "Judecată procedurală",
+                    "Compensation is approved by the director before it is promised. A withdrawn promise costs more than a short wait.",
+                    "Procedural judgement",
                 ),
                 free_text(
-                    "Scrie emailul de dezamorsare: arată empatie, asumă fără să dai vina pe colegi și spune clar care e următorul pas și până când.",
+                    "Write the de-escalation email: show empathy, take ownership without blaming colleagues, and say clearly what happens next and by when.",
                     rubric(
-                        "ro",
                         40,
-                        "Stimată doamnă Marinescu, înțeleg frustrarea dumneavoastră și îmi cer scuze pentru întârziere. Îmi asum personal cazul și l-am escaladat prioritar către Operațiuni. Până astăzi la ora 15:00 vă voi trimite o actualizare scrisă cu statusul livrării și pașii următori. Cu stimă, Andrei",
+                        "Dear Ms Marsh, I understand your frustration and I am sorry for the delay. I take responsibility for your case and I have escalated it to Operations as a priority. By 15:00 today I will send you a written update with the delivery status and the next steps. Kind regards, Andrew",
                         [
-                            structure("Formulă de salut la început", RO_GREET, "start"),
-                            structure("Formulă de încheiere la final", RO_CLOSE, "end"),
+                            structure("Greeting at the start", EN_GREET, "start"),
+                            structure("Sign-off at the end", EN_CLOSE, "end"),
                         ],
                         [
-                            concept("Empatie / Scuze", 30, "înțeleg", "înțelegem", "ne cerem scuze", "îmi cer scuze", "ne pare rău", "îmi pare rău", "regretăm", "frustrarea", "scuze"),
-                            concept("Asumare", 25, "îmi asum", "ne asumăm", "responsabilitatea", "mă ocup", "ne ocupăm", "preiau", "am preluat"),
-                            concept("Următorul pas", 25, "vă voi trimite", "vă trimit", "vom reveni", "voi reveni", "revin", "vă sun", "actualizare", "am escaladat", "escaladez", "următorul pas", "plan de acțiune"),
-                            concept("Termen clar", 20, "până la", "până astăzi", "până mâine", "în 24 de ore", "astăzi", "azi", "mâine", "termen", "ora"),
+                            concept("Empathy / Apology", 30, "I understand", "we understand", "sorry", "apologise", "apologize", "apologies", "regret", "frustration", "frustrating"),
+                            concept("Ownership", 25, "I take responsibility", "we take responsibility", "my responsibility", "I am handling", "we are handling", "I have taken over", "taking ownership", "I own", "I will personally", "I am personally"),
+                            concept("Next step", 25, "I will send", "I will update", "we will update", "I will call", "escalated", "escalating", "update you", "next step", "action plan", "written update"),
+                            concept("Clear deadline", 20, "by today", "by tomorrow", "by end of day", "today", "tonight", "tomorrow", "within 24 hours", "deadline", "15:00", "3 pm"),
                         ],
-                        traps("nu e vina mea", "nu este vina mea", "nu e vina noastră", "calmați-vă", "calmează-te", "vina colegilor", "vina depozitului", "vina transportatorului", "vina lor", "nu e problema mea", "exagerați", warning=BLAME),
+                        traps("not my fault", "not our fault", "calm down", "warehouse fault", "carrier fault", "their fault", "not my problem", "overreacting", warning=BLAME),
                     ),
-                    "Email către doamna Marinescu",
+                    "Email to Ms Marsh",
                 ),
             ],
         },
         {
-            "title": "Escaladare către management: fapte clare, fără dramă",
-            "story": "11:15. Operațiunile au un răspuns, iar directorul vrea un brief în câteva rânduri. Adună din dosar cauza, costul, termenul și ce este în joc.",
+            "title": "Boardroom: brief the director",
+            "story": "11:15. Operations has an answer and the director wants it in a few lines. Pull the cause, the cost, the timeline and the stakes out of the evidence. The courier offer expires at 14:00.",
             "questions": [
                 mcq(
-                    "Care este cel mai util subiect pentru email?",
-                    ["URGENT!!! Problemă mare cu clientul", "Norvik: livrare întârziată 5 zile, risc de reziliere, decizie necesară azi 14:00", "Situație de azi dimineață", "Depozitul a greșit din nou"],
+                    "Which subject line is the most useful?",
+                    ["URGENT!!! Huge problem with the client", "Norvik: order 5 days late, cancellation risk, decision needed by 14:00 today", "About this morning", "The warehouse messed up again"],
                     "B",
-                    "Cine, ce s-a întâmplat, riscul și decizia cerută, cu termen. Fără dramă și fără vinovați.",
-                    "Sinteză executivă",
+                    "Who, what happened, the risk and the decision needed, with a deadline. No drama, no culprits.",
+                    "Executive summary",
                 ),
                 true_false(
-                    "Într-un brief executiv, o cauză încă neconfirmată trebuie prezentată ca sigură, ca să arăți că deții controlul.",
+                    "In an executive brief, an unconfirmed cause should be presented as certain, to show you are in control.",
                     False,
-                    "Separi ce este confirmat de ce este în verificare. Certitudinea inventată duce la decizii greșite.",
-                    "Sinteză executivă",
+                    "Separate what is confirmed from what is still being checked. Invented certainty leads to bad decisions.",
+                    "Executive summary",
                 ),
                 free_text(
-                    "Scrie brief-ul executiv: impact, cauză, soluția propusă (cu decizia de care ai nevoie) și ETA.",
+                    "Write the executive brief: impact, cause, proposed fix (with the decision you need) and ETA.",
                     rubric(
-                        "ro",
                         35,
-                        "Impact: livrarea Norvik întârzie 5 zile, cu risc de reziliere a unui contract de 180.000 EUR. Cauza: blocaj confirmat în depozit. Soluție propusă: transport alternativ cu un cost suplimentar de 1.200 EUR; solicit aprobarea dumneavoastră. ETA: livrare în 48 de ore de la aprobare.",
+                        "Impact: the Norvik delivery is 5 days late and a EUR 180,000 contract is at risk. Cause: a confirmed blockage in the warehouse. Proposed fix: alternative transport at an extra cost of EUR 1,200; I need your approval. ETA: delivery within 48 hours of approval.",
                         [
-                            structure("Cifre concrete (zile, cost, ore)", [], pattern="number"),
-                            structure("Cere explicit o decizie sau aprobare", ["aprobare", "aprobați", "decizie", "decideți", "solicit", "vă rog să confirmați", "confirmare"]),
+                            structure("Concrete numbers (days, cost, hours)", [], pattern="number"),
+                            structure("Asks explicitly for a decision or approval", ["approval", "approve", "decision", "decide", "sign off", "please confirm", "confirmation", "authorise", "authorize"]),
                         ],
                         [
-                            concept("Impact", 30, "impact", "risc", "reziliere", "contract", "pierdere", "afectat", "întârzie", "întârziere"),
-                            concept("Cauza", 20, "cauza", "cauzat", "din cauza", "blocaj", "motivul", "defecțiune", "eroare în depozit"),
-                            concept("Soluția propusă", 30, "soluție", "propun", "propunem", "transport alternativ", "plan", "remediere", "rezolvare", "redirecționare"),
-                            concept("ETA / Termen", 20, "ETA", "termen", "în 48 de ore", "48 de ore", "estimăm", "livrare în", "până la", "mâine"),
+                            concept("Impact", 30, "impact", "risk", "cancel", "cancellation", "contract", "loss", "affected", "delay", "late"),
+                            concept("Cause", 20, "cause", "caused", "because", "due to", "blockage", "blocked", "outage", "failure", "root"),
+                            concept("Proposed fix", 30, "solution", "propose", "proposed", "recommend", "alternative transport", "courier", "plan", "reroute", "fix", "remedy"),
+                            concept("ETA / Timeline", 20, "ETA", "timeline", "within 48 hours", "48 hours", "expected", "delivery in", "by tomorrow", "deadline"),
                         ],
-                        traps("dezastru", "catastrofă", "panică", "haos", "vina lor", "vina depozitului", "incompetent", "nu e vina mea", "din nou au greșit", warning=DRAMA),
+                        traps("disaster", "catastrophe", "panic", "chaos", "their fault", "warehouse fault", "incompetent", "not my fault", "messed up again", warning=DRAMA),
                     ),
-                    "Brief către director",
-                    "Sinteză executivă",
+                    "Brief to the director",
+                    "Executive summary",
                 ),
             ],
         },
     ],
 }
 
-# Dosarul fiecărei camere demo: decorul, probele (în ordinea din scenă), două indicii și cufărul cu cifru.
-# Cifrul se deduce numai din probele camerei. [[...]] evidențiază cu roșu în detaliul ascuns.
-TENSES = "„{}” amestecă timpurile: un moment încheiat cere Past Simple, nu Present Perfect."
-INFORMAL = "„{}” e prea informal pentru un raport adresat conducerii."
+TENSES = "“{}” mixes tenses: a finished moment takes the Past Simple, not the Present Perfect."
+INFORMAL = "“{}” is too casual for a report to senior management."
 
 MUSEUM = {
-    "title": "Enigma de la British Museum: Manuscrisul Dispărut",
-    "description": "Poveste fictivă: un manuscris împrumutat pentru expoziție dispare peste noapte. Rezolvă cazul în engleză B1/B2: Present Perfect sau Past Simple, condiționale și un scurt raport formal.",
+    "title": "The Vanished Manuscript",
+    "description": "A fictional case: a manuscript on loan to the British Museum disappears overnight. Crack it in B1/B2 English with tenses, conditionals and a short formal report.",
     "category": "education",
     "estimated_minutes": 25,
     "rooms": [
         {
-            "title": "Galeria: vitrina goală",
-            "story": "Miercuri, 09:15. Vitrina din expoziția temporară este goală: manuscrisul Ashcombe a dispărut peste noapte. Curatoarea, Dr. Eleanor Hartwell, îți arată trei urme.\n\n“Start with what happened, and when. Tenses matter.”",
+            "title": "The gallery: an empty case",
+            "story": "Wednesday, 09:15. The case in the temporary exhibition is empty: the Ashcombe manuscript vanished overnight. The curator, Dr Eleanor Hartwell, shows you three traces.\n\n“Start with what happened, and when. Tenses matter.”",
             "questions": [
                 mcq(
                     "Which sentence is correct?",
                     ["The manuscript has disappeared last night.", "The manuscript disappeared last night.", "The manuscript is disappear last night.", "The manuscript has been disappear last night."],
                     "B",
-                    "“Last night” este un moment încheiat, deci Past Simple: disappeared.",
+                    "“Last night” is a finished moment, so use the Past Simple: disappeared.",
                     "Present Perfect vs Past Simple",
                 ),
                 mcq(
                     "Complete: “I ______ here since 2019, and I ______ anything like this.”",
                     ["have worked / have never seen", "worked / never saw", "am working / never see", "work / did never see"],
                     "A",
-                    "“Since 2019” și „până acum” leagă trecutul de prezent: Present Perfect în ambele locuri.",
+                    "“Since 2019” and “up to now” connect past and present: Present Perfect both times.",
                     "Present Perfect vs Past Simple",
                 ),
                 free_text(
-                    "Inspector Blake asks: “When did you last see the manuscript, and what have you noticed since then?” Answer in English with at least one Past Simple sentence (with a time) and one Present Perfect sentence.",
+                    "Inspector Blake asks: “When did you last see the manuscript, and what have you noticed since then?” Answer with at least one Past Simple sentence (with a time) and one Present Perfect sentence.",
                     rubric(
-                        "en",
                         25,
                         "I last saw the manuscript yesterday evening at 22:40, when I checked the case. Since then, I have noticed that the case is empty and somebody has opened it. I have not touched anything.",
-                        [structure("Un moment precis (oră sau zi)", ["yesterday", "last night"], pattern="number")],
+                        [structure("A precise moment (time or day)", ["yesterday", "last night"], pattern="number")],
                         [
-                            concept("Past Simple pentru momentul încheiat", 35, "saw", "checked", "locked", "closed", "left the", "it was there", "was in the case"),
-                            concept("Present Perfect pentru legătura cu prezentul", 35, "have noticed", "have seen", "has disappeared", "has opened", "have not touched", "have found", "has been", "has gone", "have not seen"),
-                            concept("Momentul precis", 15, "yesterday", "last night", "last evening", "this morning", "22:40"),
-                            concept("Obiectul și vitrina", 15, "manuscript", "case"),
+                            concept("Past Simple for the finished moment", 35, "saw", "checked", "locked", "closed", "left the", "it was there", "was in the case"),
+                            concept("Present Perfect for the link to now", 35, "have noticed", "have seen", "has disappeared", "has opened", "have not touched", "have found", "has been", "has gone", "have not seen"),
+                            concept("The precise moment", 15, "yesterday", "last night", "last evening", "this morning", "22:40"),
+                            concept("The object and the case", 15, "manuscript", "case"),
                         ],
                         traps("have seen it yesterday", "has disappeared last night", "did not saw", "have saw", warning=TENSES),
                     ),
-                    "Declarația ta pentru inspectorul Blake",
+                    "Your statement to Inspector Blake",
                 ),
             ],
         },
         {
-            "title": "Arhiva: ce s-ar fi întâmplat dacă…",
-            "story": "Urmele duc în sala de lectură a arhivei. Domnul Finch, restauratorul, a lucrat aici aseară: lampa încă arde, iar pe masă au rămas trei hârtii despre umiditate.",
+            "title": "The archive: what if…",
+            "story": "The trail leads to the archive reading room. Mr Finch, the conservator, worked here last night: the lamp is still on and three papers about humidity lie on the desk.",
             "questions": [
                 mcq(
                     "Complete the rule: “If the humidity rises above 55%, we ______ the manuscript.”",
                     ["will move", "would have moved", "moved", "moving"],
                     "A",
-                    "First conditional: if + present, apoi will + verb. E o regulă pentru situații reale și posibile.",
-                    "Condiționale",
+                    "First conditional: if + present, then will + verb. It fits real, possible situations.",
+                    "Conditionals",
                 ),
                 true_false(
                     "“If Finch had left the manuscript in the case, the ink would have been damaged.” This means the ink was damaged.",
                     False,
-                    "Third conditional vorbește despre ce nu s-a întâmplat: Finch nu l-a lăsat acolo, deci cerneala a scăpat.",
-                    "Condiționale",
+                    "The third conditional is about what did not happen: Finch did not leave it there, so the ink survived.",
+                    "Conditionals",
                 ),
                 free_text(
-                    "Write to Dr. Hartwell (in English) what probably happened and what to do next. Use one “If … had …, … would have …” sentence and one “If …, … will …” sentence.",
+                    "Write to Dr Hartwell: what probably happened and what to do next. Use one “If … had …, … would have …” sentence and one “If …, … will …” sentence.",
                     rubric(
-                        "en",
                         30,
                         "Dear Dr Hartwell, Mr Finch probably moved the manuscript to Room 9 because the humidity was too high. If he had left it in the case, the ink would have been damaged. If we check Room 9 now, we will find it in the climate box. Kind regards, Alex",
-                        [structure("Salut la început", EN_GREET, "start"), structure("Încheiere la final", EN_CLOSE, "end")],
+                        [structure("Greeting at the start", EN_GREET, "start"), structure("Sign-off at the end", EN_CLOSE, "end")],
                         [
-                            concept("Third conditional (ce s-ar fi întâmplat)", 30, "would have", "would not have", "might have", "could have"),
-                            concept("First conditional (ce urmează)", 30, "will find", "will check", "will be", "we will", "you will", "it will", "will see"),
-                            concept("Cauza", 20, "humidity", "too high", "moisture", "because"),
-                            concept("Unde este", 20, "Room 9", "climate box", "moved the manuscript", "moved it"),
+                            concept("Third conditional (what would have happened)", 30, "would have", "would not have", "might have", "could have"),
+                            concept("First conditional (what happens next)", 30, "will find", "will check", "will be", "we will", "you will", "it will", "will see"),
+                            concept("The cause", 20, "humidity", "too high", "moisture", "because"),
+                            concept("Where it is", 20, "Room 9", "climate box", "moved the manuscript", "moved it"),
                         ],
-                        traps("would had", "if he would have", "will found", "whatever", warning="„{}” nu este o formă corectă în acest mesaj."),
+                        traps("would had", "if he would have", "will found", "whatever", warning="“{}” is not a correct form in this message."),
                     ),
-                    "Mesaj către Dr. Hartwell",
+                    "Message to Dr Hartwell",
                 ),
             ],
         },
         {
-            "title": "Biroul curatoarei: raportul formal",
-            "story": "Manuscrisul este în cutia climatică din Room 9. Expoziția se deschide la 10:00, iar directorul vrea înainte un raport scurt și formal. Mapa cu antetul oficial are și ea cifru.",
+            "title": "The curator's office: the formal report",
+            "story": "The manuscript is in the climate box in Room 9. The exhibition opens at 10:00 and the Director wants a short formal report first. The folder with the official letterhead has a lock of its own.",
             "questions": [
                 mcq(
                     "Which sentence belongs in a formal report?",
                     ["We found the thing, all good!", "I am pleased to inform you that the manuscript has been located.", "So yeah, it is back.", "Found it. Relax."],
                     "B",
-                    "“I am pleased to inform you that…” și pasivul “has been located” păstrează registrul formal.",
-                    "Registru formal",
+                    "“I am pleased to inform you that…” and the passive “has been located” keep the register formal.",
+                    "Formal register",
                 ),
                 true_false(
                     "A British formal letter that begins “Dear Sir or Madam” usually ends with “Yours faithfully”.",
                     True,
-                    "Fără nume la început: “Yours faithfully”. Cu nume (Dear Mr Grey): “Yours sincerely”.",
-                    "Registru formal",
+                    "No name at the start: “Yours faithfully”. With a name (Dear Mr Grey): “Yours sincerely”.",
+                    "Formal register",
                 ),
                 free_text(
-                    "Write the short formal report to the Director (in English): what happened last night, what the situation is now and the next step. Greet and sign off formally.",
+                    "Write the short formal report to the Director: what happened last night, what the situation is now and the next step. Greet and sign off formally.",
                     rubric(
-                        "en",
                         35,
                         "Dear Director, I am writing to inform you that the humidity in the gallery rose sharply last night and Mr Finch moved the manuscript to Room 9. We have now located it and it has not been damaged. We will return it to the case before the exhibition opens at 10:00. Yours sincerely, Alex",
                         [
-                            structure("Salut formal la început", ["dear"], "start"),
-                            structure("Încheiere formală la final", ["yours sincerely", "yours faithfully", "kind regards", "best regards", "sincerely"], "end"),
-                            structure("Un detaliu concret (oră sau sală)", [], pattern="number"),
+                            structure("Formal greeting at the start", ["dear"], "start"),
+                            structure("Formal sign-off at the end", ["yours sincerely", "yours faithfully", "kind regards", "best regards", "sincerely"], "end"),
+                            structure("A concrete detail (time or room)", [], pattern="number"),
                         ],
                         [
-                            concept("Formulă de informare", 20, "to inform you", "I am writing to", "I would like to report", "I am pleased to"),
-                            concept("Ce s-a întâmplat (Past Simple)", 25, "rose", "moved", "disappeared", "last night", "was missing"),
-                            concept("Situația actuală (Present Perfect)", 30, "have located", "have now located", "has been located", "has not been damaged", "have found", "has been found", "is safe"),
-                            concept("Pasul următor", 25, "will return", "will place", "will put", "next step", "we will", "we plan to", "we shall"),
+                            concept("Opens by informing", 20, "to inform you", "I am writing to", "I would like to report", "I am pleased to"),
+                            concept("What happened (Past Simple)", 25, "rose", "moved", "disappeared", "last night", "was missing"),
+                            concept("The situation now (Present Perfect)", 30, "have located", "have now located", "has been located", "has not been damaged", "have found", "has been found", "is safe"),
+                            concept("Next step", 25, "will return", "will place", "will put", "next step", "we will", "we plan to", "we shall"),
                         ],
                         traps("hey", "gonna", "wanna", "all good", "no worries", "yeah", warning=INFORMAL),
                     ),
-                    "Raport formal către director",
+                    "Formal report to the Director",
                 ),
             ],
         },
     ],
 }
 
+# The file of every demo room: scenery, evidence (in scene order), two hints and the combination lock.
+# The code can be worked out from that room's evidence alone. [[...]] is highlighted in red.
 DOSSIERS = {
-    "Galeria: vitrina goală": {
+    "The gallery: an empty case": {
         "scene": "gallery",
-        "hint": "Citește și spatele hârtiilor: un singur document spune cum se compune cifrul.",
-        "hint_detail": "În declarație: când ai văzut ultima dată manuscrisul (Past Simple + oră) și ce ai observat de atunci (have / has + participiu).",
+        "hint": "Check the backs of the papers: one document tells you how the code is built.",
+        "hint_detail": "In your statement: when you last saw the manuscript (Past Simple + time) and what you have noticed since (have / has + participle).",
         "clues": [
-            clue("log", "Registrul de noapte",
+            clue("log", "Night register",
                  "22:05  Gallery lights off\n22:40  Last check: manuscript in the case\n06:50  Case found empty",
-                 reveal_label="Ce timp verbal folosești?",
-                 reveal="The guard [[saw]] it at 22:40 (moment încheiat).\nThe manuscript [[has disappeared]] (rezultatul se vede acum).",
-                 prop="register"),
-            clue("voucher", "Eticheta vitrinei",
+                 reveal_label="Which tense do you need?",
+                 reveal="The guard [[saw]] it at 22:40 (finished moment).\nThe manuscript [[has disappeared]] (the result is visible now).",
+                 prop="register", priority="critical"),
+            clue("voucher", "Display case label",
                  "Exhibit: Ashcombe Manuscript\nCase: 17\nLoan: private collection\nOn display since: Monday", prop="voucher"),
-            clue("email", "E-mailul curatoarei",
-                 "From: Dr. E. Hartwell\nSubject: Urgent\nI have looked everywhere. The case was locked when I left.",
-                 back="P.S. „The spare case opens with the hour of the last check, then the case number.”",
-                 back_label="Vezi și postscriptumul", prop="email"),
+            clue("email", "Curator's email",
+                 "From: Dr E. Hartwell\nSubject: Urgent\nI have looked everywhere. The case was locked when I left.",
+                 back="P.S. “The spare case opens with the hour of the last check, then the case number.”",
+                 back_label="Read the postscript", prop="email", priority="high"),
         ],
-        "chest": chest("safe", "Vitrina de rezervă", "2217",
-                       "O vitrină de rezervă cu patru rotițe. Aici stă lista de acces de peste noapte.",
-                       "E-mailul curatoarei mai are un rând ascuns.",
-                       "Ora ultimei verificări din registru (doar ora), apoi numărul vitrinei.",
-                       "Lista de acces",
+        "chest": chest("safe", "The spare display case", "2217",
+                       "A spare case with four wheels. The overnight access list is inside.",
+                       "The curator's email has one more hidden line.",
+                       "The hour of the last check in the register, then the case number.",
+                       "Access list",
                        "22:45  Mr Finch (conservator), badge in\n23:10  Mr Finch, badge out\nHe went to the archive reading room."),
     },
-    "Arhiva: ce s-ar fi întâmplat dacă…": {
+    "The archive: what if…": {
         "scene": "archive",
-        "hint": "Compară regula de conservare cu ce a măsurat senzorul aseară.",
-        "hint_detail": "Mesajul are nevoie de: salut, „If he had…, it would have…”, „If we…, we will…” și o încheiere.",
+        "hint": "Compare the conservation rule with what the sensor measured last night.",
+        "hint_detail": "Your message needs: a greeting, “If he had…, it would have…”, “If we…, we will…” and a sign-off.",
         "clues": [
-            clue("policy", "Regulamentul de conservare",
+            clue("policy", "Conservation rules",
                  "If the humidity rises above 55%, move paper items to Room 9.\nIf an alarm fails, call security first.",
-                 reveal_label="Ce condițional este?",
-                 reveal="[[First conditional]]: if + present, apoi will sau imperativ.", prop="dossier"),
-            clue("log", "Jurnalul senzorului",
-                 "21:30  Humidity 48%\n22:45  Humidity 68%: alarm\n22:50  Alarm fault, no call sent", prop="log"),
-            clue("note", "Biletul lui Finch",
+                 reveal_label="Which conditional is this?",
+                 reveal="[[First conditional]]: if + present, then will or an imperative.", prop="dossier"),
+            clue("log", "Sensor journal",
+                 "21:30  Humidity 48%\n22:45  Humidity 68%: alarm\n22:50  Alarm fault, no call sent", prop="log",
+                 priority="critical"),
+            clue("note", "Finch's note",
                  "Room 9. Drawer 4.\nI would have called you if my phone had worked.",
-                 back="„Dulapul meu: camera, sertarul, apoi prima cifră a umidității de la alarmă.”",
-                 back_label="Întoarce biletul", prop="postit"),
+                 back="“My locker: the room, the drawer, then the first digit of the humidity at the alarm.”",
+                 back_label="Turn the note over", prop="postit", priority="high"),
         ],
-        "chest": chest("locker", "Dulapul restauratorului", "946",
-                       "Dulapul în care Finch își lasă fișa de lucru. Trei rotițe.",
-                       "Biletul lui Finch are ceva scris pe spate.",
-                       "Camera și sertarul de pe bilet, apoi prima cifră din umiditatea de la alarmă.",
-                       "Fișa de intervenție",
+        "chest": chest("locker", "The conservator's locker", "946",
+                       "Finch keeps his work sheet in here. Three wheels.",
+                       "Finch's note has something written on the back.",
+                       "Room and drawer from the note, then the first digit of the humidity at the alarm.",
+                       "Intervention sheet",
                        "22:50: I moved the manuscript to the climate box in Room 9.\nIf I had left it in the case, the ink would have been damaged."),
     },
-    "Biroul curatoarei: raportul formal": {
+    "The curator's office: the formal report": {
         "scene": "study",
-        "hint": "Directorul vrea fapte, nu entuziasm: fără „Hey” și fără prescurtări.",
-        "hint_detail": "Raportul: Dear…, ce s-a întâmplat (Past Simple), situația de acum (Present Perfect), pasul următor (will), Yours sincerely.",
+        "hint": "The Director wants facts, not excitement: no “Hey” and no slang.",
+        "hint_detail": "The report: Dear…, what happened (Past Simple), the situation now (Present Perfect), next step (will), Yours sincerely.",
         "clues": [
-            clue("note", "Memo de la director",
+            clue("note", "Memo from the Director",
                  "Report needed before opening.\nOpening time: 10:00\nKeep it formal: no slang.",
-                 reveal_label="Arată formulele utile",
-                 reveal="[[Dear Director,]]\n[[I am writing to inform you that]] …\n[[Yours sincerely,]]", prop="memo"),
-            clue("boarding_pass", "Biletul de expoziție",
+                 reveal_label="Show useful phrases",
+                 reveal="[[Dear Director,]]\n[[I am writing to inform you that]] …\n[[Yours sincerely,]]", prop="memo",
+                 priority="critical"),
+            clue("boarding_pass", "Exhibition ticket",
                  "Exhibition: Voices in Ink\nDoors open: 10:00\nGallery: 35",
-                 back="„Mapa: numărul galeriei, apoi ora deschiderii (doar ora).”",
-                 back_label="Întoarce biletul", prop="ticket"),
-            clue("email", "Ciorna lui Finch",
+                 back="“The folder: gallery number, then the opening hour (hour only).”",
+                 back_label="Turn the ticket over", prop="ticket", priority="high"),
+            clue("email", "Finch's draft",
                  "To: Director\nSubject: the thing\nHey, found it, all good now!! Gonna open as usual.",
-                 reveal_label="Ce nu merge aici?",
-                 reveal="[[Hey]], [[all good]], [[Gonna]] și „!!” sunt prea informale pentru un director.", prop="message"),
+                 reveal_label="What is wrong here?",
+                 reveal="[[Hey]], [[all good]], [[Gonna]] and “!!” are too casual for a director.", prop="message"),
         ],
-        "chest": chest("briefcase", "Mapa curatoarei", "3510",
-                       "Mapa cu antetul oficial. Patru cifre.",
-                       "Verifică spatele biletului de expoziție.",
-                       "Numărul galeriei, apoi ora la care se deschid ușile (fără minute).",
-                       "Modelul de raport",
+        "chest": chest("briefcase", "The curator's folder", "3510",
+                       "The folder with the official letterhead. Four digits.",
+                       "Check the back of the exhibition ticket.",
+                       "The gallery number, then the hour the doors open (no minutes).",
+                       "Report template",
                        "1. Dear Director,\n2. What happened (Past Simple)\n3. The situation now (Present Perfect)\n4. Next step (will)\n5. Yours sincerely"),
     },
-    "Aeroportul Heathrow: verificare și detalii": {
+    "Heathrow: the missed connection": {
         "scene": "airport",
-        "hint": "Compară orele: când a aterizat avionul tău și când a plecat legătura?",
-        "hint_detail": "Mesajul de la ghișeu are nevoie de: salut, numărul zborului, motivul întârzierii, o cerere cu “Could you please…?” și mulțumire.",
+        "hint": "Compare the times: when did your plane land, and when did the connection leave?",
+        "hint_detail": "Your message needs: a greeting, the flight number, why you were late, a “Could you please…?” request and thanks.",
         "clues": [
-            clue("board", "Panoul de plecări",
+            clue("board", "Departures board",
                  "13:55  BA 412  Edinburgh  DEPARTED\n16:20  BA 1446  Edinburgh  ON TIME\n16:45  BA 1390  Manchester  DELAYED",
-                 prop="board"),
+                 prop="board", priority="high"),
             clue("boarding_pass", "Boarding pass",
                  "Flight: BA 412\nFrom: London Heathrow (LHR)\nTo: Edinburgh (EDI)\nDeparture: 13:55\nGate closes: 13:35\nSeat: 23C",
-                 back="Notat cu pixul, în grabă:\n„Servietă = locul meu (fără literă), apoi ultimele două cifre ale zborului.”",
-                 back_label="Întoarce biletul", prop="pass"),
-            clue("tag", "Valiza cu etichetă",
+                 back="Scribbled in pen:\n“Briefcase = my seat (no letter), then the last two digits of the flight.”",
+                 back_label="Turn the pass over", prop="pass", priority="critical"),
+            clue("tag", "Tagged suitcase",
                  "Item: cabin suitcase\nArrived from: Bucharest (OTP)\nLanded: 13:50\nConnection: BA 412 to Edinburgh",
                  prop="suitcase"),
         ],
-        "chest": chest("briefcase", "Servieta diplomat", "2312",
-                       "O servietă cu cifru, uitată lângă ghișeu. Cineva și-a notat combinația cu pixul.",
-                       "Ai întors toate documentele? Unul are ceva scris pe spate.",
-                       "Numărul locului fără literă, apoi ultimele două cifre din BA 412.",
-                       "Cardul de reprogramare",
+        "chest": chest("briefcase", "The diplomatic briefcase", "2312",
+                       "A combination briefcase left by the desk. Someone wrote the code down in pen.",
+                       "Did you turn every document over? One has writing on the back.",
+                       "The seat number without its letter, then the last two digits of BA 412.",
+                       "Rebooking card",
                        "Rebooking desk, Zone C. Agents help faster when you:\n1. greet them\n2. say which flight you missed and why\n3. ask with “Could you please…?”\n4. thank them"),
     },
-    "Recepția hotelului: rezolvare de probleme": {
+    "Front desk: the wrong booking": {
         "scene": "hotel",
-        "hint": "Pune voucherul tău lângă registrul recepției și compară rând cu rând.",
-        "hint_detail": "În sesizare spune ce e greșit, ce ai rezervat de fapt (tip de cameră și număr de nopți) și ce soluție vrei, politicos.",
+        "hint": "Put your voucher next to the reception record and compare them line by line.",
+        "hint_detail": "Say what is wrong, what you actually booked (room type and number of nights) and which fix you want, politely.",
         "clues": [
-            clue("note", "Panoul cu chei",
+            clue("note", "Key board",
                  "Room 204: single\nRoom 311: single\nRoom 507: double (last one)", prop="keys"),
-            clue("voucher", "Voucherul de rezervare",
+            clue("voucher", "Booking voucher",
                  "Hotel: The Kingsway, London\nBooking reference: KW-58213\nRoom type: Double\nNights: 3\nBreakfast: included",
-                 reveal_label="Compară cu registrul",
-                 reveal="Voucher: [[3 nopți, cameră dublă]]\nRegistru: [[1 noapte, cameră single]]\nReferința KW-58213 este aceeași în ambele.",
-                 back="Scris de agenția de turism:\n„Seif: nopțile rezervate, nopțile din registru, apoi etajul ultimei camere duble (prima cifră).”",
-                 back_label="Întoarce voucherul", prop="voucher"),
-            clue("board", "Registrul de pe monitor",
-                 "Booking reference: KW-58213\nRoom type: Single\nNights: 1\nStatus: ready for check-in", prop="register"),
+                 reveal_label="Compare with the record",
+                 reveal="Voucher: [[3 nights, double room]]\nRecord: [[1 night, single room]]\nReference KW-58213 matches on both.",
+                 back="Written by the travel agency:\n“Safe: nights booked, nights on the record, then the floor of the last double room (first digit).”",
+                 back_label="Turn the voucher over", prop="voucher", priority="critical"),
+            clue("board", "Record on the screen",
+                 "Booking reference: KW-58213\nRoom type: Single\nNights: 1\nStatus: ready for check-in", prop="register",
+                 priority="high"),
         ],
-        "chest": chest("safe", "Seiful recepției", "315",
-                       "Recepționerul spune că plicul cu rezervarea ta e în seif. Trei rotițe.",
-                       "Agenția ți-a lăsat un mesaj pe spatele voucherului.",
-                       "Nopțile de pe voucher, nopțile din registru, apoi prima cifră a camerei 507.",
-                       "Plicul corectat",
-                       "Duty manager: “If a guest politely shows the confirmation, we correct the booking the same evening.”\nCere exact: a double room for 3 nights."),
+        "chest": chest("safe", "The reception safe", "315",
+                       "The receptionist says the envelope with your booking is in the safe. Three wheels.",
+                       "The agency left you a message on the back of the voucher.",
+                       "Nights on the voucher, nights on the record, then the first digit of room 507.",
+                       "The corrected envelope",
+                       "Duty manager: “If a guest politely shows the confirmation, we correct the booking the same evening.”\nAsk for exactly this: a double room for 3 nights."),
     },
-    "Biroul de obiecte pierdute: descriere și sinteză": {
+    "Lost property: the last call": {
         "scene": "lostproperty",
-        "hint": "Ofițerul caută după detalii: cum arată, ce are înăuntru, unde și când l-ai avut ultima dată.",
-        "hint_detail": "Scrie: salut, obiectul cu culoare și material, conținutul, stația și ora, numărul de telefon, mulțumire.",
+        "hint": "The officer searches by detail: what it looks like, what is inside, where and when you last had it.",
+        "hint_detail": "Write: a greeting, the item with colour and material, the contents, station and time, your phone number, thanks.",
         "clues": [
-            clue("tag", "Raftul cu etichete",
+            clue("tag", "Labelled shelf",
                  "Item: backpack\nMaterial: leather\nColour: black\nSize: small\nMark: red label on the strap\nOwner phone: 07700 900123",
-                 prop="shelf"),
-            clue("boarding_pass", "Bilet Underground",
+                 prop="shelf", priority="high"),
+            clue("boarding_pass", "Underground ticket",
                  "From: Paddington\nTime: 09:30\nDate: today\nZone: 1\nTicket: single",
-                 back="„Am plecat din Paddington cu rucsacul în spate. În el: laptop, passport copy, documents, house keys.”",
-                 back_label="Întoarce biletul", prop="ticket"),
-            clue("message", "Telefonul de serviciu",
+                 back="“I left Paddington with the backpack on. Inside: laptop, passport copy, documents, house keys.”",
+                 back_label="Turn the ticket over", prop="ticket"),
+            clue("message", "Service phone",
                  "New voicemail: Lost Property desk\nDuration: 0:12",
-                 reveal_label="Ascultă mesajul (transcriere)",
-                 reveal="“Your locker opens with [[the time on your Tube ticket]], four digits.”", prop="phone"),
+                 reveal_label="Play the message (transcript)",
+                 reveal="“Your locker opens with [[the time on your Tube ticket]], four digits.”", prop="phone",
+                 priority="critical"),
         ],
-        "chest": chest("locker", "Dulapul securizat", "0930",
-                       "Dulapul cu obiectele negre găsite astăzi. Patru rotițe.",
-                       "Telefonul de serviciu are un mesaj vocal.",
-                       "Ora de pe biletul de metrou, scrisă cu patru cifre.",
-                       "Formularul ofițerului",
+        "chest": chest("locker", "The secure locker", "0930",
+                       "Black items found today are locked in here. Four wheels.",
+                       "The service phone has a voicemail.",
+                       "The time on the Underground ticket, written as four digits.",
+                       "Officer's form",
                        "Lost Property needs, in this order:\nWhat: object, colour, size, material\nInside: the contents\nWhere and when: station and time\nContact: your phone number"),
     },
-    "Triaj phishing și atenție la detalii": {
+    "Triage: the urgent email": {
         "scene": "soc",
-        "hint": "Nu te uita la numele afișat, ci la adresa din spatele lui. Verifică fiecare domeniu literă cu literă.",
-        "hint_detail": "Raportul spune: ce ai primit și când, ce e suspect (expeditor, link, presiune) și ce ai făcut sau nu ai făcut.",
+        "hint": "Ignore the display name and read the address behind it. Check every domain letter by letter.",
+        "hint_detail": "The report says: what you received and when, what is suspicious (sender, link, pressure) and what you did or did not do.",
         "clues": [
-            clue("email", "Inbox: email suspect",
-                 "De la: Director General\nSubiect: URGENT și confidențial\nPrimit: luni, 08:47\n\nSunt în ședință, nu mă suna. În următoarele 30 de minute autentifică-te pe portal și aprobă plata. Contez pe discreția ta.",
-                 reveal_label="Arată Raw Headers",
-                 reveal="From: ceo@[[compania-group-secure.co]]\nReply-To: office@[[ceo-corp-urgent.net]]\nButonul „Portal companie” duce la: http://portal-compania.[[login-verify.net]]\nX-Incident-ID: [[SEC-4471]]",
-                 prop="email"),
-            clue("note", "Post-it pe monitor",
-                 "Domeniu oficial: compania.ro\nPlăți: se confirmă telefonic, din agendă\nMesaje suspecte: security@compania.ro",
-                 back="„Terminalul de raportare cere ID-ul incidentului. Doar cifrele.”",
-                 back_label="Dezlipește și întoarce", prop="postit"),
-            clue("log", "Panoul de alerte SOC",
-                 "08:47  ALERTĂ  mesaj extern cu nume de director\n08:49  INFO    domeniu înregistrat acum 2 zile\n08:50  INFO    niciun click raportat",
-                 prop="alerts"),
+            clue("email", "Inbox: flagged email",
+                 "From: Managing Director\nSubject: URGENT and confidential\nReceived: Monday, 08:47\n\nI am in a meeting, do not call me. Within the next 30 minutes, sign in to the portal and approve the payment. I am counting on your discretion.",
+                 reveal_label="Show raw headers",
+                 reveal="From: ceo@[[meridian-group-secure.co]]\nReply-To: office@[[ceo-corp-urgent.net]]\nThe “Company portal” button points to: http://portal-meridian.[[login-verify.net]]\nX-Incident-ID: [[SEC-4471]]",
+                 prop="email", priority="critical"),
+            clue("note", "Sticky note on the monitor",
+                 "Official domain: meridian.com\nPayments: confirm by phone, number from the directory\nSuspicious messages: security@meridian.com",
+                 back="“The reporting terminal asks for the incident ID. Digits only.”",
+                 back_label="Peel it off and turn it over", prop="postit"),
+            clue("log", "SOC alert panel",
+                 "08:47  ALERT  external message using a director's name\n08:49  INFO   domain registered 2 days ago\n08:50  INFO   no click reported",
+                 prop="alerts", priority="high"),
         ],
-        "chest": chest("terminal", "Terminal criptat de raportare", "4471",
-                       "Terminalul cere ID-ul incidentului înainte să primească raportul.",
-                       "Antetul ascuns al emailului conține un identificator.",
-                       "Deschide emailul, apasă „Arată Raw Headers” și ia cifrele de la X-Incident-ID.",
-                       "Model de raport SOC",
-                       "Un raport complet: ce ai primit și la ce oră; expeditorul și linkul suspect; presiunea (termen, secret); ce ai făcut și ce NU ai făcut."),
+        "chest": chest("terminal", "Encrypted reporting terminal", "4471",
+                       "The terminal wants the incident ID before it accepts your report.",
+                       "The email's hidden header carries an identifier.",
+                       "Open the email, press “Show raw headers” and take the digits from X-Incident-ID.",
+                       "SOC report template",
+                       "A complete report: what you received and at what time; the suspicious sender and link; the pressure (deadline, secrecy); what you did and what you did NOT do."),
     },
-    "Client furios: diplomație și politică internă": {
+    "Client on the line: Norvik wants out": {
         "scene": "client",
-        "hint": "Separă ce poți promite singur de ce are nevoie de aprobare sau de confirmarea Operațiunilor.",
-        "hint_detail": "Emailul are: salut, empatie, asumare („mă ocup personal”), următorul pas cu o oră fermă și încheiere.",
+        "hint": "Separate what you can promise on your own from what needs approval or a confirmation from Operations.",
+        "hint_detail": "The email has: greeting, empathy, ownership (“I am handling this personally”), the next step with a firm time, sign-off.",
         "clues": [
-            clue("message", "Escaladare VIP",
-                 "De la: Doamna Marinescu, Norvik Logistic (client VIP)\nPrimit: azi, 09:30\n\nLivrarea întârzie de 5 zile. Dacă nu primesc un răspuns serios azi, reziliem contractul.",
-                 prop="message"),
-            clue("policy", "Dosar politică SLA",
-                 "Client VIP: răspuns în aceeași zi\nPoți: confirma preluarea cazului, escalada prioritar, promite o actualizare la o oră fermă\nCompensații: se aprobă doar de director\nDate de livrare: se comunică numai după confirmarea Operațiunilor",
-                 back="Notă pe verso:\n„PIN dosar: ultimele 3 cifre ale comenzii, urmate de numărul zilelor de întârziere.”",
-                 back_label="Întoarce fișa", prop="dossier"),
-            clue("note", "Istoric comandă",
-                 "Client din: 2021\nComandă: NL-7302\nContract: anual\nIncident anterior: rezolvat după un telefon și o actualizare scrisă",
+            clue("message", "VIP escalation",
+                 "From: Ms Marsh, Norvik Logistics (VIP client)\nReceived: today, 09:30\n\nOur delivery is 5 days late. If I do not get a serious answer today, we are cancelling the contract.",
+                 prop="message", priority="critical"),
+            clue("policy", "Service level policy",
+                 "VIP client: same-day response\nYou may: confirm ownership, escalate as priority, promise an update at a fixed time\nCompensation: director approval only\nDelivery dates: only after Operations confirms them",
+                 back="Note on the back:\n“Dossier PIN: last 3 digits of the order, followed by the number of days late.”",
+                 back_label="Turn the sheet over", prop="dossier", priority="high"),
+            clue("note", "Account history",
+                 "Client since: 2021\nOrder: NL-7302\nContract: annual\nPrevious incident: closed after one call and a written update",
                  prop="history"),
         ],
-        "chest": chest("dossier", "Dosar confidențial blocat cu PIN", "3025",
-                       "Dosarul conține ce a aprobat deja directorul pentru Norvik.",
-                       "Fișa SLA are ceva notat pe verso.",
-                       "Ultimele 3 cifre din NL-7302, apoi numărul zilelor de întârziere din mesajul clientei.",
-                       "Nota directorului",
-                       "Poți promite azi: escaladare prioritară și o actualizare scrisă până la ora 15:00. Nicio compensație fără aprobare."),
+        "chest": chest("dossier", "PIN-locked confidential file", "3025",
+                       "The file holds what the director has already approved for Norvik.",
+                       "Something is noted on the back of the policy sheet.",
+                       "The last 3 digits of NL-7302, then the number of days late in the client's message.",
+                       "Director's note",
+                       "You may promise today: a priority escalation and a written update by 15:00. No compensation without approval."),
     },
-    "Escaladare către management: fapte clare, fără dramă": {
+    "Boardroom: brief the director": {
         "scene": "boardroom",
-        "hint": "Un director caută trei lucruri: ce este în joc, de ce s-a întâmplat și ce trebuie să decidă, până când.",
-        "hint_detail": "Brief în patru rânduri: Impact (cifre), Cauza confirmată, Soluția cu cost și aprobarea cerută, ETA.",
+        "hint": "A director looks for three things: what is at stake, why it happened and what to decide, by when.",
+        "hint_detail": "Four lines: Impact (figures), confirmed Cause, Fix with its cost and the approval you need, ETA.",
         "clues": [
-            clue("board", "Dashboard metrici incident",
-                 "Client: Norvik Logistic\nÎntârziere: 5 zile\nContract: 180.000 EUR pe an\nRisc: reziliere fără plan de remediere",
-                 prop="dashboard"),
-            clue("log", "Log erori server depozit",
-                 "07:12  ERROR E-503  sistem de expediere indisponibil\n07:14  ERROR E-503  comanda NL-7302 neexpediată\n11:15  INFO         Operațiuni: blocaj în depozit confirmat",
+            clue("board", "Incident dashboard",
+                 "Client: Norvik Logistics\nDelay: 5 days\nContract: EUR 180,000 a year\nRisk: cancellation without a remediation plan",
+                 prop="dashboard", priority="high"),
+            clue("log", "Warehouse server errors",
+                 "07:12  ERROR E-503  dispatch system unavailable\n07:14  ERROR E-503  order NL-7302 not dispatched\n11:15  INFO         Operations: warehouse blockage confirmed",
                  prop="log"),
-            clue("voucher", "Memo executiv: transport",
-                 "Furnizor: curier dedicat\nCost suplimentar: 1.200 EUR\nDurată: 48 de ore de la aprobare\nOferta expiră: azi, 14:00",
-                 back="„Canal Boardroom: ultimele două cifre ale codului de eroare, apoi ora la care expiră oferta.”",
-                 back_label="Întoarce memo-ul", prop="memo"),
+            clue("voucher", "Executive memo: transport",
+                 "Supplier: dedicated courier\nExtra cost: EUR 1,200\nDuration: 48 hours from approval\nOffer expires: today, 14:00",
+                 back="“Boardroom channel: last two digits of the error code, then the hour the offer expires.”",
+                 back_label="Turn the memo over", prop="memo", priority="critical"),
         ],
-        "chest": chest("channel", "Canal securizat Boardroom", "0314",
-                       "Linia directă cu directorul. Patru cifre.",
-                       "Memo-ul executiv are o notă pe spate.",
-                       "Din E-503 iei „03”, iar oferta expiră la ora 14.",
-                       "Cum citește directorul",
-                       "Patru rânduri: Impact. Cauză (numai ce e confirmat). Soluție, cu costul și decizia cerută. ETA."),
+        "chest": chest("channel", "Secure boardroom channel", "0314",
+                       "The direct line to the director. Four digits.",
+                       "The executive memo has a note on the back.",
+                       "Take “03” from E-503; the offer expires at 14.",
+                       "How the director reads",
+                       "Four lines. Impact. Cause (confirmed facts only). Fix, with its cost and the decision you need. ETA."),
     },
 }
 
-# Amprentele probelor livrate de versiunea anterioară: dacă autorul nu le-a modificat, primesc probele noi.
-PREVIOUS_CLUES = {
-    "Aeroportul Heathrow: verificare și detalii": "4f0c50d3686fc766",
-    "Recepția hotelului: rezolvare de probleme": "f5ca996309a021db",
-    "Biroul de obiecte pierdute: descriere și sinteză": "7da63a82bc1db7b8",
-    "Triaj phishing și atenție la detalii": "6673fdf8f7d19278",
-    "Client furios: diplomație și politică internă": "61cfcf41f77d1637",
-    "Escaladare către management: fapte clare, fără dramă": "0028ee46d05d625f",
-}
-
-
-def fingerprint(clues: list[dict]) -> str:
-    return hashlib.sha1(json.dumps(clues, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()[:16]
-
-# Povestirile din prima versiune: camerele neschimbate de autor primesc textul nou la actualizare.
-LEGACY_STORIES = {
-    'Triaj phishing și atenție la detalii': "Luni, 08:47. În inbox:\n\nDe la: Director General <ceo@compania-group-secure.co>\nSubiect: URGENT și confidențial\n\n„Sunt în ședință, nu mă suna. În următoarele 30 de minute autentifică-te aici și aprobă plata: http://portal-compania.login-verify.net. Contez pe discreția ta.”\n\nDomeniul oficial al companiei este compania.ro.",
-    'Client furios: diplomație și politică internă': "09:30. Doamna Marinescu, client VIP (Norvik Logistic), scrie: „Livrarea întârzie de 5 zile. Dacă nu primesc un răspuns serios azi, reziliem contractul.”\n\nPolitica internă: poți confirma preluarea cazului, escalada prioritar și promite o actualizare la o oră clară. Compensațiile se aprobă doar de director. Nu comunici o dată de livrare neconfirmată de Operațiuni.",
-    'Escaladare către management: fapte clare, fără dramă': "11:15. Operațiunile confirmă: un blocaj în depozit a oprit expedierea. Există un transport alternativ care ajunge în 48 de ore și costă în plus 1.200 EUR. Contractul Norvik valorează 180.000 EUR pe an. Directorul îți cere un brief în câteva rânduri.",
-}
-
-# Răspunsuri istorice (aceeași ordine ca întrebările: 3 camere x 3).
+# Past runs (same order as the questions: 3 rooms x 3).
 HISTORY = [
     {
         "mission": "london", "mode": "anonymous", "days_ago": 21, "code": "LDN7KQ",
         "players": {
-            "1024": ("Baterie", ["B", "A", "I miss my flight. Give me another flight to Edinburgh right now.",
+            "1024": ("Battery", ["B", "A", "I miss my flight. Give me another flight to Edinburgh right now.",
                                  "A", "B", "My room is wrong. I booked double. Fix it.",
                                  "B", "B", "I lost my bag. It is black."]),
             "2048": ("Mouse", ["B", "B", "Hello, I missed my flight. Can you help me with another flight please?",
@@ -741,23 +710,23 @@ HISTORY = [
     {
         "mission": "london", "mode": "identified", "days_ago": 14, "code": "LDN4MX",
         "players": {
-            "1024": ("Andrei Popescu", ["B", "B", "Hello, I am sorry, I missed my flight to Edinburgh because of a delay. Could you please put me on the next flight? Thank you.",
-                                        "B", "B", "Good evening. I'm afraid there is a mistake with my booking. I reserved a double room for 3 nights. Could you check it please? Thank you.",
-                                        "A", "A", "Hello, I lost a small black backpack at the station this morning. There is a laptop inside. Thank you."]),
-            "2048": ("Maria Ionescu", ["B", "B", "Good afternoon. I'm sorry to bother you, but I missed flight BA 412 to Edinburgh because my plane was delayed. Could you please rebook me on the next flight? Thank you very much.",
-                                       "B", "B", "Good evening. I'm afraid there seems to be a problem with my booking. I reserved a double room for 3 nights, but I see a single room. Could you please correct it? Thank you.",
-                                       "A", "B", "Hello, I lost a small blue backpack with a white label. Inside there are my documents and keys. I last had it on the train at 9:30. Please call me on 07700 900456. Thank you."]),
+            "1024": ("Alex Carter", ["B", "B", "Hello, I am sorry, I missed my flight to Edinburgh because of a delay. Could you please put me on the next flight? Thank you.",
+                                     "B", "B", "Good evening. I'm afraid there is a mistake with my booking. I reserved a double room for 3 nights. Could you check it please? Thank you.",
+                                     "A", "A", "Hello, I lost a small black backpack at the station this morning. There is a laptop inside. Thank you."]),
+            "2048": ("Maya Bennett", ["B", "B", "Good afternoon. I'm sorry to bother you, but I missed flight BA 412 to Edinburgh because my plane was delayed. Could you please rebook me on the next flight? Thank you very much.",
+                                      "B", "B", "Good evening. I'm afraid there seems to be a problem with my booking. I reserved a double room for 3 nights, but I see a single room. Could you please correct it? Thank you.",
+                                      "A", "B", "Hello, I lost a small blue backpack with a white label. Inside there are my documents and keys. I last had it on the train at 9:30. Please call me on 07700 900456. Thank you."]),
         },
     },
     {
         "mission": "crisis", "mode": "anonymous", "days_ago": 6, "code": "CRZ9WT",
         "players": {
-            "1024": ("Tastatură", ["B", "C", "Bună ziua, am primit un email suspect de la director cu un link ciudat. Nu am dat click. Mulțumesc",
-                                   "B", "A", "Bună ziua, ne pare rău pentru întârziere. Nu e vina mea, depozitul a greșit. Vom reveni mâine. Cu stimă",
-                                   "B", "B", "Impact: clientul vrea reziliere. Cauza este un blocaj în depozit. Propun transport alternativ, 1200 EUR, solicit aprobare."]),
-            "2048": ("Stilou", ["B", "C", "Bună ziua, raportez un email suspect primit la 08:47. Expeditorul are un domeniu fals, iar linkul duce pe alt site. Mesajul cere urgent o plată. Nu am dat click și nu am răspuns. Cu stimă",
-                                "B", "B", "Stimată doamnă Marinescu, înțeleg situația și îmi cer scuze pentru întârziere. Îmi asum cazul și am escaladat prioritar. Vă voi trimite o actualizare până astăzi la ora 15:00. Cu stimă",
-                                "B", "B", "Impact: întârziere de 5 zile și risc de reziliere a contractului de 180.000 EUR. Cauza: blocaj în depozit. Soluție: transport alternativ, cost 1.200 EUR, solicit aprobarea. ETA: 48 de ore."]),
+            "1024": ("Keyboard", ["B", "C", "Hello, I received a suspicious email from the director with a strange link. I did not click. Thanks",
+                                  "B", "A", "Hello, we are sorry for the delay. It is not my fault, the warehouse messed up. We will get back to you tomorrow. Regards",
+                                  "B", "B", "Impact: the client wants to cancel. The cause is a blockage in the warehouse. I propose alternative transport, EUR 1,200, and request approval."]),
+            "2048": ("Stylus", ["B", "C", "Hello, I am reporting a suspicious email received at 08:47. The sender has a fake domain and the link goes to another website. It demands an urgent payment. I did not click and I did not reply. Kind regards",
+                                "B", "B", "Dear Ms Marsh, I understand the situation and I am sorry for the delay. I take responsibility for your case and I have escalated it as a priority. I will send you an update by 15:00 today. Kind regards",
+                                "B", "B", "Impact: a 5 day delay and a risk of cancellation of the EUR 180,000 contract. Cause: warehouse blockage. Proposed fix: alternative transport, cost EUR 1,200, I need your approval. ETA: 48 hours."]),
         },
     },
 ]
@@ -794,7 +763,7 @@ def _seed_history(db, author: Author, missions: dict[str, Mission]) -> None:
         start = utcnow() - timedelta(days=run["days_ago"])
         session = LiveSession(
             mission_id=mission.id, author_id=author.id, session_code=run["code"],
-            identity_mode=run["mode"], status="active", created_at=start,  # încheiată după răspunsuri
+            identity_mode=run["mode"], status="active", created_at=start,  # closed after the answers
         )
         db.add(session)
         db.flush()
@@ -821,61 +790,23 @@ def _seed_history(db, author: Author, missions: dict[str, Mission]) -> None:
         db.commit()
 
 
-def upgrade_demo_content() -> int:
-    """Aduce misiunile demo dintr-o bază mai veche la zi (probe, decor, indicii, cufere).
-
-    Atinge numai șabloanele demo și numai camerele create înainte de cifru (chest NULL).
-    Probele și textele se înlocuiesc doar dacă sunt exact cele livrate; scorurile și istoricul rămân.
-    """
-    specs = {spec["title"]: spec for spec in (LONDON, CRISIS)}
-    changed = 0
-    with SessionLocal() as db:
-        missions = db.scalars(select(Mission).where(Mission.is_template.is_(True), Mission.title.in_(specs)))
-        for mission in missions:
-            rooms = {room["title"]: room for room in specs[mission.title]["rooms"]}
-            for room in mission.rooms:
-                spec = rooms.get(room.title)
-                if spec is None or room.chest_puzzle_json is not None:
-                    continue
-                dossier = DOSSIERS[room.title]
-                if room.clues_json is None or fingerprint(room.clues_json) == PREVIOUS_CLUES[room.title]:
-                    room.clues_json = dossier["clues"]
-                    room.chest_puzzle_json = dossier["chest"]
-                    room.hint_detail = room.hint_detail or dossier["hint_detail"]
-                    room.hint_text = dossier["hint"] if not room.hint_text else room.hint_text
-                else:  # autorul are probe proprii: cifrul nostru nu s-ar putea deduce din ele
-                    room.chest_puzzle_json = {}
-                room.scene_key = room.scene_key or dossier["scene"]
-                old_story = LEGACY_STORIES.get(room.title, spec["story"].replace("BA 412", "BA 1442"))
-                if room.narrative_story == old_story:
-                    room.narrative_story = spec["story"]
-                _upgrade_free_text(room, spec)
-                changed += 1
-        db.commit()
-    return changed
+SPECS = (("london", LONDON), ("crisis", CRISIS), ("museum", MUSEUM))
 
 
-def _upgrade_free_text(room: Room, spec: dict) -> None:
-    new = next(q for q in spec["questions"] if q["q_type"] == "free_text")
-    for question in room.questions:
-        if question.q_type != "free_text" or question.prompt_text != new["prompt_text"]:
-            continue
-        data = dict(question.rubric_json or {})
-        data.setdefault("channel_title", new["rubric_json"]["channel_title"])
-        if data.get("ideal_answer") == new["rubric_json"]["ideal_answer"].replace("BA 412", "BA 1442"):
-            data["ideal_answer"] = new["rubric_json"]["ideal_answer"]
-        question.rubric_json = data  # dicționar nou: SQLAlchemy vede modificarea
+def _demo_author() -> Author:
+    return Author(
+        email=config.DEMO_EMAIL, password_hash=security.hash_password(config.DEMO_PASSWORD),
+        full_name="Demo Facilitator", role_type="teacher",
+    )
 
 
-def add_missing_templates() -> int:
-    """Bazele create de o versiune mai veche primesc și misiunile demo apărute între timp."""
-    with SessionLocal() as db:
-        owner = db.scalar(select(Mission.author_id).where(Mission.is_template.is_(True), Mission.title == LONDON["title"]))
-        if owner is None or db.scalar(select(Mission.id).where(Mission.title == MUSEUM["title"], Mission.is_template.is_(True))):
-            return 0
-        db.add(build_mission(owner, MUSEUM))
-        db.commit()
-        return 1
+def _add_templates(db, author: Author) -> dict[str, Mission]:
+    db.add(author)
+    db.flush()
+    missions = {key: build_mission(author.id, spec) for key, spec in SPECS}
+    db.add_all(missions.values())
+    db.commit()
+    return missions
 
 
 def seed_if_empty() -> bool:
@@ -883,22 +814,27 @@ def seed_if_empty() -> bool:
         if db.scalar(select(Author.id).limit(1)):
             return False
         if config.DEMO_MODE:
+            author = _demo_author()
+        else:  # no demo account: templates belong to a technical account nobody can sign in to
             author = Author(
-                email=config.DEMO_EMAIL, password_hash=security.hash_password(config.DEMO_PASSWORD),
-                full_name="Profesor Demo", role_type="teacher",
+                email="templates@constructed.local", password_hash=security.hash_password(secrets.token_urlsafe(32)),
+                full_name="ConstructEd Templates", role_type="teacher",
             )
-        else:  # fără cont demo: șabloanele aparțin unui cont tehnic în care nu se poate intra
-            author = Author(
-                email="sabloane@constructed.local", password_hash=security.hash_password(secrets.token_urlsafe(32)),
-                full_name="Șabloane ConstructEd", role_type="teacher",
-            )
-        db.add(author)
-        db.flush()
-        missions = {key: build_mission(author.id, spec) for key, spec in (("london", LONDON), ("crisis", CRISIS), ("museum", MUSEUM))}
-        db.add_all(missions.values())
-        db.commit()
+        missions = _add_templates(db, author)
         if config.DEMO_MODE:
             _seed_history(db, author, missions)
+        return True
+
+
+def ensure_demo_host() -> bool:
+    """A database from an earlier version gets the demo account and its templates, so that
+    Instant Demo works without deleting anything."""
+    if not config.DEMO_MODE:
+        return False
+    with SessionLocal() as db:
+        if db.scalar(select(Author.id).where(Author.email == config.DEMO_EMAIL)):
+            return False
+        _add_templates(db, _demo_author())
         return True
 
 
@@ -907,15 +843,11 @@ if __name__ == "__main__":
         import models  # noqa: F401
 
         Base.metadata.drop_all(engine)
-        print("Datele vechi au fost șterse.")
+        print("Old data deleted.")
     init_db()
     if seed_if_empty():
-        print("Date demo create.")
+        print("Demo data created.")
+    elif ensure_demo_host():
+        print("Demo account and missions added.")
     else:
-        rooms, added = upgrade_demo_content(), add_missing_templates()
-        if rooms:
-            print(f"Am completat dosarele pentru {rooms} camere demo.")
-        if added:
-            print("Am adăugat misiunea demo nouă.")
-        if not rooms and not added:
-            print("Există deja date; nu am modificat nimic.")
+        print("Data already present; nothing changed. Use --reset to start over.")

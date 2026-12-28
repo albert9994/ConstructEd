@@ -1,4 +1,4 @@
-"""Schema relațională."""
+"""Relational schema."""
 from __future__ import annotations
 
 from datetime import datetime
@@ -61,12 +61,12 @@ class Room(Base):
     title: Mapped[str] = mapped_column(String(160))
     narrative_story: Mapped[str] = mapped_column(Text, default="")
     passing_score_percent: Mapped[int] = mapped_column(default=60)
-    # NULL doar la camerele create înainte de această coloană; camerele noi au listă (posibil goală).
+    # NULL only for rooms created before this column; new rooms have a list (possibly empty).
     clues_json: Mapped[list[dict[str, str]] | None] = mapped_column(JSON, default=list)
     hint_text: Mapped[str] = mapped_column(Text, default="", server_default="")
     hint_detail: Mapped[str] = mapped_column(Text, default="", server_default="")
     scene_key: Mapped[str] = mapped_column(String(20), default="", server_default="")
-    # NULL = cameră creată înainte de cifru; {} = cameră fără cifru.
+    # NULL = room created before locks existed; {} = room without a lock.
     chest_puzzle_json: Mapped[dict[str, str] | None] = mapped_column(JSON, default=dict)
 
     mission: Mapped[Mission] = relationship(back_populates="rooms")
@@ -109,7 +109,7 @@ class LiveSession(Base):
     status: Mapped[str] = mapped_column(String(10), default="active")
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
     ended_at: Mapped[datetime | None] = mapped_column()
-    # Ultimul mesaj „walkie-talkie” al organizatorului; id-ul crește la fiecare trimitere.
+    # The facilitator's latest walkie-talkie message; the id grows with every send.
     broadcast_text: Mapped[str] = mapped_column(Text, default="", server_default="")
     broadcast_id: Mapped[int] = mapped_column(default=0, server_default="0")
     broadcast_at: Mapped[datetime | None] = mapped_column()
@@ -136,7 +136,7 @@ class SessionParticipant(Base):
     total_score: Mapped[float] = mapped_column(default=0.0)
     max_possible_score: Mapped[float] = mapped_column(default=0.0)
     rank_badge: Mapped[str | None] = mapped_column(String(60))
-    # Explorarea pe camere: {"<room_id>": {"seen": [], "flipped": [], "revealed": [], "open": bool, "helped": bool}}
+    # Exploration per room: {"<room_id>": {"seen": [], "flipped": [], "revealed": [], "flagged": [], "open": bool, "helped": bool}}
     progress_json: Mapped[dict[str, Any] | None] = mapped_column(JSON, default=dict)
     started_at: Mapped[datetime] = mapped_column(default=utcnow)
     completed_at: Mapped[datetime | None] = mapped_column()

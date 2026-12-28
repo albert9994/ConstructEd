@@ -1,4 +1,4 @@
-"""Misiuni, camere, întrebări și asistentul de barem."""
+"""Missions, rooms, questions and the rubric assistant."""
 from __future__ import annotations
 
 import json
@@ -18,18 +18,18 @@ from deps import DB, CurrentAuthor
 from models import Author, LiveSession, Mission, Question, Room, SessionParticipant, Submission
 from schemas import MissionIn, MoveIn, QuestionIn, RoomIn, RubricPreview, RubricRequest, WizardIn
 
-router = APIRouter(prefix="/api", tags=["misiuni"])
+router = APIRouter(prefix="/api", tags=["missions"])
 
 _TREE = selectinload(Mission.rooms).selectinload(Room.questions)
 
 
 def lock_reason(db: Session, mission_id: int) -> str:
-    """Istoricul elevilor nu trebuie rescris, iar o sesiune în curs nu trebuie schimbată."""
+    """Player history must not be rewritten and a running session must not change under them."""
     open_session = db.scalar(
         select(LiveSession.id).where(LiveSession.mission_id == mission_id, LiveSession.status != "completed")
     )
     if open_session:
-        return "Misiunea are o sesiune deschisă. Încheie sesiunea sau duplică misiunea."
+        return "This mission has an open session. End it, or duplicate the mission."
     answered = db.scalar(
         select(Submission.id)
         .join(SessionParticipant)
@@ -38,21 +38,21 @@ def lock_reason(db: Session, mission_id: int) -> str:
         .limit(1)
     )
     if answered:
-        return "Misiunea are deja rezultate. Duplic-o ca să o modifici fără să strici istoricul."
+        return "This mission already has results. Duplicate it to edit without breaking the history."
     return ""
 
 
 def _visible(db: Session, author: Author, mission_id: int) -> Mission:
     mission = db.scalar(select(Mission).options(_TREE).where(Mission.id == mission_id))
     if mission is None or (mission.author_id != author.id and not mission.is_template):
-        raise HTTPException(404, "Misiunea nu există.")
+        raise HTTPException(404, "Mission not found.")
     return mission
 
 
 def _editable(db: Session, author: Author, mission_id: int) -> Mission:
     mission = _visible(db, author, mission_id)
     if mission.author_id != author.id:
-        raise HTTPException(403, "Șablonul aparține altui cont. Duplică-l ca să îl modifici.")
+        raise HTTPException(403, "This template belongs to another account. Duplicate it to edit.")
     reason = lock_reason(db, mission.id)
     if reason:
         raise HTTPException(409, reason)
@@ -62,7 +62,7 @@ def _editable(db: Session, author: Author, mission_id: int) -> Mission:
 def _room_for_edit(db: Session, author: Author, room_id: int) -> Room:
     room = db.get(Room, room_id)
     if room is None:
-        raise HTTPException(404, "Camera nu există.")
+        raise HTTPException(404, "Room not found.")
     _editable(db, author, room.mission_id)
     return room
 
@@ -70,7 +70,7 @@ def _room_for_edit(db: Session, author: Author, room_id: int) -> Room:
 def _question_for_edit(db: Session, author: Author, question_id: int) -> Question:
     question = db.get(Question, question_id)
     if question is None:
-        raise HTTPException(404, "Întrebarea nu există.")
+        raise HTTPException(404, "Question not found.")
     _room_for_edit(db, author, question.room_id)
     return question
 
@@ -131,12 +131,12 @@ def create_mission(data: MissionIn, author: CurrentAuthor, db: DB) -> dict:
 
 
 async def _file_body(request: Request) -> bytes:
-    """Citește fișierul importat fără să accepte mai mult decât limita."""
+    """Read the imported file without accepting more than the limit."""
     body = bytearray()
     async for chunk in request.stream():
         body += chunk
         if len(body) > mission_io.MAX_FILE_BYTES:
-            raise HTTPException(413, "Fișierul e prea mare (cel mult 500 KB).")
+            raise HTTPException(413, "The file is too large (500 KB at most).")
     return bytes(body)
 
 
@@ -145,7 +145,7 @@ def import_mission(raw: Annotated[bytes, Depends(_file_body)], author: CurrentAu
     try:
         data = mission_io.parse_file(raw)
     except ValueError as exc:
-        raise HTTPException(422, f"Fișierul nu a fost importat. {exc}") from None
+        raise HTTPException(422, f"The file was not imported. {exc}") from None
     mission = mission_io.create_mission(db, author.id, data)
     return {"id": mission.id, "title": mission.title}
 
@@ -164,7 +164,7 @@ def create_with_wizard(data: WizardIn, author: CurrentAuthor, db: DB) -> dict:
 @router.get("/missions/{mission_id}/export")
 def export_mission(mission_id: int, author: CurrentAuthor, db: DB) -> Response:
     mission = _visible(db, author, mission_id)
-    slug = re.sub(r"[^a-z0-9]+", "-", evaluator.strip_diacritics(mission.title.lower())).strip("-")[:60] or "misiune"
+    slug = re.sub(r"[^a-z0-9]+", "-", evaluator.strip_diacritics(mission.title.lower())).strip("-")[:60] or "mission"
     return Response(
         json.dumps(mission_io.export_mission(mission), ensure_ascii=False, indent=2),
         media_type="application/json",
@@ -175,7 +175,7 @@ def export_mission(mission_id: int, author: CurrentAuthor, db: DB) -> Response:
 @router.get("/missions/{mission_id}")
 def get_mission(mission_id: int, author: CurrentAuthor, db: DB) -> dict:
     mission = _visible(db, author, mission_id)
-    locked = "" if mission.author_id == author.id else "Șablon partajat: duplică-l ca să îl modifici."
+    locked = "" if mission.author_id == author.id else "Shared template: duplicate it to edit."
     return {
         **_summary(db, mission, author),
         "locked_reason": locked or lock_reason(db, mission.id),
@@ -210,9 +210,9 @@ def update_mission(mission_id: int, data: MissionIn, author: CurrentAuthor, db: 
 def delete_mission(mission_id: int, author: CurrentAuthor, db: DB) -> Response:
     mission = _visible(db, author, mission_id)
     if mission.author_id != author.id:
-        raise HTTPException(403, "Poți șterge doar misiunile tale.")
+        raise HTTPException(403, "You can only delete your own missions.")
     if db.scalar(select(LiveSession.id).where(LiveSession.mission_id == mission.id).limit(1)):
-        raise HTTPException(409, "Misiunea are sesiuni în istoric și nu poate fi ștearsă.")
+        raise HTTPException(409, "This mission has sessions on record and cannot be deleted.")
     db.delete(mission)
     db.commit()
     return Response(status_code=204)
@@ -349,7 +349,7 @@ def delete_question(question_id: int, author: CurrentAuthor, db: DB) -> Response
 
 @router.post("/rubric/generate")
 def generate_rubric(data: RubricRequest, author: CurrentAuthor) -> dict:
-    return rubric_generator.generate_rubric(data.prompt_text, data.ideal_answer, data.language)
+    return rubric_generator.generate_rubric(data.prompt_text, data.ideal_answer)
 
 
 @router.post("/rubric/preview")

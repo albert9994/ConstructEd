@@ -1,13 +1,13 @@
-/* Scenele camerelor și obiectele din ele, desenate în SVG local (merg fără internet).
-   Toate culorile sunt în desen; textul din scenă vine din date și trece prin esc() în play.js. */
+/* Room scenes and the objects in them, drawn as local SVG (they work offline).
+   All colours live in the drawing; scene text comes from data and goes through esc() in play.js. */
 "use strict";
 
-const SLOTS = [[23, 29], [73, 27], [26, 73], [74, 73]]; // centrul fiecărui obiect, în % din scenă
+const SLOTS = [[23, 29], [73, 27], [26, 73], [74, 73]]; // centre of each object, in % of the scene
 const CHEST_SLOT = 3;
 
 const DEFAULT_PROP = { boarding_pass: "pass", voucher: "voucher", tag: "suitcase", email: "email", message: "message", policy: "dossier", note: "postit", board: "board", log: "log" };
 
-/* ---------- obiecte (64 x 52) ---------- */
+/* ---------- objects (64 x 52) ---------- */
 const r = (x, y, w, h, fill, rx = 2, extra = "") => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${fill}" ${extra}/>`;
 const line = (d, stroke, width = 2) => `<path d="${d}" stroke="${stroke}" stroke-width="${width}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
 const dot = (cx, cy, radius, fill) => `<circle cx="${cx}" cy="${cy}" r="${radius}" fill="${fill}"/>`;
@@ -33,7 +33,7 @@ const PROP_ART = {
   memo: r(13, 3, 38, 46, "#fbfaf4", 2) + line("M19 13h26M19 20h26M19 27h18", "#3d4a60", 2.5) + dot(38, 38, 7, "none") + line("M38 31a7 7 0 1 0 .1 0M34 38l3 3 5-6", "#b5142f", 2),
 };
 
-/* ---------- cufere: [închis, deschis] ---------- */
+/* ---------- locks: [closed, open] ---------- */
 const glow = dot(32, 28, 24, "#ffd35a").replace("/>", ' opacity=".28"/>');
 const CHEST_ART = {
   briefcase: [
@@ -66,7 +66,7 @@ const CHEST_ART = {
 const propArt = (name) => `<svg class="art" viewBox="0 0 64 52" aria-hidden="true">${PROP_ART[name] || PROP_ART.memo}</svg>`;
 const chestArt = (kind, open) => `<svg class="art" viewBox="0 0 64 52" aria-hidden="true">${(CHEST_ART[kind] || CHEST_ART.safe)[open ? 1 : 0]}</svg>`;
 
-/* ---------- decoruri (400 x 300): perete sus, tejghea / masă jos ---------- */
+/* ---------- backdrops (400 x 300): wall above, counter or desk below ---------- */
 const wall = (color) => r(0, 0, 400, 176, color, 0);
 const floor = (color, edge) => r(0, 176, 400, 124, color, 0) + r(0, 176, 400, 7, edge, 0);
 

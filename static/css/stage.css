@@ -1,36 +1,89 @@
-/* Ecranele de joc: hartă, scenă, inventar, cufăr, lacăte, consolă și deblocare. Culorile vin din temă (app.css). */
+/* Game screens: mission header, scene, evidence, inventory, lock, gates, console, debrief and unlock.
+   Colours come from the theme (app.css). Animations use transform and opacity only. */
 @layer components {
   .icon { width: 1.25rem; height: 1.25rem; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-  .stage-title { font-family: var(--display); }
 
-  /* ---------- antet și hartă ---------- */
-  .badge { display: inline-flex; align-items: center; gap: .4rem; padding: .2rem .6rem; border-radius: 6px; font-size: .75rem; font-weight: 750; white-space: nowrap; }
-  .badge .icon { width: .95rem; height: .95rem; }
-  .badge-dossier { color: var(--accent); background: var(--accent-soft); }
-  .badge-incident { color: #fff; background: #b5142f; letter-spacing: .04em; }
-  .pulse-dot { width: .5rem; height: .5rem; border-radius: 50%; background: #fff; animation: blink 1.4s ease-in-out infinite; }
-
-  .map { display: flex; list-style: none; margin: 0; padding: 0; }
-  .node { flex: 1; position: relative; display: grid; justify-items: center; gap: .15rem; font-size: .75rem; color: var(--muted); }
-  .node::before { content: ""; position: absolute; top: 17px; right: calc(50% + 21px); width: calc(100% - 42px); height: 2px; background: var(--line); }
-  .node:first-child::before { display: none; }
-  .node.is-done::before, .node.is-current::before { background: var(--ok); }
-  .node-dot { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--line); background: var(--sunken); }
-  .node-dot .icon { width: 1.05rem; height: 1.05rem; }
-  .node.is-done .node-dot { background: var(--ok-soft); border-color: var(--ok); color: var(--ok); }
-  .node.is-current { color: var(--text); font-weight: 700; }
-  .node.is-current .node-dot { border-color: var(--accent); color: var(--accent); animation: ring 2.2s ease-out infinite; }
-
-  /* ---------- povestea camerei ---------- */
-  .brief { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: 0 var(--radius) var(--radius) var(--radius); padding: 1.1rem; margin-top: 1.6rem; }
-  .brief-tab {
-    position: absolute; bottom: 100%; left: -1px; margin: 0; padding: .25rem .9rem; font-size: .8rem; font-weight: 700;
-    background: var(--surface); border: 1px solid var(--line); border-bottom: 0; border-radius: 9px 9px 0 0; color: var(--muted);
+  /* ---------- live mission header ---------- */
+  .hud { position: sticky; top: 0; z-index: 20; background: var(--sunken); border-bottom: 1px solid var(--line); --phase: var(--cyan); }
+  .hud[data-phase="warn"] { --phase: var(--amber); }
+  .hud[data-phase="critical"], .hud[data-phase="overtime"] { --phase: var(--crimson); }
+  .hud-inner { max-width: 42rem; margin: 0 auto; padding: .5rem 1rem .6rem; display: grid; gap: .4rem; }
+  .hud-top { display: flex; align-items: center; gap: .6rem; min-width: 0; font-size: .85rem; }
+  .hud-who { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+  .status { display: inline-flex; align-items: center; gap: .4rem; flex: none; min-height: 26px; padding: 0 .55rem; border-radius: 5px; font-size: .8rem; font-weight: 700; border: 1px solid currentColor; }
+  .status .dot { width: .5rem; height: .5rem; border-radius: 50%; background: currentColor; }
+  .status-live { color: var(--bad); background: var(--bad-soft); }
+  .status-open { color: var(--amber); background: var(--warn-soft); }
+  .status-live .dot, .status-open .dot { animation: blink 1.6s ease-in-out infinite; }
+  .status-paused { color: var(--muted); }
+  .status-done { color: var(--emerald); background: var(--ok-soft); }
+  .hud-clock { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; }
+  .clock { display: grid; gap: 0; }
+  .clock-value { font-family: var(--font-mono); font-size: 2.1rem; font-weight: 700; line-height: 1; color: var(--phase); font-variant-numeric: tabular-nums; }
+  .clock-label { font-size: .75rem; color: var(--muted); }
+  .hud[data-phase="critical"] .clock-value { animation: urgent 1.6s ease-in-out infinite; }
+  .hud.phase-change .clock-value { animation: punch .6s cubic-bezier(.3, 1.6, .5, 1); }
+  .hud-score { text-align: right; display: grid; }
+  .hud-score b { font-family: var(--font-mono); font-size: 1.3rem; line-height: 1.1; color: var(--emerald); font-variant-numeric: tabular-nums; }
+  .hud-score span { font-size: .75rem; color: var(--muted); }
+  .hud-score.bump b { animation: punch .6s cubic-bezier(.3, 1.6, .5, 1); }
+  /* The fuse: the header's bottom edge burns down with the mission clock. */
+  .fuse { position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; background: var(--phase); transform-origin: left; transition: transform 1s linear; }
+  .mute {
+    display: inline-flex; align-items: center; gap: .35rem; flex: none; min-width: 44px; min-height: 44px; padding: 0 .65rem; box-sizing: border-box;
+    border: 1px solid var(--line-strong); border-radius: 8px; background: var(--sunken); color: var(--text); font: inherit; font-size: .78rem; font-weight: 600; cursor: pointer;
   }
-  body[data-theme="corporate"] .brief { border-top: 3px solid var(--crimson); }
-  .brief h1 { margin: 0 0 .6rem; font-size: 1.3rem; font-weight: 800; }
-  .scene-box { margin: 0 -.55rem .8rem; }
+  .mute[aria-pressed="true"] { color: var(--muted); border-style: dashed; }
+
+  .rail { display: flex; gap: .4rem; list-style: none; margin: 0; padding: 0; }
+  .stage-step { flex: 1; min-width: 0; display: grid; gap: .2rem; font-size: .75rem; color: var(--muted); }
+  .stage-pips { display: flex; gap: 2px; height: 6px; }
+  .pip { flex: 1; border-radius: 2px; background: rgb(148 163 184 / .2); }
+  .stage-step.is-done .pip, .pip.is-solved { background: var(--emerald); }
+  .stage-step.is-current .pip:not(.is-solved) { background: color-mix(in srgb, var(--accent) 38%, transparent); }
+  .stage-step.is-current { color: var(--text); font-weight: 700; }
+  .stage-name { display: flex; align-items: center; gap: .25rem; white-space: nowrap; overflow: hidden; }
+  .stage-name .icon { width: .85rem; height: .85rem; }
+
+  /* ---------- the room briefing ---------- */
+  .brief { background: var(--surface); border: 1px solid var(--line); border-top: 3px solid var(--accent); border-radius: var(--radius); padding: 1.1rem; }
+  body[data-theme="corporate"] .brief { border-top-color: var(--crimson); }
+  .brief h1 { margin: 0 0 .7rem; font-size: 1.35rem; font-weight: 700; }
+  .scene-box { margin: .8rem -.55rem 0; }
   .story { margin: 0; white-space: pre-line; max-width: 68ch; }
+
+  /* ---------- evidence cards ---------- */
+  .evidence-box { display: grid; gap: .5rem; }
+  .evidence-title { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; margin: 0; font-size: 1.05rem; }
+  .evidence-title span { font-size: .8rem; font-weight: 600; color: var(--muted); }
+  .evidence-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .45rem; }
+  .evidence { --prio: var(--line-strong); display: flex; align-items: stretch; background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--prio); border-radius: 8px; }
+  .evidence.prio-critical { --prio: var(--crimson); }
+  .evidence.prio-high { --prio: var(--amber); }
+  .evidence.is-unread { background: var(--raised); }
+  .evidence.is-flagged { border-color: var(--amber); border-left-color: var(--prio); }
+  .evidence-open {
+    flex: 1; min-width: 0; display: flex; align-items: center; gap: .7rem; min-height: 60px; padding: .5rem .6rem .5rem .7rem;
+    border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; transition: transform .12s ease;
+  }
+  .evidence-open:active { transform: scale(.985); }
+  .ev-icon { display: grid; place-items: center; width: 2.3rem; height: 2.3rem; flex: none; border-radius: 7px; background: var(--sunken); color: var(--accent); }
+  .ev-text { flex: 1; min-width: 0; display: grid; gap: .1rem; }
+  .ev-text b { overflow-wrap: anywhere; line-height: 1.3; }
+  .ev-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; font-size: .75rem; color: var(--muted); }
+  .prio-badge { padding: 0 .35rem; border-radius: 4px; border: 1px solid currentColor; font-weight: 600; }
+  .prio-critical .prio-badge { color: var(--bad); }
+  .prio-high .prio-badge { color: var(--amber); }
+  .ev-state { display: inline-flex; align-items: center; gap: .3rem; flex: none; font-size: .75rem; font-weight: 700; color: var(--muted); }
+  .is-unread .ev-state { color: var(--cyan); }
+  .is-unread .ev-state::before { content: ""; width: .45rem; height: .45rem; border-radius: 50%; background: currentColor; animation: blink 1.6s ease-in-out infinite; }
+  .is-inspected .ev-state { color: var(--emerald); }
+  .is-flagged .ev-state { color: var(--amber); }
+  .ev-flag { display: grid; place-items: center; width: 48px; flex: none; border: 0; border-left: 1px solid var(--line); background: transparent; color: var(--muted); cursor: pointer; }
+  .ev-flag[aria-pressed="true"] { color: var(--amber); background: var(--warn-soft); }
+  .ev-flag[aria-pressed="true"] .icon { fill: currentColor; animation: punch .45s cubic-bezier(.3, 1.6, .5, 1); }
+  .evidence.just-read { animation: punch .45s ease-out; }
+  @media (max-width: 419px) { .ev-icon { display: none; } }
 
   /* ---------- scena cu obiecte ---------- */
   .scene { position: relative; aspect-ratio: 1 / .92; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
@@ -42,10 +95,10 @@
   .spot-art { position: relative; width: 78%; }
   .spot-art .art { display: block; width: 100%; height: auto; filter: drop-shadow(0 4px 6px rgb(0 0 0 / .45)); transition: transform .15s; }
   .hotspot:hover .art, .hotspot:focus-visible .art { transform: translateY(-3px) scale(1.05); }
-  /* punctul care pulsează marchează ce n-a fost încă examinat */
+  /* the pulsing dot marks what has not been inspected yet */
   .hotspot:not(.is-found) .spot-art::after {
     content: ""; position: absolute; top: -3px; right: -3px; width: .7rem; height: .7rem; border-radius: 50%;
-    background: var(--accent); animation: ring 1.8s ease-out infinite;
+    background: var(--accent); animation: beacon 1.8s ease-out infinite;
   }
   .spot-badge { position: absolute; left: 50%; bottom: -.3rem; translate: -50% 0; white-space: nowrap; padding: 0 .4rem; border-radius: 999px; font-size: .65rem; font-weight: 800; background: var(--ok); color: #04241a; }
   .spot-badge:empty { display: none; }
@@ -54,7 +107,7 @@
   .spot-label { padding: .1rem .4rem; border-radius: 6px; background: rgb(5 9 18 / .82); font-size: .72rem; font-weight: 700; line-height: 1.25; text-align: center; text-wrap: balance; }
   .scene-tip { margin: .4rem 0 0; font-size: .82rem; color: var(--muted); }
 
-  /* ---------- inventar ---------- */
+  /* ---------- inventory ---------- */
   .inventory {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 25; display: flex; align-items: center; gap: .6rem;
     padding: .45rem .75rem calc(.45rem + env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--line); box-shadow: 0 -8px 20px rgb(0 0 0 / .35);
@@ -69,27 +122,29 @@
   .inv-item .icon { color: var(--accent); }
   .inv-item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .inv-empty { margin: 0; min-height: 44px; display: flex; align-items: center; font-size: .8rem; color: var(--muted); }
-  @media (min-width: 1150px) {
-    .inventory {
-      left: auto; right: max(1rem, calc(50vw - 36rem)); bottom: auto; top: 9.5rem; width: 13rem; flex-direction: column; align-items: stretch;
-      padding: .75rem; border: 1px solid var(--line); border-radius: var(--radius); box-shadow: none; max-height: calc(100vh - 11rem); max-height: calc(100dvh - 11rem);
-    }
-    .inv-items { flex-direction: column; overflow-x: visible; overflow-y: auto; }
-    .inv-item { max-width: none; }
-    .inv-item span { white-space: normal; text-align: left; }
+  #stage { width: 100%; max-width: 42rem; }
+
+  /* Wide screens (projector, laptop): a two-column command desk. The briefing and scene stay
+     in view on the left while the evidence and gates are worked through on the right. */
+  @media (min-width: 1100px) {
+    #stage:has(> .brief) { max-width: 82rem; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); grid-template-rows: repeat(4, auto) 1fr; align-items: start; column-gap: 1.25rem; }
+    #stage:has(> .brief) > * { grid-column: 2; min-width: 0; }
+    #stage:has(> .brief) > .brief { grid-column: 1; grid-row: 1 / span 5; position: sticky; top: 10.25rem; max-height: calc(100dvh - 14.5rem); overflow-y: auto; }
+    .hud-inner { max-width: 82rem; }
+    .inventory { justify-content: center; }
+    .inv-items { flex: 0 1 auto; }
   }
   @media (max-width: 639px) { .console-inventory > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
   .console-inventory { position: relative; display: flex; overflow-x: auto; align-items: center; gap: .35rem; padding: .5rem .8rem; border-bottom: 1px solid var(--line); font-size: .78rem; color: var(--muted); }
-  .mute { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border: 1px solid var(--line); border-radius: 50%; background: var(--sunken); color: var(--text); cursor: pointer; }
 
   .hint { border: 1px dashed var(--line); border-radius: 10px; padding: 0 .9rem; }
   .hint summary { display: flex; align-items: center; gap: .5rem; min-height: 44px; cursor: pointer; font-weight: 650; }
   .hint summary .icon { color: var(--accent); }
   .hint p { margin: 0 0 .9rem; color: var(--muted); }
 
-  /* ---------- lacăte ---------- */
+  /* ---------- gates ---------- */
   .locks { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; }
-  .lock { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); scroll-margin-top: 9rem; }
+  .lock { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); scroll-margin-top: 11rem; }
   .lock-head { display: flex; align-items: center; gap: .7rem; padding: .75rem .9rem; min-height: 44px; }
   summary.lock-head { cursor: pointer; list-style: none; }
   summary.lock-head::-webkit-details-marker { display: none; }
@@ -106,20 +161,23 @@
   .lock.is-active .lock-state { color: var(--accent); font-weight: 700; }
   .lock.is-open .lock-icon { background: var(--ok-soft); color: var(--ok); }
   .lock.is-open.is-partial .lock-icon { background: var(--warn-soft); color: var(--warn); }
-  .lock.just-unlocked { border-color: var(--ok); animation: glow 1.1s ease-out; }
+  .lock.just-unlocked { position: relative; border-color: var(--ok); animation: rise .35s ease-out; }
   .lock.just-unlocked.is-partial { border-color: var(--warn); }
+  .stamp { justify-self: start; display: inline-block; padding: .1rem .8rem; border: 3px double currentColor; border-radius: 6px; color: var(--ok); font-family: var(--font-mono); font-weight: 700; font-size: 1.05rem; rotate: -4deg; animation: stamp .5s cubic-bezier(.3, 1.5, .5, 1) .15s backwards; }
+  .stamp.is-partial { color: var(--warn); }
+  .stamp.is-missed { color: var(--bad); }
   .lock.just-unlocked .shackle { animation: unlatch .7s cubic-bezier(.3, 1.6, .5, 1); }
   .shackle { transform-origin: 8px 11px; }
-  .points-won { margin: 0; font-size: 1.15rem; font-weight: 800; }
+  .points-won { margin: 0; font-family: var(--font-mono); font-size: 1.15rem; font-weight: 700; }
 
-  /* ---------- consola pentru răspunsul liber ---------- */
+  /* ---------- free-text console ---------- */
   .console { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--sunken); }
   .console:focus-within { border-color: var(--accent); }
   .console-head { display: flex; align-items: center; gap: .55rem; padding: .6rem .8rem; border-bottom: 1px solid var(--line); background: var(--accent-soft); font-size: .92rem; }
   .console-head .icon { color: var(--accent); }
   .console textarea {
     display: block; width: 100%; box-sizing: border-box; min-height: 10rem; resize: vertical; padding: .8rem;
-    border: 0; outline: 0; background: transparent; color: var(--text); font: inherit; font-size: 1rem;
+    border: 0; outline: 0; background: transparent; color: var(--text); font-family: var(--font-mono); font-size: 1rem; line-height: 1.6;
   }
   .console-foot { display: flex; justify-content: space-between; align-items: center; gap: .5rem; padding: .45rem .8rem; border-top: 1px solid var(--line); font-size: .82rem; color: var(--muted); }
   .console-foot > span:last-child { text-align: right; }
@@ -128,16 +186,20 @@
   .console-send { padding: .6rem; border-top: 1px solid var(--line); }
   .console-send .btn { width: 100%; }
 
-  /* ---------- fereastra unei probe ---------- */
+  /* ---------- evidence viewer ---------- */
   dialog.viewer, dialog.unlock {
     margin: auto; border: 0; padding: 0; background: transparent; color: var(--text);
     width: min(27rem, calc(100vw - 1.5rem)); max-height: calc(100dvh - 1.5rem);
   }
   dialog.viewer::backdrop { background: rgb(3 6 12 / .8); }
   dialog.viewer[open] { animation: rise .25s ease-out; }
-  .viewer-close { width: 100%; margin-top: .6rem; background: var(--surface); }
+  .viewer-close { width: 100%; margin-top: .6rem; background: var(--raised); }
+  .viewer-tools { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+  .viewer-tools .btn { width: 100%; margin-top: .6rem; }
+  .btn[aria-pressed="true"] { color: var(--amber); border-color: var(--amber); }
+  .btn[aria-pressed="true"] .icon { fill: currentColor; }
 
-  /* ---------- întoarcerea documentului ---------- */
+  /* ---------- flipping a document ---------- */
   .flip { display: grid; perspective: 1100px; }
   .face { grid-area: 1 / 1; backface-visibility: hidden; transition: transform .6s, visibility .6s; }
   .face-back { transform: rotateY(180deg); visibility: hidden; align-content: center; }
@@ -157,7 +219,7 @@
   .fields dt { font-size: .85rem; color: var(--ink-soft); }
   .fields dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
 
-  /* Hârtie: implicit pentru toate probele fizice. */
+  /* Paper: the default for physical evidence. */
   .artifact { --ink-soft: #5c4f36; --rule: rgb(60 46 16 / .18); background: #f3e9d2; color: #2a2316; }
   .artifact .btn { background: #2a2316; border-color: #2a2316; color: #f3e9d2; }
 
@@ -170,7 +232,7 @@
   .barcode::after { content: ""; display: block; height: 100%; background: repeating-linear-gradient(90deg, #2a2316 0 2px, transparent 2px 5px, #2a2316 5px 9px, transparent 9px 11px, #2a2316 11px 12px, transparent 12px 16px); }
 
   .artifact-voucher { border: 2px solid #a8864a; outline: 6px solid #f3e9d2; outline-offset: -10px; padding: 1.4rem; }
-  .artifact-voucher h2 { font-family: var(--display); }
+  .artifact-voucher h2 { font-family: var(--font-sans); }
 
   .artifact-tag { padding-left: 2.6rem; background: #e7cf9d; position: relative; clip-path: polygon(1.6rem 0, 100% 0, 100% 100%, 1.6rem 100%, 0 calc(100% - 1.6rem), 0 1.6rem); }
   .artifact-tag::before { content: ""; position: absolute; left: .7rem; top: 50%; width: .9rem; height: .9rem; margin-top: -.45rem; border-radius: 50%; background: #0a0f1c; box-shadow: 0 0 0 4px #b89a62; }
@@ -181,9 +243,9 @@
 
   .artifact-email { --ink-soft: #52606f; --rule: #d5dde6; background: #fbfcfe; color: #16202b; border-top: 6px solid #2f6fd0; }
   .artifact-email .btn { background: #16202b; border-color: #16202b; color: #fff; }
-  .reveal { padding: .75rem; border-radius: 8px; border: 2px solid #b5142f; background: #fff0f2; color: #2b0a10; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: .85rem; white-space: pre-line; overflow-wrap: anywhere; animation: rise .3s ease-out; }
+  .reveal { padding: .75rem; border-radius: 8px; border: 2px solid #b5142f; background: #fff0f2; color: #2b0a10; font-family: var(--font-mono); font-size: .85rem; white-space: pre-line; overflow-wrap: anywhere; animation: rise .3s ease-out; }
 
-  /* Sala de criză: documentele de lucru sunt ferestre de consolă, nu hârtie. */
+  /* Crisis room: working documents are console windows, not paper. */
   body[data-theme="corporate"] :is(.artifact-policy, .artifact-note, .artifact-message, .artifact-voucher) {
     --ink-soft: var(--muted); --rule: var(--line); background: var(--surface); color: var(--text);
     border: 1px solid var(--line); border-top: 4px solid var(--accent); border-radius: 10px; outline: 0; padding: 1.1rem;
@@ -191,19 +253,19 @@
   body[data-theme="corporate"] .artifact-message { border-top-color: var(--crimson); }
 
   .artifact-board, .artifact-log { --ink-soft: #8ea0bd; --rule: #25324d; background: #0b1020; color: #e8eefc; border: 1px solid #25324d; }
-  .artifact-board p, .artifact-log p { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: .85rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .artifact-board p, .artifact-log p { font-family: var(--font-mono); font-size: .85rem; white-space: pre-wrap; overflow-wrap: anywhere; }
   .artifact-board p { color: #ffc766; }
   .artifact-log p { color: #9fe8c4; }
   .artifact-board .fields p, .artifact-board dd { color: #ffc766; }
   .artifact-secret { background: linear-gradient(160deg, #fff6d5, #f3dd9a); color: #2a2109; border: 2px solid #d9a93c; --ink-soft: #6d5518; }
 
-  /* ---------- cufărul cu cifru ---------- */
+  /* ---------- combination lock ---------- */
   .chest-card { display: grid; justify-items: stretch; gap: .7rem; padding: 1.1rem; text-align: center; background: var(--surface); border: 2px solid var(--line); border-radius: 18px; }
   .chest-card.is-open { border-color: var(--ok); }
   .chest-card h2 { margin: 0; font-size: 1.2rem; font-weight: 850; }
   .chest-art { width: 8.5rem; justify-self: center; }
   .chest-art .art { width: 100%; height: auto; }
-  .chest-card.just-opened { animation: glow 1.2s ease-out; }
+  .chest-card.just-opened { animation: punch .6s ease-out; }
   .chest-card.just-opened .chest-art { animation: burst .7s cubic-bezier(.3, 1.7, .5, 1); }
   .chest-card.just-opened .artifact { animation: rise .5s ease-out .25s backwards; }
   .chest-card .artifact { text-align: left; }
@@ -223,52 +285,72 @@
 
   .confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 80; }
 
-  /* ---------- camera deblocată ---------- */
+  /* ---------- 3-layer debrief ---------- */
+  .debrief { display: grid; gap: .65rem; }
+  .debrief-verdict { margin: 0; font-weight: 600; }
+  .layers { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+  .layer { display: grid; align-content: start; gap: .4rem; padding: .65rem .75rem; border: 1px solid var(--line); border-radius: 8px; background: var(--sunken); animation: rise .35s ease-out backwards; }
+  .layer:nth-child(2) { animation-delay: .1s; }
+  .layer:nth-child(3) { animation-delay: .2s; }
+  .layer-head { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; }
+  .layer-head b { font-size: .92rem; }
+  .layer-score { font-family: var(--font-mono); font-size: .85rem; white-space: nowrap; }
+  .layer ul { margin: 0; padding: 0; list-style: none; display: grid; gap: .25rem; font-size: .88rem; }
+  .layer li { overflow-wrap: anywhere; }
+  .hit { color: var(--ok); font-weight: 700; }
+  .miss { color: var(--bad); font-weight: 700; }
+  .layer .bar > span { background: var(--ok); }
+  .layer.is-part .bar > span { background: var(--warn); }
+  .layer.is-low .bar > span { background: var(--crimson); }
+  .impact { margin: 0; padding: .55rem .75rem; border-radius: 8px; border: 1px solid var(--ok); background: var(--ok-soft); font-size: .92rem; }
+  .impact.is-failed { border-color: var(--warn); background: var(--warn-soft); }
+  .diag-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: .75rem; }
+
+  /* ---------- room unlocked ---------- */
   dialog.unlock::backdrop { background: rgb(3 6 12 / .9); }
   .unlock-card { display: grid; justify-items: center; gap: .6rem; padding: 1.6rem 1.25rem; text-align: center; background: var(--surface); border: 2px solid var(--ok); border-radius: 18px; animation: rise .35s ease-out; }
-  .unlock-seal { display: grid; place-items: center; width: 6rem; height: 6rem; border-radius: 50%; background: var(--ok-soft); color: var(--ok); animation: ring-ok 1.6s ease-out 2; }
+  .unlock-seal { display: grid; place-items: center; width: 6rem; height: 6rem; border-radius: 50%; background: var(--ok-soft); color: var(--ok); animation: seal .6s cubic-bezier(.3, 1.6, .5, 1); }
   .unlock-seal .icon { width: 3.2rem; height: 3.2rem; }
   .unlock-seal .shackle { animation: unlatch .8s cubic-bezier(.3, 1.6, .5, 1) .15s backwards; }
-  .unlock h2 { margin: .4rem 0 0; font-size: 1.55rem; font-weight: 900; letter-spacing: .04em; }
-  .unlock-score { margin: 0; font-size: 2.6rem; font-weight: 900; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .unlock h2 { margin: .4rem 0 0; font-size: 1.55rem; font-weight: 700; }
+  .unlock-score { margin: 0; font-family: var(--font-mono); font-size: 2.6rem; font-weight: 700; line-height: 1.1; color: var(--emerald); }
   .unlock .btn { width: 100%; }
 
-  .finale-seal { justify-self: center; display: grid; place-items: center; width: 4.5rem; height: 4.5rem; border-radius: 50%; background: var(--ok-soft); color: var(--ok); animation: ring-ok 1.6s ease-out 2; }
+  .finale-seal { justify-self: center; display: grid; place-items: center; width: 4.5rem; height: 4.5rem; border-radius: 50%; background: var(--ok-soft); color: var(--ok); animation: seal .6s cubic-bezier(.3, 1.6, .5, 1); }
   .finale-seal .icon { width: 2.4rem; height: 2.4rem; }
-  .finale-title { margin: 0; font-family: var(--display); font-size: 2rem; font-weight: 800; }
+  .finale-title { margin: 0; font-family: var(--font-sans); font-size: 2rem; font-weight: 800; }
+  .badge { display: inline-flex; align-items: center; gap: .4rem; padding: .3rem .75rem; border-radius: 6px; font-weight: 700; }
+  .badge .icon { width: 1rem; height: 1rem; }
   .badge-safe { color: var(--accent-text); background: var(--accent); font-size: .85rem; }
-  .debrief-title { margin: 0; font-family: var(--display); font-size: 1.15rem; color: var(--accent); font-weight: 700; }
+  .debrief-title { margin: 0; font-family: var(--font-sans); font-size: 1.15rem; color: var(--accent); font-weight: 700; }
 }
 
 @keyframes blink { 50% { opacity: .25; } }
-@keyframes ring { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent); } 70%, 100% { box-shadow: 0 0 0 10px transparent; } }
-@keyframes ring-ok { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ok) 60%, transparent); } 100% { box-shadow: 0 0 0 28px transparent; } }
+@keyframes urgent { 50% { opacity: .55; } }
+@keyframes punch { 0% { transform: scale(1); } 40% { transform: scale(1.12); } 100% { transform: scale(1); } }
+@keyframes stamp { from { opacity: 0; transform: scale(2); } }
+@keyframes beacon { from { transform: scale(1); opacity: 1; } to { transform: scale(1.8); opacity: .15; } }
+@keyframes seal { from { opacity: 0; transform: scale(.6) rotate(-12deg); } }
 @keyframes unlatch { 0% { transform: translate(0, 2px) rotate(28deg); } 100% { transform: none; } }
-@keyframes glow { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ok) 70%, transparent); } 100% { box-shadow: 0 0 0 16px transparent; } }
 @keyframes burst { 0% { transform: scale(.7) rotate(-6deg); } 100% { transform: none; } }
 @keyframes roll-up { from { transform: translateY(8px); opacity: .4; } }
 @keyframes roll-down { from { transform: translateY(-8px); opacity: .4; } }
 @keyframes shake { 20%, 60% { translate: -8px 0; } 40%, 80% { translate: 8px 0; } }
-@keyframes rise { from { opacity: 0; transform: translateY(14px) scale(.98); } }
-
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; } }
 
 @media (min-width: 640px) { .scene { aspect-ratio: 4 / 3; } }
 
-/* Bara de inventar e fixă jos: derularea spre un câmp sau un buton trebuie să se oprească deasupra ei. */
-@media (max-width: 1149px) {
-  html:has(#inventory) { scroll-padding-bottom: calc(5.5rem + env(safe-area-inset-bottom)); }
-}
+/* The inventory bar is fixed at the bottom: scrolling to a field or a button must stop above it. */
+html:has(#inventory) { scroll-padding-bottom: calc(5.5rem + env(safe-area-inset-bottom)); }
 
-/* Walkie-talkie: mesajul organizatorului, deasupra oricărui ecran. */
+/* Walkie-talkie: the facilitator's message, above every screen. */
 .broadcast {
   position: fixed; z-index: 40; inset: calc(.5rem + env(safe-area-inset-top)) .75rem auto; max-width: 38rem; margin: 0 auto;
   display: flex; align-items: flex-start; gap: .75rem; padding: .75rem .75rem .75rem 1rem; text-align: left;
-  border: 2px solid #f2b705; border-radius: 14px; background: #241c05; color: #fff6d6; box-shadow: 0 14px 34px rgb(0 0 0 / .5);
+  border: 2px solid #ffb000; border-radius: 10px; background: #221a04; color: #fff3d1; box-shadow: 0 14px 34px rgb(0 0 0 / .5);
   animation: rise .25s ease-out;
 }
 .broadcast[hidden] { display: none; }
-body[data-theme="corporate"] .broadcast { border-color: #3fd2e3; background: #06222a; color: #e3fbff; }
+body[data-theme="corporate"] .broadcast { border-color: #38d6f5; background: #05202a; color: #e3fbff; }
 .broadcast > div { flex: 1; }
 .broadcast-from { margin: 0; font-size: .85rem; font-weight: 800; opacity: .85; }
 .broadcast-text { margin: .15rem 0 0; font-size: 1.1rem; font-weight: 700; overflow-wrap: anywhere; }

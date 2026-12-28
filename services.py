@@ -1,4 +1,4 @@
-"""Logica de joc partajată între API și seed."""
+"""Game logic shared by the API and the seed."""
 from __future__ import annotations
 
 import copy
@@ -15,12 +15,12 @@ import evaluator
 from database import utcnow
 from models import LiveSession, Mission, Player, Question, Room, SessionParticipant, Submission
 
-# Fără 0/O, 1/I/L: codul se copiază ușor de pe tablă.
+# No 0/O, 1/I/L: the code is easy to copy from a screen.
 CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 
 BADGES = {
-    "education": [(85, "Comunicare Exemplară"), (70, "Navigator Încrezător"), (50, "Explorer în Progres"), (0, "Explorer în Formare")],
-    "corporate": [(85, "Strategist de Criză"), (70, "Coordonator de Incident"), (50, "Analist Operațional"), (0, "Profil în Dezvoltare")],
+    "education": [(85, "Master Communicator"), (70, "Confident Navigator"), (50, "Rising Explorer"), (0, "Explorer in Training")],
+    "corporate": [(85, "Crisis Strategist"), (70, "Incident Commander"), (50, "Operations Analyst"), (0, "Developing Responder")],
 }
 
 
@@ -37,14 +37,14 @@ def mission_max_score(mission: Mission) -> float:
 
 
 def mission_problems(mission: Mission) -> list[str]:
-    """De ce nu poate fi lansată misiunea (listă goală = gata de lansare)."""
+    """Why the mission cannot be launched (an empty list = ready)."""
     if not mission.rooms:
-        return ["Adaugă cel puțin o cameră."]
-    return [f"Camera „{room.title}” nu are întrebări." for room in mission.rooms if not room.questions]
+        return ["Add at least one room."]
+    return [f"Room “{room.title}” has no questions." for room in mission.rooms if not room.questions]
 
 
 def broadcast_view(session: LiveSession) -> dict | None:
-    """Ultimul mesaj al organizatorului. Vârsta se calculează pe server: ceasul telefonului poate fi greșit."""
+    """The facilitator's latest message. Its age is computed on the server: a phone clock can be wrong."""
     if not session.broadcast_id or session.broadcast_at is None:
         return None
     return {
@@ -62,7 +62,7 @@ def create_player(db: Session, pin: str | None = None) -> Player:
             used = set(db.scalars(select(Player.access_pin)))
             free = 10000 - len(used)
             if free <= 0:
-                raise RuntimeError("Toate cele 10.000 de PIN-uri sunt folosite.")
+                raise RuntimeError("All 10,000 PINs are in use.")
             candidate = f"{secrets.randbelow(10000):04d}"
             if candidate in used:
                 continue
@@ -75,7 +75,7 @@ def create_player(db: Session, pin: str | None = None) -> Player:
             db.rollback()
             if pin is not None:
                 raise
-    raise RuntimeError("Nu am putut genera un PIN unic. Încearcă din nou.")
+    raise RuntimeError("Could not generate a unique PIN. Try again.")
 
 
 def new_session_code(db: Session) -> str:
@@ -85,17 +85,17 @@ def new_session_code(db: Session) -> str:
             return code
 
 
-SAFE_BADGE = "Spărgător de Seifuri"
-_progress_lock = threading.Lock()  # un singur proces de server (vezi README)
+SAFE_BADGE = "Safecracker"
+_progress_lock = threading.Lock()  # a single server process (see README)
 
 
 def room_progress(participant: SessionParticipant, room: Room) -> dict[str, Any]:
     saved = (participant.progress_json or {}).get(str(room.id), {})
-    return {"seen": [], "flipped": [], "revealed": [], "open": False, "helped": False, **saved}
+    return {"seen": [], "flipped": [], "revealed": [], "flagged": [], "open": False, "helped": False, **saved}
 
 
 def update_progress(db: Session, participant: SessionParticipant, room: Room, change) -> None:
-    """Citește, modifică și salvează sub lacăt, ca două atingeri rapide să nu se suprascrie."""
+    """Read, modify and save under a lock, so two quick taps never overwrite each other."""
     with _progress_lock:
         db.refresh(participant, ["progress_json"])
         data = copy.deepcopy(participant.progress_json or {})
@@ -107,7 +107,7 @@ def update_progress(db: Session, participant: SessionParticipant, room: Room, ch
 
 
 def chest_blocks(participant: SessionParticipant, room: Room) -> bool:
-    """Ultimul lacăt al camerei se deschide abia după cufăr (indiciile garantează că nu rămâne blocat)."""
+    """The room's last gate opens only after the lock is cracked (hints guarantee nobody stays stuck)."""
     return bool(room.chest_puzzle_json) and not room_progress(participant, room)["open"]
 
 
@@ -118,7 +118,7 @@ def safes(participant: SessionParticipant) -> dict[str, int]:
             continue
         state = room_progress(participant, room)
         passed = participant.completed_at is not None or index < participant.current_room_index
-        # O cameră trecută cu cufărul închis a fost jucată înainte să existe cufărul: nu se numără.
+        # A room passed with its lock still closed was played before locks existed: not counted.
         if state["open"] or not passed:
             states.append(state)
     return {
@@ -129,13 +129,13 @@ def safes(participant: SessionParticipant) -> dict[str, int]:
 
 
 def bonus_badge(participant: SessionParticipant) -> str:
-    """Badge bonus, separat de scor: toate cuferele deschise fără să fie cerut codul."""
+    """Bonus badge, separate from the score: every lock cracked without asking for the code."""
     result = safes(participant)
     return SAFE_BADGE if result["total"] and result["cracked"] == result["total"] else ""
 
 
 def refresh_totals(db: Session, participant: SessionParticipant) -> None:
-    """Scorul e mereu suma răspunsurilor salvate (fără actualizări incrementale pierdute)."""
+    """The score is always the sum of the saved answers (no lost incremental updates)."""
     participant.total_score = round(
         db.scalar(
             select(func.coalesce(func.sum(Submission.score_awarded), 0.0)).where(
@@ -149,9 +149,9 @@ def refresh_totals(db: Session, participant: SessionParticipant) -> None:
 def submit_answer(
     db: Session, participant: SessionParticipant, question: Question, room: Room, answer: str
 ) -> Submission | None:
-    """O singură încercare per întrebare; o retrimitere întoarce răspunsul deja salvat.
+    """One attempt per question; sending again returns the saved answer.
 
-    None = sesiunea nu mai e activă, deci nu s-a salvat nimic.
+    None = the session is no longer active, so nothing was saved.
     """
     existing = select(Submission).where(
         Submission.participant_id == participant.id, Submission.question_id == question.id
@@ -176,7 +176,7 @@ def submit_answer(
     except IntegrityError:
         db.rollback()
         return db.scalar(existing)
-    # După flush ținem lacătul de scriere: o pauză sau o încheiere nu se mai poate strecura până la commit.
+    # After the flush we hold the write lock: a pause or an end cannot slip in before the commit.
     status = db.scalar(select(LiveSession.status).where(LiveSession.id == participant.session_id))
     if status != "active":
         db.rollback()
@@ -193,9 +193,9 @@ def finish_participant(participant: SessionParticipant) -> None:
 
 
 def set_session_status(db: Session, session: LiveSession, status: str) -> bool:
-    """False dacă sesiunea era deja încheiată.
+    """False if the session had already ended.
 
-    Condiția stă chiar în UPDATE, ca o „Reluare” trimisă simultan să nu redeschidă o sesiune încheiată.
+    The condition lives inside the UPDATE, so a simultaneous "Resume" cannot reopen an ended session.
     """
     values: dict[str, Any] = {"status": status}
     if status == "completed":
@@ -207,14 +207,14 @@ def set_session_status(db: Session, session: LiveSession, status: str) -> bool:
         db.rollback()
         return False
     if status == "completed":
-        # Recitim scorurile abia acum, cu lacătul de scriere luat, ca badge-ul să vadă toate răspunsurile.
+        # Scores are re-read only now, holding the write lock, so the badge sees every answer.
         participants = db.scalars(
             select(SessionParticipant)
             .where(SessionParticipant.session_id == session.id)
             .execution_options(populate_existing=True)
         )
         for participant in participants:
-            if participant.rank_badge is None:  # neterminat: badge pe ce a rezolvat
+            if participant.rank_badge is None:  # unfinished: badge for what was solved
                 participant.rank_badge = badge_for(
                     session.mission.category, percent(participant.total_score, participant.max_possible_score)
                 )

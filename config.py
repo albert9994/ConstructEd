@@ -1,4 +1,4 @@
-"""Configurare din variabile de mediu (opțional din fișierul .env)."""
+"""Configuration from environment variables (optionally from a .env file)."""
 from __future__ import annotations
 
 import os
@@ -15,14 +15,14 @@ DATA_DIR.mkdir(parents=True, exist_ok=True)
 
 DATABASE_URL = os.getenv("DATABASE_URL") or f"sqlite:///{DATA_DIR / 'constructed.db'}"
 
-# DEMO_MODE=true păstrează contul demo și jucătorii demo (PIN 1024 / 2048).
+# DEMO_MODE=true keeps the demo account, demo players (PIN 1024 / 2048) and Instant Demo.
 DEMO_MODE = os.getenv("DEMO_MODE", "true").strip().lower() in {"1", "true", "yes", "on"}
-# false = nimeni nu mai poate crea conturi de autor (după ce ți-ai făcut contul).
+# false = nobody else can create author accounts (after you have made yours).
 ALLOW_REGISTRATION = os.getenv("ALLOW_REGISTRATION", "true").strip().lower() in {"1", "true", "yes", "on"}
-DEMO_EMAIL = "profesor@demo.ro"
+DEMO_EMAIL = "host@demo.io"
 DEMO_PASSWORD = "demo1234"
 
-# Adresa pe care o deschid telefoanele (ex. http://192.168.1.20:8000). Gol = detectare automată.
+# Address phones open (e.g. http://192.168.1.20:8000). Empty = auto-detect.
 PUBLIC_BASE_URL = (os.getenv("PUBLIC_BASE_URL") or "").strip().rstrip("/")
 
 HOST = os.getenv("HOST", "0.0.0.0")
@@ -30,7 +30,7 @@ PORT = int(os.getenv("PORT", "8000"))
 
 
 def _load_secret_key() -> str:
-    """SECRET_KEY din mediu; altfel o cheie generată o singură dată și păstrată în data/."""
+    """SECRET_KEY from the environment; otherwise one generated once and kept in data/."""
     env_key = os.getenv("SECRET_KEY", "").strip()
     if env_key:
         return env_key

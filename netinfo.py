@@ -1,4 +1,4 @@
-"""Adresa la care telefoanele din aceeași rețea pot deschide aplicația."""
+"""The address phones on the same network can use to open the app."""
 from __future__ import annotations
 
 import socket
@@ -11,7 +11,7 @@ _LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1", "0.0.0.0"}
 
 
 def lan_ip() -> str | None:
-    # Un "connect" UDP nu trimite pachete; doar alege interfața de ieșire.
+    # A UDP "connect" sends nothing; it only picks the outgoing interface.
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
         try:
             probe.connect(("10.255.255.255", 1))
@@ -34,20 +34,20 @@ def public_base_url(request: Request) -> str:
 
 
 def phone_access_warning(request: Request) -> str:
-    """Mesaj pentru Game Master dacă adresa din QR nu poate fi deschisă de pe telefoane."""
+    """Warning for the facilitator when the QR address cannot be opened from phones."""
     if config.PUBLIC_BASE_URL:
         return ""
     if request.url.hostname not in _LOCAL_HOSTS:
         return ""
     address = lan_ip()
     if not address:
-        return "Calculatorul nu pare conectat la o rețea, deci telefoanele nu pot intra."
+        return "This computer does not seem to be on a network, so phones cannot join."
     port = request.url.port or 80
     try:
         with socket.create_connection((address, port), timeout=0.5):
             return ""
     except OSError:
         return (
-            "Serverul ascultă doar pe acest calculator, deci telefoanele nu pot intra. "
-            "Oprește-l și pornește-l cu: python main.py"
+            "The server only listens on this computer, so phones cannot join. "
+            "Stop it and start it again with: python main.py"
         )

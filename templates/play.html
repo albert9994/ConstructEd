@@ -1,22 +1,26 @@
 {% extends "base.html" %}
-{% block title %}Misiune în curs · ConstructEd{% endblock %}
+{% block title %}Mission in progress | ConstructEd{% endblock %}
 {% block body %}
-<header class="sticky top-0 z-20 bg-(--surface) border-b border-(--line)">
-  <div class="max-w-2xl mx-auto px-4 py-2 grid gap-2">
-    <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-      <span id="badge"></span>
-      <b class="truncate order-last basis-full min-w-0 sm:order-none sm:basis-auto" id="who"></b>
-      <span class="ml-auto flex items-center gap-1.5 whitespace-nowrap"><span id="timer" class="tag" title="Timp orientativ"></span><span class="tag" id="score"></span>
-        <button type="button" class="mute" id="mute"></button></span>
+<header class="hud" id="hud" data-phase="calm">
+  <div class="hud-inner">
+    <div class="hud-top">
+      <span id="badge" role="status"></span>
+      <span class="hud-who" id="who"></span>
+      <button type="button" class="mute" id="mute"></button>
     </div>
-    <ol class="map" id="map" aria-label="Harta misiunii"></ol>
+    <div class="hud-clock">
+      <div class="clock"><span class="clock-value" id="timer" role="timer">--:--</span><span class="clock-label" id="timer-label">time left</span></div>
+      <div class="hud-score" id="score-box"><b id="score"></b><span id="score-max"></span></div>
+    </div>
+    <ol class="rail" id="map" aria-label="Mission progress"></ol>
   </div>
+  <div class="fuse" id="fuse" aria-hidden="true"></div>
 </header>
-<main class="max-w-2xl mx-auto px-4 pt-4 pb-32 grid gap-4" id="stage" data-participant="{{ participant_id }}">
-  <p class="muted">Se încarcă misiunea…</p>
+<main class="mx-auto px-4 pt-4 pb-32 grid gap-4" id="stage" data-participant="{{ participant_id }}">
+  <p class="muted">Loading the mission…</p>
 </main>
-<nav class="inventory" id="inventory" aria-label="Inventar" hidden>
-  <p class="inv-title">Inventar <b id="inv-count">0</b></p>
+<nav class="inventory" id="inventory" aria-label="Inventory" hidden>
+  <p class="inv-title">Inventory <b id="inv-count">0</b></p>
   <div class="inv-items" id="inv-items"></div>
 </nav>
 <aside class="broadcast" id="broadcast" role="alert" hidden>
@@ -24,16 +28,19 @@
     <p class="broadcast-from" id="broadcast-from"></p>
     <p class="broadcast-text" id="broadcast-text"></p>
   </div>
-  <button type="button" class="broadcast-close" data-close-broadcast aria-label="Închide mesajul">✕</button>
+  <button type="button" class="broadcast-close" data-close-broadcast aria-label="Dismiss message">✕</button>
 </aside>
-<dialog class="viewer" id="clue" aria-label="Probă din dosar">
+<dialog class="viewer" id="clue" aria-label="Evidence">
   <div id="clue-body"></div>
-  <button type="button" class="btn viewer-close" data-close-clue>Închide proba</button>
+  <div class="viewer-tools">
+    <button type="button" class="btn" id="clue-flag" aria-pressed="false">Flag</button>
+    <button type="button" class="btn" data-close-clue>Close</button>
+  </div>
 </dialog>
 <dialog class="viewer" id="chest" aria-labelledby="chest-title"></dialog>
 <dialog class="unlock" id="unlock" aria-labelledby="unlock-title"></dialog>
-<div id="paused" hidden class="fixed inset-0 z-30 grid place-items-center p-6 bg-(--bg)/95 text-center" role="alertdialog" aria-label="Sesiune în pauză">
-  <div><h2 class="text-3xl font-extrabold">Pauză</h2><p class="muted">Organizatorul a oprit temporar sesiunea. Progresul tău e salvat și jocul continuă singur.</p></div>
+<div id="paused" hidden class="fixed inset-0 z-30 grid place-items-center p-6 bg-(--bg)/95 text-center" role="alertdialog" aria-label="Session paused">
+  <div><h2 class="text-3xl font-bold">Paused</h2><p class="muted">The facilitator has paused the session. Your progress is saved and play resumes on its own.</p></div>
 </div>
 {% endblock %}
 {% block scripts %}

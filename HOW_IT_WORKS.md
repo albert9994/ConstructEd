@@ -1,75 +1,79 @@
-# Cum funcționează ConstructEd
+# How ConstructEd works
 
-## Drumul unui jucător
+## A player's path
 
 ```mermaid
 flowchart TD
-    subgraph autor["La pregătire (Game Master)"]
-        edit["Editor de misiuni:<br>camere, probe, cifru, indicii, barem"]
-        ai["Asistent: model AI (opțional) sau șabloane locale<br>(schiță de misiune și barem; autorul le verifică)"]
+    subgraph author["Preparation (facilitator)"]
+        edit["Mission editor:<br>rooms, evidence, lock code, hints, rubric"]
+        ai["Assistant: AI model (optional) or local templates<br>(mission draft and rubric; the author checks them)"]
         ai -.-> edit
-        file["Fișier JSON<br>(export / import)"] <--> edit
+        file["JSON file<br>(export / import)"] <--> edit
     end
-    edit --> live["Sesiune live: cod + QR"]
-    live --> auth["Intrare fără parolă:<br>QR sau cod, apoi PIN de 4 cifre"]
-    auth --> mode{"Mod ales la lansare"}
-    mode -->|Anonim| nick["Nickname"]
-    mode -->|Identificat| real["Nume real"]
+    edit --> live["Live session: code + QR"]
+    live --> auth["Passwordless entry:<br>QR or code, then a 4-digit PIN"]
+    demo["Instant Demo<br>(DEMO_MODE only)"] --> scene
+    auth --> mode{"Mode chosen at launch"}
+    mode -->|Anonymous| nick["Callsign"]
+    mode -->|Real names| real["Real name"]
     nick --> scene
     real --> scene
-    subgraph room["O cameră (se repetă)"]
-        scene["Scenă cu obiecte de atins"] --> inv["Probe în inventar<br>(bilet întors, antet de email, registru)"]
-        inv --> chest["Cufăr cu cifru de 3-4 cifre"]
-        scene --> locks["Lacăte rezolvate pe rând"]
-        chest -->|deschide ultimul lacăt| locks
+    subgraph room["One room (repeats)"]
+        scene["Scene and evidence cards"] --> inv["Inventory<br>(turned ticket, email headers, log)"]
+        inv --> chest["Lock with a 3 or 4 digit code"]
+        scene --> gates["Gates cleared in order"]
+        chest -->|unseals the last gate| gates
     end
-    locks --> eval
-    subgraph eval["Evaluare deterministă, în 3 straturi"]
-        s1["1. Structură"] --> s2["2. Concepte și aliasuri"] --> s3["3. Capcane de ton"]
+    gates --> eval
+    subgraph eval["Deterministic 3-layer evaluation"]
+        s1["1. Structure"] --> s2["2. Concepts and aliases"] --> s3["3. Tone traps"]
     end
-    eval --> report["Feedback și raport"]
-    report --> out["Dashboard live, Mod Proiector,<br>CSV, PDF, istoric pe PIN"]
+    eval --> report["Visual debrief"]
+    report --> out["Live dashboard, projector mode,<br>CSV, PDF, history per PIN"]
 ```
 
-În timpul jocului nu se apelează niciun model AI. Același răspuns primește de fiecare dată același punctaj.
+No AI model is called during play. The same answer always gets the same score.
 
-## Ce știe browserul și ce rămâne pe server
+## What the browser knows and what stays on the server
 
 ```mermaid
 sequenceDiagram
-    participant T as Telefon
+    participant P as Phone
     participant S as Server (FastAPI)
     participant D as SQLite
-    T->>S: GET /api/play/{id}
-    S->>D: camera curentă și progresul
-    S-->>T: povestea, probele, lacătul activ (fără barem, fără cifru)
-    T->>S: POST /discover (obiect examinat, întors sau comparat)
+    P->>S: GET /api/play/{id}
+    S->>D: current room and progress
+    S-->>P: story, evidence, active gate (no rubric, no lock code)
+    P->>S: POST /discover (inspected, turned, checked, flagged)
     S->>D: progress_json
-    T->>S: POST /chest {cod}
-    S-->>T: închis sau deschis (proba secretă vine doar la deschidere)
-    T->>S: POST /answer
-    S->>D: punctajul evaluatorului
-    S-->>T: feedback și lacătul următor
+    P->>S: POST /chest {code}
+    S-->>P: closed or open (the secret file arrives only on opening)
+    P->>S: POST /answer
+    S->>D: the evaluator's score
+    S-->>P: debrief and the next gate
 ```
 
-- **Cufărul** blochează doar ultimul lacăt al camerei, iar regula este verificată de server. După două indicii, jucătorul poate cere cifrul, ca nimeni să nu rămână blocat într-o oră de curs. Cufărul nu schimbă scorul; badge-ul „Spărgător de Seifuri” se dă doar dacă toate au fost deschise fără cifrul arătat.
-- **Refresh sau alt telefon:** obiectele examinate, cufărul deschis și răspunsurile sunt în baza de date. Ciorna unui răspuns netrimis și treapta de indiciu deschisă rămân în browserul respectiv.
-- **Textul de pe spatele unui document** ajunge în browser odată cu proba. Cine știe să deschidă uneltele de dezvoltator îl poate citi; cifrul în sine nu este trimis.
+- **The lock** seals only the last gate of a room, and the server enforces it. After two hints the player may ask for the code, so nobody gets stuck during a lesson. The lock does not change the score; the “Safecracker” badge is given only if every lock was opened without the code being shown.
+- **Refresh or another phone:** inspected and flagged evidence, the opened lock and the answers are in the database. An unsent draft, the hint level and the mute choice stay in that browser.
+- **Flagging is not reading:** a flagged card stays “unread” until it is opened.
+- **The back of a document** reaches the browser with the evidence. Someone who opens developer tools can read it; the lock code itself is not sent.
 
 ## Walkie-talkie
 
-Mesajul organizatorului se salvează pe sesiune (text, număr de ordine, oră). Telefoanele îl preiau prin interogarea de stare pe care o fac oricum la 4 secunde, deci nu e nevoie de WebSockets. Închiderea bannerului se ține minte în browser; un mesaj nou îl redeschide. Se păstrează doar ultimul mesaj.
+The facilitator's message is stored on the session (text, sequence number, time). Phones pick it up with the status poll they already run every 4 seconds, so no WebSockets are needed. A dismissed banner stays dismissed in that browser; a new message opens it again. Only the latest message is kept.
 
-## Componente
+## Components
 
-| Fișier | Rol |
+| File | Role |
 |---|---|
-| `routers/player.py` | jocul: stare, descoperiri, cufăr, răspunsuri, avansare |
-| `routers/sessions.py`, `export.py` | sesiuni live, proiector, CSV |
-| `services.py`, `evaluator.py` | punctaj, badge-uri, progres, raport |
-| `mission_io.py`, `wizard.py` | export / import validat strict și schițele de misiuni |
-| `seed.py` | misiunile demo: scene, probe, cifruri, indicii |
-| `static/js/play.js`, `scenes.js` | ecranul de joc și desenele SVG |
-| `static/js/sound.js`, `confetti.js` | sunet sintetizat (Web Audio) și confetti, fără fișiere externe |
+| `routers/player.py` | the game: state, discoveries, lock, answers, advancing |
+| `routers/demo.py` | Instant Demo and the demo control room (DEMO_MODE only) |
+| `routers/sessions.py`, `export.py` | live sessions, projector, CSV |
+| `services.py`, `evaluator.py` | scoring, badges, progress, debrief |
+| `mission_io.py`, `wizard.py` | strictly validated export / import and mission drafts |
+| `seed.py` | the demo missions: scenes, evidence, codes, hints |
+| `static/js/play.js`, `scenes.js` | the mission screen and the SVG drawings |
+| `static/js/feedback.js`, `report.js` | the 3-layer debrief and the final diagnostic |
+| `static/js/sound.js`, `confetti.js` | synthesised sound (Web Audio) and confetti, no external files |
 
-Totul se servește local: nu există CDN-uri, fonturi sau imagini descărcate de pe internet.
+Everything is served locally: no CDNs, and no fonts or images fetched from the internet.

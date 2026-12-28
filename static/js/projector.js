@@ -1,4 +1,4 @@
-/* Mod Proiector: cod, QR și harta clasei. Fără nume și fără scoruri pe ecran. */
+/* Projector mode: code, QR and the room map. No names or scores on screen. */
 "use strict";
 
 const sessionId = $("#projector").dataset.session;
@@ -19,19 +19,19 @@ function render(s) {
   $("#code").textContent = s.session_code;
   $("#url").textContent = s.join_url;
   $("#count").textContent = total;
-  $("#count-label").textContent = total === 1 ? "participant conectat" : "participanți conectați";
+  $("#count-label").textContent = total === 1 ? "player connected" : "players connected";
   $("#state").hidden = s.status === "active";
-  $("#state").textContent = s.status === "paused" ? "Pauză" : "Sesiune încheiată";
+  $("#state").textContent = s.status === "paused" ? "Paused" : "Session ended";
   $("#join").hidden = s.status === "completed";
-  $("#class-map").innerHTML = s.class_map.map((room) => node("bolt", `Camera ${room.number}`, room.title, room.count, total, false)).join("")
-    + node("unlock", crisis ? "Au finalizat" : "Au evadat", crisis ? "Incident închis" : "Misiune îndeplinită", s.escaped, total, true);
+  $("#class-map").innerHTML = s.class_map.map((room) => node("bolt", `Room ${room.number}`, room.title, room.count, total, false)).join("")
+    + node("unlock", crisis ? "Finished" : "Escaped", crisis ? "Incident closed" : "Mission complete", s.escaped, total, true);
 }
 
 async function poll() {
   try {
     render(await api(`/api/sessions/${sessionId}/live`));
   } catch (error) {
-    if (error.status === 401) { location.href = "/autor"; return; }
+    if (error.status === 401) { location.href = "/host"; return; }
     if (error.status === 404) { $("#title").textContent = error.message; return; }
     showError(error);
   }

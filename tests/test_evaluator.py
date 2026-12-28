@@ -8,10 +8,10 @@ EMAIL = {
     "language": "en",
     "min_words": 8,
     "required_structure": [
-        {"label": "Salut", "terms": ["dear", "hello"], "position": "start"},
-        {"label": "Încheiere", "terms": ["regards"], "position": "end"},
+        {"label": "Greeting", "terms": ["dear", "hello"], "position": "start"},
+        {"label": "Sign-off", "terms": ["regards"], "position": "end"},
     ],
-    "keywords_with_aliases": [{"concept": "Scuze", "terms": ["apologize", "sorry"], "weight": 80}],
+    "keywords_with_aliases": [{"concept": "Apology", "terms": ["apologize", "sorry"], "weight": 80}],
     "negative_keywords": [{"term": "hey bro", "penalty_percent": 15}],
 }
 
@@ -25,22 +25,22 @@ def test_english_inflections_match(word):
 @pytest.mark.parametrize(
     "term,text",
     [
-        ("verific", "Verificare în curs"),
-        ("verificare", "eu verific acum"),
-        ("îmi cer scuze", "IMI CER SCUZE!"),
-        ("soluție", "am gasit solutia"),
-        ("ne cerem scuze", "ne cerem sincer scuze"),
-        ("nu am dat click", "Nu am dat click."),
+        ("review", "The booking is being reviewed"),
+        ("apologise", "I APOLOGISED!"),
+        ("did not click", "I didn't click it."),
+        ("i am", "I'm on it."),
+        ("email", "I sent an e-mail."),
+        ("we apologise", "we sincerely apologise"),
     ],
 )
-def test_romanian_stems_and_diacritics(term, text):
-    assert evaluator.find_term(evaluator.tokenize(text), term, "ro") >= 0
+def test_stems_contractions_and_phrases(term, text):
+    assert evaluator.find_term(evaluator.tokenize(text), term) >= 0
 
 
-@pytest.mark.parametrize("text", ["veriga slabă", "verde crud", "scule de lucru"])
+@pytest.mark.parametrize("text", ["a very weak link", "the verge of panic", "sorrel soup"])
 def test_no_false_positive_on_similar_words(text):
-    for term in ("verific", "scuze"):
-        assert evaluator.find_term(evaluator.tokenize(text), term, "ro") == -1
+    for term in ("verify", "sorry"):
+        assert evaluator.find_term(evaluator.tokenize(text), term) == -1
 
 
 def test_full_marks_and_layers():
@@ -48,6 +48,7 @@ def test_full_marks_and_layers():
     result = evaluator.evaluate_free_text(text, EMAIL, 20)
     assert result["score"] == 20
     assert result["structure_check"]["max"] == 4
+    assert result["concept_check"] == {"score": 16, "max": 16}
     assert result["tone_traps_triggered"] == []
 
 
@@ -65,7 +66,7 @@ def test_empty_answer_scores_zero_and_result_is_deterministic():
 
 
 def test_every_seeded_ideal_answer_gets_full_marks():
-    for mission in (seed.LONDON, seed.CRISIS):
+    for mission in (seed.LONDON, seed.CRISIS, seed.MUSEUM):
         for room in mission["rooms"]:
             for question in room["questions"]:
                 if question["q_type"] == "free_text":
@@ -78,8 +79,8 @@ def test_every_seeded_ideal_answer_gets_full_marks():
     "prompt,ideal",
     [
         ("Write an email asking to move the meeting.", "Dear Mr Smith, I am sorry, could you please reschedule our meeting to Friday at 10? Thank you."),
-        ("Scrie un email către client despre întârziere.", "Bună ziua, ne cerem scuze pentru întârziere. Vă propunem o soluție până mâine la ora 12. Cu stimă, Dan"),
-        ("Explică pe scurt fotosinteza.", "Plantele folosesc lumina soarelui, apa și dioxidul de carbon pentru a produce glucoză și oxigen."),
+        ("Write an email to a client about a delay.", "Hello, we apologise for the delay. We propose a solution by 12 tomorrow. Best regards, Dan"),
+        ("Explain photosynthesis briefly.", "Plants use sunlight, water and carbon dioxide to produce glucose and oxygen."),
         ("Name the capital.", "Paris, France"),
     ],
 )
@@ -91,13 +92,13 @@ def test_offline_generator_scores_its_own_ideal_answer_high(prompt, ideal):
 
 
 def test_failed_llm_call_falls_back_to_local(monkeypatch):
-    monkeypatch.setenv("GEMINI_API_KEY", "cheie-falsa")
+    monkeypatch.setenv("GEMINI_API_KEY", "fake-key")
 
     def boom(*_args, **_kwargs):
         raise TimeoutError
 
     monkeypatch.setattr(rubric_generator.httpx, "post", boom)
-    result = rubric_generator.generate_rubric("Scrie scuze clientului.", "Îmi cer scuze pentru întârziere, revin mâine.")
+    result = rubric_generator.generate_rubric("Apologise to the client.", "I am sorry for the delay, I will reply tomorrow.")
     assert result["source"] == "local" and "gemini" in result["note"]
 
 
@@ -114,35 +115,32 @@ class _Reply:
 
 @pytest.mark.parametrize("provider", ["gemini", "openai"])
 def test_llm_reply_is_validated_and_used(monkeypatch, provider):
-    content = '{"min_words": 5, "required_structure": [], "keywords_with_aliases": [{"concept": "Scuze", "terms": ["scuze"], "weight": 80}], "negative_keywords": []}'
+    content = '{"min_words": 5, "required_structure": [], "keywords_with_aliases": [{"concept": "Apology", "terms": ["sorry"], "weight": 80}], "negative_keywords": []}'
     payload = (
         {"candidates": [{"content": {"parts": [{"text": content}]}}]}
         if provider == "gemini"
         else {"choices": [{"message": {"content": content}}]}
     )
-    monkeypatch.setenv(f"{provider.upper()}_API_KEY", "cheie-test")
+    monkeypatch.setenv(f"{provider.upper()}_API_KEY", "test-key")
     monkeypatch.setattr(rubric_generator.httpx, "post", lambda *a, **k: _Reply(payload))
-    result = rubric_generator.generate_rubric("Scrie scuze clientului.", "Îmi cer scuze pentru întârziere.")
+    result = rubric_generator.generate_rubric("Apologise to the client.", "I am sorry for the delay.")
     assert result["source"] == provider
-    assert result["rubric"]["language"] == "ro"
+    assert result["rubric"]["language"] == "en"
 
 
-@pytest.mark.parametrize("number, expected", [
-    (0, "0 cuvinte"), (1, "1 cuvânt"), (2, "2 cuvinte"), (19, "19 cuvinte"),
-    (20, "20 de cuvinte"), (100, "100 de cuvinte"), (101, "101 cuvinte"), (121, "121 de cuvinte"),
-])
-def test_romanian_agreement(number, expected):
-    assert evaluator.count_ro(number, "cuvânt", "cuvinte") == expected
+@pytest.mark.parametrize("number, expected", [(0, "0 words"), (1, "1 word"), (2, "2 words"), (121, "121 words")])
+def test_word_counts_read_naturally(number, expected):
+    assert evaluator.count_words(number) == expected
 
 
 @pytest.mark.parametrize("score, opening", [
-    (0, "Răspuns incomplet — nu ai atins încă ideile-cheie din cerință."),
-    (1, "Ai prins câteva elemente, dar lipsesc idei esențiale."),
-    (9.9, "Ai prins câteva elemente, dar lipsesc idei esențiale."),
-    (10, "Direcție bună! Mai ai câteva detalii de consolidat."),
-    (15.9, "Direcție bună! Mai ai câteva detalii de consolidat."),
-    (16, "Răspuns solid și bine structurat!"),
-    (20, "Răspuns solid și bine structurat!"),
+    (0, "Incomplete response: the key ideas in the brief are not there yet."),
+    (1, "Some elements landed, but essential ideas are missing."),
+    (9.9, "Some elements landed, but essential ideas are missing."),
+    (10, "Right direction. A few details still need locking down."),
+    (15.9, "Right direction. A few details still need locking down."),
+    (16, "Solid, well-structured response."),
+    (20, "Solid, well-structured response."),
 ])
 def test_feedback_opening_follows_the_score(score, opening):
     assert evaluator._summary(score, 20, 5, [], [], [], []).startswith(opening)
@@ -152,12 +150,13 @@ def test_old_stored_feedback_is_reworded_at_display():
     stored = {
         "type": "free_text", "score": 0.0, "max_score": 20.0, "word_count": 1,
         "structure_check": {"score": 0, "max": 4, "checks": [
-            {"label": "Cel puțin 30 cuvinte", "passed": False, "detail": "Ai scris 1 cuvinte."}]},
+            {"label": "At least 30 words", "passed": False, "detail": "You wrote 1 words."}]},
         "matched_concepts": [], "missed_concepts": [], "tone_traps_triggered": [],
-        "human_readable_feedback": "Un început bun. Uite ce poți întări.",
+        "human_readable_feedback": "A good start.",
     }
     shown = evaluator.present_feedback(stored, is_author_view=True)
     assert shown["structure_check"]["checks"][0] == {
-        "label": "Cel puțin 30 de cuvinte", "passed": False, "detail": "A scris 1 cuvânt."}
-    assert "Un început bun" not in shown["human_readable_feedback"]
-    assert stored["structure_check"]["checks"][0]["detail"] == "Ai scris 1 cuvinte."  # originalul rămâne neatins
+        "label": "At least 30 words", "passed": False, "detail": "The player wrote 1 word."}
+    assert shown["concept_check"] == {"score": 0.0, "max": 16.0}  # saved before this layer was reported
+    assert "A good start" not in shown["human_readable_feedback"]
+    assert stored["structure_check"]["checks"][0]["detail"] == "You wrote 1 words."  # the stored original is untouched
