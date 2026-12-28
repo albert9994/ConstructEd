@@ -1,4 +1,4 @@
-# ConstructEd — International Hackathon Pitch & Live Demo Kit
+# Breakglass — International Hackathon Pitch & Live Demo Kit (ConstructEd 2026)
 
 > **Everything needed to win on stage:** a second-by-second 3-minute live demo choreography, an 8-slide pitch deck blueprint with speaker lines, and crisp answers to the 10 toughest jury questions.
 >
@@ -30,18 +30,18 @@
 
 | Time | On Screen (Laptop / Phone) | What You Say (Word-for-Word Cue) |
 |---|---|---|
-| **0:00–0:15** | **Laptop:** Game Master Dashboard showing *Demo Crisis: The Leaked Capstone Deck* (and *Zero-Hour Breach* beside it). | “Passive slides and multiple-choice tests don’t prepare anyone for high-stakes decisions under pressure. **ConstructEd** turns any university seminar or corporate crisis playbook into a live, mobile escape room—running **100% locally, with zero internet required**.” |
+| **0:00–0:15** | **Laptop:** Game Master Dashboard showing *Demo Crisis: The Leaked Capstone Deck* (and *Zero-Hour Breach* beside it). | “Passive slides and multiple-choice tests don’t prepare anyone for high-stakes decisions under pressure. **Breakglass** turns any university seminar or corporate crisis playbook into a live, mobile escape room—running **100% locally, with zero internet required**.” |
 | **0:15–0:35** | **Laptop:** Click **Launch** → choose **Anonymous** → click **Launch Session** → open **Projector Mode** (giant QR + 6-letter code + room map, zero student names/scores). | “As the instructor, I launch a session in two clicks. Projector Mode puts a giant QR and room code on screen—no student names, no public shaming, zero apps to install, and zero accounts to create.” |
 | **0:35–0:55** | **WOW MOMENT #1 — Phone + Projector:** Scan the QR live on your phone (invite a front-row judge to scan too if on the same network!). Tap **First time here** → auto-generated **4-digit PIN** → pick a nickname → **Start Mission**. Point at the Projector room map ticking live from `0` to `1` in Room 1. | “One QR scan. A 4-digit PIN gives every learner persistent progress across semesters without ever collecting an email or personal data. Look at the projector: I’m live inside Room 1.” |
 | **0:55–1:30** | **Phone (held up or mirrored):** Inside Room 1 (*Team War Room: 10 Minutes to Stage*). Tap **Group Chat** (Sam blaming Maya). Tap **Cloud Drive Audit Log** → tap **Inspect File Metadata** (red highlights: `public syllabus rubric`, `LOG-204`, `09:44`). Tap **Capstone Ethics Rulebook** → **Flip Rulebook Card**. Tap the **Faculty Submission Locker** → dial **`2044`** → **click! Vault opens with sound**. | “We’re 10 minutes before a Capstone Final. Group chat is panicking and blaming Maya—a classic red herring. Instead of guessing, learners investigate real artifacts: flip policies, inspect file metadata, cross-check `LOG-204` and `v4`, and crack the locker `2044` to unlock the final challenge.” |
 | **1:30–1:50** | **Phone:** Solve Lock 1 (**B**) and Lock 2 (**C**). Show instant rule explanations. Now Lock 3 opens: *Email to Prof. Lin* (story-themed console with live word counter). | “Quick diagnostic locks verify fact-checking and team ethics. Now comes the real test: writing the crisis email to the professor under time pressure.” |
 | **1:50–2:25** | **WOW MOMENT #2 — 3-Layer Deterministic Debrief:** Paste **Option A (Tone-Trap Answer)** and hit Submit! Immediately zoom into the 3-layer breakdown on screen (Structure checkmarks ✓, Matched/Missed Concepts ✓, Red Tone-Trap warnings for `"not my fault"` and `"no big deal"`!). | “Watch what just happened—in under **5 milliseconds**, with **zero LLM API calls** and **zero hallucinations**. Our deterministic 3-layer engine grades **Structure** (greeting, timestamp, closing), **Concepts** via stemmed alias matching, and **Tone Traps**—catching blame-shifting (`not my fault`) and minimization (`no big deal`) with instant, auditable coaching. Same answer, same score, every single time.” |
 | **2:25–2:45** | **Laptop (Live Session tab):** Click Walkie-Talkie quick button / type **`2 minutes left — check the audit log!`** → hit **Send**. Hold up phone as the banner + chime pop up. Scroll down to **Live Participants** and **Bottleneck Heatmap** (*Where the group gets stuck*). | “Need to steer a live room? Hit the built-in **Walkie-Talkie**—every phone gets an alert in seconds over lightweight polling, no fragile WebSockets. Meanwhile, the instructor sees a real-time bottleneck heatmap of exactly which question trips up the cohort, and can export CSV or PDF reports in one click.” |
-| **2:45–3:00** | **Laptop:** Click **Missions** → point to **Import JSON** / **Create with Assistant** and *Zero-Hour Breach: Payment Gateway Outage*. | “Content scales effortlessly: authors build with our AI-assisted or offline wizard and share entire multi-room crises as a single validated JSON file—like our Black Friday payment breach simulation. **ConstructEd**: auditable crisis training that works anywhere. Thank you—we’d love your questions.” |
+| **2:45–3:00** | **Laptop:** Click **Missions** → point to **Import JSON** / **Create with Assistant** and *Zero-Hour Breach: Payment Gateway Outage*. | “Content scales effortlessly: authors build with our AI-assisted or offline wizard and share entire multi-room crises as a single validated JSON file—like our Black Friday payment breach simulation. **Breakglass**: auditable crisis training that works anywhere. Thank you—we’d love your questions.” |
 
 ### Emergency Stage Backup (If Anything Glitches)
 - **Phone won’t connect to laptop IP:** Immediately open an **Incognito browser window** on the laptop side-by-side with the Game Master tab—do not waste 30 seconds debugging router client-isolation on stage.
-- **Forgot a chest PIN:** Inside the chest modal, tap both hints → tap **Reveal Code** (shows ConstructEd’s built-in anti-deadlock feature live!).
+- **Forgot a chest PIN:** Inside the chest modal, tap both hints → tap **Reveal Code** (shows Breakglass’s built-in anti-deadlock feature live!).
 - **Judge asks to see a 100% passing score live:** Open the Mission Editor → Lock 3 → **Preview Rubric**, paste **Option B**, and show the score jump straight to `20 / 20` instantaneously.
 
 ---
@@ -57,21 +57,21 @@
   - **Raw LLM grading breaks trust:** Sending exam or HR responses to black-box prompts brings non-deterministic scores, API costs, hallucinations, and data-privacy blockers.
 - **Speaker Script (20s):** “Universities and companies spend billions training communication, ethics, and incident response—mostly with passive slides and multiple-choice quizzes. Realistic simulations work, but grading open-ended responses manually doesn’t scale, and handing grades to a black-box LLM isn’t auditable, affordable, or GDPR-safe.”
 
-### Slide 2 — The Solution: ConstructEd
-- **Headline:** *Turn Any Lesson or Crisis Playbook Into a Live Mobile Escape Room*
+### Slide 2 — The Solution: Breakglass
+- **Headline:** *In Case of Emergency, Break Glass: Turn Any Playbook Into a Live Mobile Escape Room*
 - **Visual:** Clean 3-step horizontal flow with real app screenshots: `1. Scan QR (Zero Login)` → `2. Investigate Clues & Crack Locks` → `3. Instant 3-Layer Debrief & Live Heatmap`.
 - **On-Slide Bullets:**
   - **Zero-friction mobile play:** Scan a QR, get a 4-digit PIN, investigate interactive SVG scenes, flip documents, inspect headers, and crack combination locks.
   - **Real open-ended decisions:** Players write actual incident dispatches, client de-escalations, and executive briefs inside story-themed consoles.
   - **Live Game Master Command Center:** Projector mode, Walkie-Talkie broadcasts, bottleneck heatmaps, and longitudinal skill tracking per PIN.
-- **Speaker Script (20s):** “Meet **ConstructEd**. Any teacher or L&D trainer turns a scenario into a multiplayer mobile escape room in minutes. Learners scan a QR, cross-check clues with red herrings, crack server-verified locks, and write real crisis responses graded instantaneously—while the facilitator steers the room live.”
+- **Speaker Script (20s):** “Meet **Breakglass**. Any teacher or L&D trainer turns a scenario into a multiplayer mobile escape room in minutes. Learners scan a QR, cross-check clues with red herrings, crack server-verified locks, and write real crisis responses graded instantaneously—while the facilitator steers the room live.”
 
 ### Slide 3 — Why Deterministic 3-Layer Evaluation Beats Raw LLM Grading
 - **Headline:** *AI Helps You Author. Deterministic Math Grades the Room.*
 - **Visual:** Side-by-side comparison table + clean 3-layer stacked diagram (`Layer 1: Structure 20%` → `Layer 2: Stemmed Concepts & Aliases 80%` → `Layer 3: Tone & Policy Traps -15%`).
 - **On-Slide Comparison Table:**
 
-| Dimension | Raw LLM Prompt Grading | ConstructEd 3-Layer Engine |
+| Dimension | Raw LLM Prompt Grading | Breakglass 3-Layer Engine |
 |---|---|---|
 | **Reproducibility** | Varies run-to-run (temperature drift) | **100% deterministic** (same input = exact same score) |
 | **Auditability** | Black-box prose rationale | **Line-by-line proof:** structure checks, matched stems, triggered traps |
@@ -119,7 +119,7 @@ flowchart LR
   - **Zero external dependencies at runtime:** Local SVG scenes, synthesized Web Audio, bundled Tailwind—zero CDNs, works air-gapped or behind HTTPS/Cloudflare Tunnel.
   - **Cheat-resistant by design:** Chest PINs, hidden secrets, locked questions, and rubrics stay server-side until earned.
   - **Portable content standard:** Entire multi-room missions serialize to strictly validated `<500 KB` `.json` files (`constructed-mission` v1) with XSS/markup rejection.
-- **Speaker Script (20s):** “Under the hood, ConstructEd runs as a single self-contained FastAPI + SQLite node with zero external CDNs. Every visual scene is local SVG, every sound is Web Audio, and secrets stay strictly on the server so students can’t inspect answers in DevTools. Missions export as validated JSON files under 500 kilobytes—portable across any campus or corporate network.”
+- **Speaker Script (20s):** “Under the hood, Breakglass runs as a single self-contained FastAPI + SQLite node with zero external CDNs. Every visual scene is local SVG, every sound is Web Audio, and secrets stay strictly on the server so students can’t inspect answers in DevTools. Missions export as validated JSON files under 500 kilobytes—portable across any campus or corporate network.”
 
 ### Slide 6 — Target Market (Universities + Corporate L&D)
 - **Headline:** *Dual-Wedge Market: Higher Education & Corporate Crisis Readiness*
@@ -152,7 +152,7 @@ flowchart LR
   - **Full-stack execution:** Backend security & deterministic NLP engine, mobile-first SVG/interactive stage UX, and high-stakes instructional design.
   - **Zero-bloat engineering ethos:** One laptop, zero cloud lock-in, instant classroom reliability.
   - **Call to Action:** Come to our table after the pitch and try to survive **Zero-Hour Breach**—our 18-minute Black Friday payment outage crisis.
-- **Speaker Script (15s):** “We’re a multidisciplinary team combining backend engineering, interactive UX, and scenario design—and we built ConstructEd to survive the harshest environment on earth: a real classroom with terrible Wi-Fi. Thank you—we’re ready for your questions!”
+- **Speaker Script (15s):** “We’re a multidisciplinary team combining backend engineering, interactive UX, and scenario design—and we built Breakglass to survive the harshest environment on earth: a real classroom with terrible Wi-Fi. Thank you—we’re ready for your questions!”
 
 ---
 
@@ -165,10 +165,10 @@ flowchart LR
 > **Answer:** Two multipliers built right into the app. First, our **Mission Wizard** generates a complete 3-room scenario with clues, puzzles, and 3-layer rubrics in seconds (via Gemini/OpenAI when online, or structured local templates when offline), which the instructor simply reviews and tweaks. Second, every mission exports as a **strictly validated `.json` file under 500 KB** (`constructed-mission` v1)—so professors and L&D teams can share, version-control, and one-click import scenario packs like code.
 
 ### Q3. “What happens with no internet or terrible venue/classroom Wi-Fi?”
-> **Answer:** ConstructEd is **offline-first by architecture**. Zero external CDNs, zero Google Fonts, zero cloud audio/image assets, and zero runtime AI calls. A single laptop running `python main.py` serves the entire class over local Wi-Fi or a 4G phone hotspot. Even our live **Walkie-Talkie** uses lightweight 4-second HTTP polling instead of fragile WebSockets, so intermittent packets never break a session.
+> **Answer:** Breakglass is **offline-first by architecture**. Zero external CDNs, zero Google Fonts, zero cloud audio/image assets, and zero runtime AI calls. A single laptop running `python main.py` serves the entire class over local Wi-Fi or a 4G phone hotspot. Even our live **Walkie-Talkie** uses lightweight 4-second HTTP polling instead of fragile WebSockets, so intermittent packets never break a session.
 
 ### Q4. “Can’t a smart student game a keyword evaluator by writing keyword soup?”
-> **Answer:** Great question—and we are transparent about that trade-off. First, we make gaming much harder than naive keyword checks: Layer 1 checks positional structure (start/end windows, timestamps, minimum length), Layer 2 matches stemmed multi-word concepts, and Layer 3 penalizes inappropriate register or forbidden shortcuts. Second, ConstructEd is built for **instant formative coaching and triage**, and saves every verbatim response in the facilitator’s report—so for high-stakes certification, an instructor can spot-check flagged answers in seconds instead of grading 100 papers from scratch.
+> **Answer:** Great question—and we are transparent about that trade-off. First, we make gaming much harder than naive keyword checks: Layer 1 checks positional structure (start/end windows, timestamps, minimum length), Layer 2 matches stemmed multi-word concepts, and Layer 3 penalizes inappropriate register or forbidden shortcuts. Second, Breakglass is built for **instant formative coaching and triage**, and saves every verbatim response in the facilitator’s report—so for high-stakes certification, an instructor can spot-check flagged answers in seconds instead of grading 100 papers from scratch.
 
 ### Q5. “How do you stop tech-savvy students from opening DevTools to steal the answers or chest codes?”
 > **Answer:** **Server-authoritative state.** Correct MCQ options, grading rubrics, chest PINs, locked future questions, and secret chest documents are **never transmitted to the browser** until unlocked or submitted. Each question allows exactly one submission, and once a session launches or collects answers, the mission locks against retroactive edits so assessment history stays intact.
@@ -177,7 +177,7 @@ flowchart LR
 > **Answer:** We engineered data minimization from line one. Players never create accounts, never enter emails, and never send data to third-party clouds during play. In **Anonymous Mode**, learners join with a temporary callsign and a 4-digit PIN. Because the server runs locally on SQLite inside the school or company network, learner data stays in-house.
 
 ### Q7. “How is this actually different from Kahoot, Mentimeter, or a normal LMS quiz?”
-> **Answer:** Kahoot tests **recall speed** with four colored buttons. ConstructEd trains **investigation, critical thinking, and written communication under pressure**. Learners have to ignore red herrings, cross-reference multiple artifacts, crack combination locks, and write realistic crisis communications—while facilitators get per-competency longitudinal tracking across sessions via the learner’s PIN.
+> **Answer:** Kahoot tests **recall speed** with four colored buttons. Breakglass trains **investigation, critical thinking, and written communication under pressure**. Learners have to ignore red herrings, cross-reference multiple artifacts, crack combination locks, and write realistic crisis communications—while facilitators get per-competency longitudinal tracking across sessions via the learner’s PIN.
 
 ### Q8. “What if a student gets stuck on a puzzle mid-class and stalls the whole session?”
 > **Answer:** We built three safety valves specifically for real classrooms: (1) every room has two-tier progressive hints; (2) every locked chest offers two hints plus a **“Reveal Code” escape hatch** so nobody deadlocks (they keep their full question score and only forgo the optional *Safe Cracker* bonus badge); and (3) the Game Master sees a live **Bottleneck Heatmap** and can fire a **Walkie-Talkie** nudge to the whole room in one click.

@@ -1,10 +1,10 @@
-# ConstructEd: Devpost submission
+# Breakglass: Devpost submission (ConstructEd 2026)
 
 ## Fields
 
-**Tagline** (46 of 60 characters)
+**Tagline** (54 of 60 characters)
 
-> Crisis escape rooms with grading you can check
+> In case of emergency, break glass — auditable crisis drills
 
 **Built With** (add as tags)
 
@@ -28,7 +28,7 @@ We wanted people to practise that last part: deciding, and then putting the deci
 
 ## What it does
 
-ConstructEd turns a lesson or a crisis playbook into an escape room played on phones.
+Breakglass turns a lesson or a crisis playbook into an escape room played on phones.
 
 - **Join in seconds.** Scan a QR code, get a 4-digit PIN, pick a callsign. No email, no app. Judges can press **Launch Instant Demo** on [constructed.albert-bobic.club](https://constructed.albert-bobic.club) and drop straight into *Demo Crisis: The Leaked Capstone Deck* (5 minutes) in one tap.
 - **Work the room.** Search an illustrated scene, open evidence cards (marked Unread, Inspected or Flagged), turn documents over, check raw email headers.
@@ -72,7 +72,7 @@ Five ready-made English missions ship pre-loaded: *Demo Crisis: The Leaked Capst
 - Atmosphere does real work. A clock and a flagged email change how carefully people read.
 - Saying what a tool cannot do is part of building it.
 
-## What's next for ConstructEd
+## What's next for Breakglass
 
 - Pilots with real classes and onboarding groups.
 - A check against keyword stuffing, and word stemming for more languages.
