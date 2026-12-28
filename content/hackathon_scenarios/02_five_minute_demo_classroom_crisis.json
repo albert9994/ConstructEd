@@ -1,0 +1,526 @@
+{
+  "format": "constructed-mission",
+  "version": 1,
+  "mission": {
+    "title": "Demo Crisis: The Leaked Capstone Deck",
+    "description": "5-minute live demo mission built for the hackathon jury. Ten minutes before your university Capstone Final, a shared folder goes public and a teammate blames the wrong person. Verify the audit log, crack the lock, and write the accountability response that showcases ConstructEd's 3-layer deterministic evaluator.",
+    "category": "education",
+    "estimated_minutes": 5
+  },
+  "rooms": [
+    {
+      "title": "Team War Room: 10 Minutes to Stage",
+      "narrative_story": "09:50. Your team presents at the Capstone Final at 10:00 in Hall B. Someone just made a team folder public—and Prof. Lin thinks you tried to access confidential judge notes. In group chat, Sam is blaming Maya. Check the Drive audit log before you write back.",
+      "passing_score_percent": 60,
+      "hint_text": "Never trust group-chat panic. Open the Cloud Drive Audit Log and inspect the file metadata before unlocking the submission locker.",
+      "hint_detail": "Your email to Prof. Lin needs: respectful greeting, collective team ownership (zero blame), proof that only the public syllabus rubric was exposed, confirmation the link was revoked at 09:44, clean v4 deck ready for 10:00, and a formal closing.",
+      "scene_key": "study",
+      "clues": [
+        {
+          "kind": "message",
+          "prop": "message",
+          "title": "Group Chat: #capstone-team",
+          "body": "09:46  Sam: Maya leaked our shared folder!! Tell Prof. Lin it was Maya's fault so the rest of us don't get disqualified.\n09:47  Maya: I never touched sharing permissions. Check the Drive audit log!\n09:48  Prof. Lin (DM): I need one honest team response before 10:00.",
+          "reveal_label": "",
+          "reveal_text": "",
+          "back_text": "",
+          "back_label": ""
+        },
+        {
+          "kind": "log",
+          "prop": "log",
+          "title": "Cloud Drive Audit Log",
+          "body": "09:38  Maya uploaded: Final_Deck_v4.pdf (Private)\n09:41  Sam changed folder link: Anyone with link -> View\n09:42  File exposed: Practice_Rubric_Draft.pdf (NOT judge sheet)",
+          "reveal_label": "Inspect File Metadata",
+          "reveal_text": "Practice_Rubric_Draft.pdf is our own [[public syllabus rubric]], NOT confidential judge notes.\nFolder Share Event ID: [[LOG-204]]\nPublic link revoked by Maya at: [[09:44]]",
+          "back_text": "",
+          "back_label": ""
+        },
+        {
+          "kind": "policy",
+          "prop": "postit",
+          "title": "Capstone Ethics Rulebook",
+          "body": "Rule 1: Teams own mistakes collectively—never single out a teammate to faculty.\nRule 2: Verify facts from logs before apologizing or defending.\nRule 3: Confirm remediation (access revoked + clean deck) with exact timestamps.",
+          "reveal_label": "",
+          "reveal_text": "",
+          "back_text": "Submission Locker PIN = the 3 digits of the Share Event ID (from file metadata), followed by the version number of Maya's final deck.",
+          "back_label": "Flip Rulebook Card"
+        }
+      ],
+      "chest": {
+        "kind": "locker",
+        "title": "Faculty Submission Locker",
+        "code": "2044",
+        "riddle": "Enter the 4-digit PIN to unlock the verified submission packet for Prof. Lin.",
+        "hint_first": "Flip the Capstone Ethics Rulebook card to see how the PIN is built.",
+        "hint_second": "Inspect File Metadata in the Drive Audit Log for LOG-204, then add Maya's deck version (v4) -> 2044.",
+        "secret_title": "Verified Submission Packet",
+        "secret_text": "Ready to send: Final_Deck_v4.pdf + Drive audit proof showing access was revoked at 09:44 and only the public syllabus rubric was exposed. Checklist: greet Prof. Lin, take team ownership without blaming anyone, clarify the file, confirm the 09:44 fix + 10:00 readiness, and sign off respectfully."
+      },
+      "questions": [
+        {
+          "q_type": "mcq",
+          "prompt_text": "Sam claims Maya leaked confidential judge notes. What does the Drive audit log actually show?",
+          "points": 10,
+          "options": [
+            {
+              "id": "A",
+              "text": "Maya made the folder public and leaked the official judge scoring sheet"
+            },
+            {
+              "id": "B",
+              "text": "Sam enabled public sharing at 09:41, only the public syllabus rubric was visible, and Maya revoked it at 09:44"
+            },
+            {
+              "id": "C",
+              "text": "Prof. Lin accidentally uploaded judge notes into the team folder"
+            },
+            {
+              "id": "D",
+              "text": "The folder link is still public and nobody has fixed it yet"
+            }
+          ],
+          "correct_option_id": "B",
+          "rubric": null,
+          "explanation": "The audit log proves Sam changed permissions at 09:41, only the public syllabus rubric was visible, and Maya revoked access at 09:44.",
+          "competency": "Fact Verification"
+        },
+        {
+          "q_type": "mcq",
+          "prompt_text": "How should your team frame responsibility in the email to Prof. Lin?",
+          "points": 10,
+          "options": [
+            {
+              "id": "A",
+              "text": "Name Sam explicitly so the rest of the team protects its grade"
+            },
+            {
+              "id": "B",
+              "text": "Ignore the DM and hope Prof. Lin forgets before 10:00"
+            },
+            {
+              "id": "C",
+              "text": "Take collective team ownership, share the verified log facts, and confirm access is already revoked"
+            },
+            {
+              "id": "D",
+              "text": "Tell Prof. Lin it is no big deal and ask her to calm down"
+            }
+          ],
+          "correct_option_id": "C",
+          "rubric": null,
+          "explanation": "Strong teams take collective ownership, report verified facts, and lead with remediation instead of finger-pointing.",
+          "competency": "Team Accountability"
+        },
+        {
+          "q_type": "free_text",
+          "prompt_text": "Write the team email to Prof. Lin before 10:00: greet her, take collective team ownership without blaming individuals, clarify what file was actually exposed, confirm the link was revoked at 09:44 with the clean deck ready, and sign off formally.",
+          "points": 20,
+          "options": null,
+          "correct_option_id": null,
+          "rubric": {
+            "language": "en",
+            "ideal_answer": "Dear Prof. Lin, we apologize for the confusion and take full team responsibility for the accidental public sharing link. We checked the audit log and confirmed that only our own public syllabus practice rubric was visible, not confidential judge notes. We revoked link access at 09:44 and attached our clean Final_Deck_v4.pdf along with the audit log for our 10:00 presentation. Kind regards, Capstone Team",
+            "min_words": 25,
+            "structure_weight_percent": 20.0,
+            "required_structure": [
+              {
+                "label": "Respectful greeting",
+                "terms": [
+                  "dear prof",
+                  "dear professor",
+                  "professor lin",
+                  "prof lin",
+                  "hello professor",
+                  "good morning"
+                ],
+                "position": "start",
+                "pattern": null,
+                "enabled": true
+              },
+              {
+                "label": "Verifiable timestamp or version (e.g., 09:44, v4, 10:00)",
+                "terms": [],
+                "position": "any",
+                "pattern": "number",
+                "enabled": true
+              },
+              {
+                "label": "Professional closing",
+                "terms": [
+                  "kind regards",
+                  "best regards",
+                  "regards",
+                  "sincerely",
+                  "thank you",
+                  "respectfully"
+                ],
+                "position": "end",
+                "pattern": null,
+                "enabled": true
+              }
+            ],
+            "keywords_with_aliases": [
+              {
+                "concept": "Team Ownership & Apology",
+                "terms": [
+                  "apologize",
+                  "sorry",
+                  "responsibility",
+                  "our team",
+                  "team responsibility",
+                  "take ownership",
+                  "mistake",
+                  "collectively"
+                ],
+                "weight": 25.0,
+                "enabled": true
+              },
+              {
+                "concept": "Clarifies Actual File (Syllabus Rubric, Not Judge Notes)",
+                "terms": [
+                  "syllabus",
+                  "practice rubric",
+                  "public rubric",
+                  "not judge",
+                  "no judge",
+                  "not confidential",
+                  "own draft"
+                ],
+                "weight": 25.0,
+                "enabled": true
+              },
+              {
+                "concept": "Confirms Remediation (Revoked at 09:44)",
+                "terms": [
+                  "revoked",
+                  "removed",
+                  "disabled",
+                  "private",
+                  "secured",
+                  "09 44",
+                  "9 44",
+                  "fixed"
+                ],
+                "weight": 25.0,
+                "enabled": true
+              },
+              {
+                "concept": "Clean Deck & Readiness for 10:00",
+                "terms": [
+                  "final deck",
+                  "v4",
+                  "clean deck",
+                  "attached",
+                  "audit log",
+                  "10 00",
+                  "presentation",
+                  "ready"
+                ],
+                "weight": 25.0,
+                "enabled": true
+              }
+            ],
+            "negative_keywords": [
+              {
+                "term": "not my fault",
+                "penalty_percent": 15.0,
+                "warning": "Deflecting blame breaks team accountability—own the issue collectively.",
+                "enabled": true
+              },
+              {
+                "term": "maya fault",
+                "penalty_percent": 15.0,
+                "warning": "Never single out a teammate—and Maya did not even cause the sharing change.",
+                "enabled": true
+              },
+              {
+                "term": "sam fault",
+                "penalty_percent": 15.0,
+                "warning": "Own the mistake as a team instead of throwing a teammate under the bus.",
+                "enabled": true
+              },
+              {
+                "term": "his fault",
+                "penalty_percent": 15.0,
+                "warning": "Avoid blaming individuals in a formal team response.",
+                "enabled": true
+              },
+              {
+                "term": "her fault",
+                "penalty_percent": 15.0,
+                "warning": "Avoid blaming individuals in a formal team response.",
+                "enabled": true
+              },
+              {
+                "term": "no big deal",
+                "penalty_percent": 15.0,
+                "warning": "Minimizing an academic integrity concern undermines trust.",
+                "enabled": true
+              },
+              {
+                "term": "calm down",
+                "penalty_percent": 15.0,
+                "warning": "Disrespectful tone toward faculty—stay factual and composed.",
+                "enabled": true
+              },
+              {
+                "term": "whatever",
+                "penalty_percent": 15.0,
+                "warning": "Dismissive slang does not belong in a formal academic email.",
+                "enabled": true
+              },
+              {
+                "term": "chill",
+                "penalty_percent": 15.0,
+                "warning": "Too informal for faculty communication.",
+                "enabled": true
+              }
+            ],
+            "channel_title": "Email to Prof. Lin — Capstone Final"
+          },
+          "explanation": "",
+          "competency": "Crisis Communication"
+        }
+      ]
+    },
+    {
+      "title": "Hall B Stage: The 60-Second Pivot",
+      "narrative_story": "09:59. Prof. Lin accepts your verified email and clears your team for the stage. As you walk up in Hall B, the venue Wi-Fi collapses—your cloud slides won't load, and the 3-minute competition timer starts in 60 seconds.",
+      "passing_score_percent": 60,
+      "hint_text": "Check the AV panel and flip the Team Backup Checklist—never burn presentation time fighting venue Wi-Fi.",
+      "hint_detail": "Your opening pivot needs: a confident greeting, calm acknowledgment of the Wi-Fi outage, immediate switch to your offline USB/local backup, framing offline reliability as a strength, and a clean transition into the 3-minute demo.",
+      "scene_key": "boardroom",
+      "clues": [
+        {
+          "kind": "board",
+          "prop": "board",
+          "title": "Hall B AV Status Panel",
+          "body": "Projector HDMI: Active (Local USB / Offline PDF OK)\nVenue Wi-Fi: Overloaded (320 devices, 88% packet loss)\nTimer rule: 3 minutes strict, zero tech-delay extensions",
+          "reveal_label": "",
+          "reveal_text": "",
+          "back_text": "",
+          "back_label": ""
+        },
+        {
+          "kind": "voucher",
+          "prop": "ticket",
+          "title": "Team Backup Checklist",
+          "body": "Backup 1: Offline deck Final_Deck_v4.pdf (USB Slot 3)\nBackup 2: Localhost demo running offline on Laptop 1\nBackup 3: Printed architecture handouts (12 copies)",
+          "reveal_label": "",
+          "reveal_text": "",
+          "back_text": "Stage Backup Case PIN = the USB Slot number, followed by the number of printed handouts.",
+          "back_label": "Flip Checklist"
+        },
+        {
+          "kind": "note",
+          "prop": "memo",
+          "title": "Judge Panel Rubric Card",
+          "body": "Judges score: Problem clarity, working demo proof, and composure under pressure.\nRule: Never waste 2 minutes debugging Wi-Fi on stage.",
+          "reveal_label": "Read Judge Tip",
+          "reveal_text": "Teams that [[pivot calmly to an offline backup]] score higher on engineering maturity than teams that freeze waiting for venue Wi-Fi.",
+          "back_text": "",
+          "back_label": ""
+        }
+      ],
+      "chest": {
+        "kind": "briefcase",
+        "title": "Stage Backup Case",
+        "code": "312",
+        "riddle": "Three-digit lock on the team's offline USB backup case.",
+        "hint_first": "Flip the Team Backup Checklist to see how the 3-digit PIN is built.",
+        "hint_second": "USB Slot number (3) followed by the printed handout count (12) = 312.",
+        "secret_title": "Offline Pivot Cue Card",
+        "secret_text": "Deliver in 3 crisp sentences:\n1. Greet the judges and calmly note the venue Wi-Fi drop.\n2. Switch straight to your offline USB deck and local server.\n3. Frame offline reliability as a core strength and launch the 3-minute live demo."
+      },
+      "questions": [
+        {
+          "q_type": "mcq",
+          "prompt_text": "Venue Wi-Fi has 88% packet loss and there are no tech-delay extensions. What is the winning move?",
+          "points": 10,
+          "options": [
+            {
+              "id": "A",
+              "text": "Spend two minutes troubleshooting the venue router while the judges wait"
+            },
+            {
+              "id": "B",
+              "text": "Pivot immediately to the offline localhost demo and USB deck, framing offline resilience as a strength"
+            },
+            {
+              "id": "C",
+              "text": "Read every slide aloud from your phone without projecting anything"
+            },
+            {
+              "id": "D",
+              "text": "Ask the judges to postpone your team's slot until tomorrow"
+            }
+          ],
+          "correct_option_id": "B",
+          "rubric": null,
+          "explanation": "On a strict 3-minute clock, pivoting immediately to your offline backup preserves demo time and proves real engineering readiness.",
+          "competency": "Composure Under Pressure"
+        },
+        {
+          "q_type": "free_text",
+          "prompt_text": "Deliver your 3-sentence opening pivot to the judges: greet them, briefly acknowledge the venue Wi-Fi drop without making excuses, switch to your offline backup (USB deck and local server), frame offline reliability as a strength, and launch the 3-minute live demo.",
+          "points": 20,
+          "options": null,
+          "correct_option_id": null,
+          "rubric": {
+            "language": "en",
+            "ideal_answer": "Good morning judges. Hall B's venue Wi-Fi is overloaded, so we are switching straight to our offline USB deck and local server. In fact, running reliably without internet is exactly what our platform was built for. In the next 3 minutes, let us walk you through the live demo.",
+            "min_words": 25,
+            "structure_weight_percent": 20.0,
+            "required_structure": [
+              {
+                "label": "Confident greeting to judges",
+                "terms": [
+                  "good morning",
+                  "good afternoon",
+                  "hello judges",
+                  "dear judges",
+                  "thank you judges",
+                  "hello everyone",
+                  "judges"
+                ],
+                "position": "start",
+                "pattern": null,
+                "enabled": true
+              },
+              {
+                "label": "Concrete backup or timing detail (e.g., USB, local, 3 minutes)",
+                "terms": [
+                  "usb",
+                  "local",
+                  "localhost",
+                  "offline",
+                  "3 minutes",
+                  "three minutes"
+                ],
+                "position": "any",
+                "pattern": "number",
+                "enabled": true
+              },
+              {
+                "label": "Clear transition into the demo",
+                "terms": [
+                  "walk you through",
+                  "show you",
+                  "live demo",
+                  "demo",
+                  "begin",
+                  "start",
+                  "dive in"
+                ],
+                "position": "end",
+                "pattern": null,
+                "enabled": true
+              }
+            ],
+            "keywords_with_aliases": [
+              {
+                "concept": "Calm Acknowledgment of Wi-Fi Drop",
+                "terms": [
+                  "wi fi",
+                  "wifi",
+                  "network",
+                  "connection",
+                  "outage",
+                  "overloaded"
+                ],
+                "weight": 20.0,
+                "enabled": true
+              },
+              {
+                "concept": "Immediate Switch to Local / USB Backup",
+                "terms": [
+                  "usb",
+                  "local",
+                  "localhost",
+                  "backup",
+                  "offline deck",
+                  "switching",
+                  "switch"
+                ],
+                "weight": 30.0,
+                "enabled": true
+              },
+              {
+                "concept": "Frames Offline Reliability as Strength",
+                "terms": [
+                  "without internet",
+                  "no internet",
+                  "resilience",
+                  "reliable",
+                  "reliably",
+                  "built for",
+                  "designed for",
+                  "works offline",
+                  "proof"
+                ],
+                "weight": 25.0,
+                "enabled": true
+              },
+              {
+                "concept": "Action Transition to Demo",
+                "terms": [
+                  "walk you through",
+                  "show you",
+                  "live demo",
+                  "demo",
+                  "3 minutes",
+                  "begin",
+                  "start"
+                ],
+                "weight": 25.0,
+                "enabled": true
+              }
+            ],
+            "negative_keywords": [
+              {
+                "term": "sorry we failed",
+                "penalty_percent": 15.0,
+                "warning": "Never frame a smooth backup switch as a failure.",
+                "enabled": true
+              },
+              {
+                "term": "terrible wifi",
+                "penalty_percent": 15.0,
+                "warning": "Do not complain about venue infrastructure—pivot cleanly.",
+                "enabled": true
+              },
+              {
+                "term": "venue fault",
+                "penalty_percent": 15.0,
+                "warning": "Avoid blaming event organizers on stage.",
+                "enabled": true
+              },
+              {
+                "term": "broken",
+                "penalty_percent": 15.0,
+                "warning": "Do not describe your working offline demo as 'broken'.",
+                "enabled": true
+              },
+              {
+                "term": "disaster",
+                "penalty_percent": 15.0,
+                "warning": "Stay calm and project engineering control.",
+                "enabled": true
+              },
+              {
+                "term": "give us a second",
+                "penalty_percent": 15.0,
+                "warning": "Do not stall on stage—launch directly into your working backup.",
+                "enabled": true
+              }
+            ],
+            "channel_title": "Stage Microphone — Hall B Opening"
+          },
+          "explanation": "",
+          "competency": "Stage Pitch Recovery"
+        }
+      ]
+    }
+  ]
+}
