@@ -1,0 +1,848 @@
+{
+  "format": "constructed-mission",
+  "version": 1,
+  "mission": {
+    "title": "Zero-Hour Breach: Payment Gateway Outage",
+    "description": "09:12 UTC on Black Friday Eve. Checkout volume drops 64%, an enterprise VP demands the wrong rollback, and an anchor client threatens to walk. Separate real telemetry from red herrings, contain token exfiltration, and deliver a board-ready decision brief before the 10:00 market open.",
+    "category": "corporate",
+    "estimated_minutes": 18
+  },
+  "rooms": [
+    {
+      "title": "SOC War Room: Triage Under Fire",
+      "narrative_story": "09:12 UTC. Black Friday Eve. PayPulse's checkout API just dropped 64% of live volume. In #inc-409, the VP of Growth is shouting that last night's CDN rule broke checkout and wants an immediate CDN rollback. Meanwhile, your on-call lead went dark after a suspicious staging push. Check the raw telemetry before blaming the wrong system.",
+      "passing_score_percent": 60,
+      "hint_text": "Verify the VP's CDN claim against the raw logs and the 08:30 audit note before touching production.",
+      "hint_detail": "Your SecOps dispatch needs four elements: incident ID (INC-7409), proof the CDN claim is false, root cause (Deploy #8821 + outbound IP), and concrete containment steps.",
+      "scene_key": "soc",
+      "clues": [
+        {
+          "kind": "log",
+          "prop": "alerts",
+          "title": "Live Telemetry Feed",
+          "body": "09:04 UTC  CDN edge cache hit rate: 99.4% (normal)\n09:07 UTC  Deploy #8821 pushed to prod-auth by svc-ci-bot\n09:08 UTC  401 Unauthorized spike on /v2/checkout (+64%)\n09:09 UTC  Outbound POST to 185.220.101.44 (2.4 MB) from prod-auth",
+          "reveal_label": "Inspect Raw Auth Diff",
+          "reveal_text": "Commit 7f3a19 rotated the JWT signing key AND injected a hidden webhook exporting session tokens.\nApprover: [[none (branch protection bypassed)]]\nAlert Ticket: [[INC-7409]]",
+          "back_text": "",
+          "back_label": ""
+        },
+        {
+          "kind": "message",
+          "prop": "message",
+          "title": "Slack: #inc-409 (VP Growth)",
+          "body": "From: Dana Cole, VP Growth (09:10 UTC)\nMessage: Stop wasting time on auth logs! DevOps pushed a CDN header change at 08:30. Roll back the CDN NOW or we lose $420k/hour. I already told the CEO it is the CDN.",
+          "reveal_label": "",
+          "reveal_text": "",
+          "back_text": "08:30 CDN Audit: Header tweak affected static product images only. The /v2/checkout API bypasses the CDN completely. Marketing's theory is a red herring.",
+          "back_label": "Check 08:30 CDN Audit"
+        },
+        {
+          "kind": "policy",
+          "prop": "postit",
+          "title": "SEV-1 Containment Card",
+          "body": "Rule 1: Never roll back unverified guesses under stakeholder pressure.\nRule 2: Active token exfiltration requires revoking the compromised key, blocking egress IP, and isolating the rogue pod.\nRule 3: Escalate to SecOps Lead with ticket ID, verified root cause, and containment status.",
+          "reveal_label": "",
+          "reveal_text": "",
+          "back_text": "Emergency Key Terminal PIN = the four digits of the Alert Ticket inside the raw auth diff.",
+          "back_label": "Flip Containment Card"
+        }
+      ],
+      "chest": {
+        "kind": "terminal",
+        "title": "Emergency Key Terminal",
+        "code": "7409",
+        "riddle": "Four digits required to authorize SEV-1 incident dispatch.",
+        "hint_first": "Flip the SEV-1 Containment Card to see which ID unlocks the terminal.",
+        "hint_second": "Open Live Telemetry Feed, click 'Inspect Raw Auth Diff', and enter the 4 digits of INC-7409.",
+        "secret_title": "SecOps Dispatch Checklist",
+        "secret_text": "Confirmed: Deploy #8821 exfiltrated session tokens to 185.220.101.44. Include in your dispatch: (1) incident ID and scope, (2) why the CDN claim is false, (3) root cause (Deploy #8821 + bypassed approval), (4) containment steps (revoke key, block egress IP, isolate/roll back deploy)."
+      },
+      "questions": [
+        {
+          "q_type": "mcq",
+          "prompt_text": "The VP of Growth demands an immediate CDN rollback. What does the evidence actually prove?",
+          "points": 10,
+          "options": [
+            {
+              "id": "A",
+              "text": "The 08:30 CDN header change broke checkout and must be rolled back first"
+            },
+            {
+              "id": "B",
+              "text": "CDN only serves static images; the real failure is unauthorized Deploy #8821 on prod-auth"
+            },
+            {
+              "id": "C",
+              "text": "Both CDN and prod-auth failed simultaneously due to Black Friday traffic volume"
+            },
+            {
+              "id": "D",
+              "text": "There is no security incident—only an expired TLS certificate"
+            }
+          ],
+          "correct_option_id": "B",
+          "rubric": null,
+          "explanation": "The 08:30 CDN change only touched static images and /v2/checkout bypasses CDN. Telemetry shows unauthorized Deploy #8821 triggered both the 401 spike and outbound token exfiltration.",
+          "competency": "Root Cause Triage"
+        },
+        {
+          "q_type": "mcq",
+          "prompt_text": "Which immediate containment sequence follows SEV-1 policy?",
+          "points": 10,
+          "options": [
+            {
+              "id": "A",
+              "text": "Email the CEO to blame DevOps, then wait for the on-call lead to come back online"
+            },
+            {
+              "id": "B",
+              "text": "Purge the CDN cache and restart checkout containers without rotating keys"
+            },
+            {
+              "id": "C",
+              "text": "Revoke the rotated JWT key, block outbound IP 185.220.101.44, and isolate or roll back Deploy #8821"
+            },
+            {
+              "id": "D",
+              "text": "Publish a public social-media apology before confirming technical scope"
+            }
+          ],
+          "correct_option_id": "C",
+          "rubric": null,
+          "explanation": "Active exfiltration requires stopping the bleed immediately: revoke the compromised signing key, block the egress IP, and isolate or roll back the rogue deploy.",
+          "competency": "Incident Containment"
+        },
+        {
+          "q_type": "free_text",
+          "prompt_text": "Dispatch the SEV-1 escalation to SecOps Lead: state the incident ID and scope, refute the CDN red herring with evidence, name the real root cause (Deploy #8821 and outbound exfiltration), and list your containment actions.",
+          "points": 20,
+          "options": null,
+          "correct_option_id": null,
+          "rubric": {
+            "language": "en",
+            "ideal_answer": "SecOps Team, escalating INC-7409 on prod-auth causing a 64% checkout failure since 09:08 UTC. Contrary to the CDN claim, CDN hit rates are normal and checkout bypasses CDN. Root cause is unauthorized Deploy #8821, which bypassed branch protection, rotated the JWT key, and added a webhook exporting session tokens to 185.220.101.44. Containment underway: revoking the compromised key, blocking egress IP 185.220.101.44, and isolating Deploy #8821. Standing by for SecOps confirmation.",
+            "min_words": 35,
+            "structure_weight_percent": 20.0,
+            "required_structure": [
+              {
+                "label": "Direct alert opening",
+                "terms": [
+                  "secops",
+                  "sev 1",
+                  "sev1",
+                  "incident",
+                  "urgent",
+                  "team",
+                  "hello",
+                  "hi",
+                  "alert",
+                  "escalating"
+                ],
+                "position": "start",
+                "pattern": null,
+                "enabled": true
+              },
+              {
+                "label": "Verifiable telemetry ID or number (e.g., 7409, 8821, IP)",
+                "terms": [],
+                "position": "any",
+                "pattern": "number",
+                "enabled": true
+              },
+              {
+                "label": "Clear handoff or confirmation closing",
+                "terms": [
+                  "standing by",
+                  "next update",
+                  "update in",
+                  "confirm",
+                  "confirmation",
+                  "regards",
+                  "please confirm",
+                  "ready",
+                  "eta",
+                  "thank you"
+                ],
+                "position": "end",
+                "pattern": null,
+                "enabled": true
+              }
+            ],
+            "keywords_with_aliases": [
+              {
+                "concept": "Incident ID & Checkout Scope",
+                "terms": [
+                  "7409",
+                  "inc 7409",
+                  "checkout",
+                  "64",
+                  "401",
+                  "prod auth"
+                ],
+                "weight": 15.0,
+                "enabled": true
+              },
+              {
+                "concept": "Refutes CDN Red Herring",
+                "terms": [
+                  "cdn",
+                  "static images",
+                  "bypasses",
+                  "red herring",
+                  "not the cdn",
+                  "unrelated",
+                  "normal"
+                ],
+                "weight": 20.0,
+                "enabled": true
+              },
+              {
+                "concept": "Root Cause (Deploy #8821 & Exfiltration)",
+                "terms": [
+                  "8821",
+                  "deploy",
+                  "webhook",
+                  "exfiltration",
+                  "exfiltrating",
+                  "exporting",
+                  "outbound",
+                  "185",
+                  "session tokens",
+                  "bypassed",
+                  "jwt"
+                ],
+                "weight": 30.0,
+                "enabled": true
+              },
+              {
+                "concept": "Containment Actions (Revoke, Block, Isolate)",
+                "terms": [
+                  "revoke",
+                  "revoked",
+                  "revoking",
+                  "block",
+                  "blocked",
+                  "blocking",
+                  "egress",
+                  "isolate",
+                  "isolated",
+                  "isolating",
+                  "roll back",
+                  "rollback",
+                  "rotate"
+                ],
+                "weight": 35.0,
+                "enabled": true
+              }
+            ],
+            "negative_keywords": [
+              {
+                "term": "panic",
+                "penalty_percent": 15.0,
+                "warning": "Avoid panic language in a SEV-1 dispatch—stick to verified telemetry.",
+                "enabled": true
+              },
+              {
+                "term": "disaster",
+                "penalty_percent": 15.0,
+                "warning": "Replace dramatic labels with measurable impact and verified actions.",
+                "enabled": true
+              },
+              {
+                "term": "catastrophe",
+                "penalty_percent": 15.0,
+                "warning": "Dramatic labels slow responders down; keep the dispatch clinical.",
+                "enabled": true
+              },
+              {
+                "term": "marketing fault",
+                "penalty_percent": 15.0,
+                "warning": "Do not blame stakeholders—refute the CDN theory with facts.",
+                "enabled": true
+              },
+              {
+                "term": "devops fault",
+                "penalty_percent": 15.0,
+                "warning": "Avoid finger-pointing during active containment.",
+                "enabled": true
+              },
+              {
+                "term": "their fault",
+                "penalty_percent": 15.0,
+                "warning": "Focus on verified root cause and containment, not blame.",
+                "enabled": true
+              },
+              {
+                "term": "not my problem",
+                "penalty_percent": 15.0,
+                "warning": "Take ownership during a SEV-1 incident.",
+                "enabled": true
+              },
+              {
+                "term": "i guess",
+                "penalty_percent": 15.0,
+                "warning": "Never speculate when you have hard telemetry in front of you.",
+                "enabled": true
+              },
+              {
+                "term": "no idea",
+                "penalty_percent": 15.0,
+                "warning": "Report verified telemetry rather than expressing helplessness.",
+                "enabled": true
+              }
+            ],
+            "channel_title": "SecOps SEV-1 Dispatch Console"
+          },
+          "explanation": "",
+          "competency": "Technical Escalation"
+        }
+      ]
+    },
+    {
+      "title": "Enterprise Desk: The Threatening Anchor Client",
+      "narrative_story": "09:28 UTC. Your largest merchant, Apex Retail ($2.4M ARR), sees failed transactions on their Black Friday pre-sale. Their CTO threatens to pull their integration at 10:30—and Legal just warned you NOT to speculate on breach scope or promise unauthorized credits.",
+      "passing_score_percent": 60,
+      "hint_text": "Separate verified architectural facts (PCI card vault) from unconfirmed forensic scope and CFO-only credit approvals.",
+      "hint_detail": "Your email to Marcus Vance needs: respectful greeting, ownership, PCI card vault isolation fact, CFO escalation for SLA credit (no 50% promise), a firm update timestamp, and sign-off.",
+      "scene_key": "client",
+      "clues": [
+        {
+          "kind": "email",
+          "prop": "email",
+          "title": "CTO Escalation — Apex Retail",
+          "body": "From: Marcus Vance, CTO, Apex Retail\nReceived: 09:26 UTC\n\nOur Black Friday pre-sale is dead. Your account rep just hinted it is a data breach. Confirm in writing RIGHT NOW whether customer cards were stolen and guarantee a 50% annual fee credit, or we switch processors at 10:30.",
+          "reveal_label": "Check Payment Architecture",
+          "reveal_text": "Customer card numbers are tokenized inside [[Vault-PCI (isolated network)]].\nCompromised pod prod-auth handles [[merchant API session tokens]] only, NOT raw credit cards.\nAccount Tier Code: [[APX-308]]",
+          "back_text": "",
+          "back_label": ""
+        },
+        {
+          "kind": "policy",
+          "prop": "dossier",
+          "title": "Legal & Comms Guardrails",
+          "body": "Rule 1: Never speculate or declare 'no breach' before forensics sign-off.\nRule 2: Share verified architectural facts only (e.g., PCI vault isolation).\nRule 3: Credits above the automatic SLA cap require CFO approval—never promise 50% on the spot.\nRule 4: Commit to a concrete written update time (within 30 minutes).",
+          "reveal_label": "",
+          "reveal_text": "",
+          "back_text": "Confidential Dossier PIN = the 3 digits of Apex's Account Tier Code, followed by the automatic SLA credit cap digit.",
+          "back_label": "Flip Guardrails Sheet"
+        },
+        {
+          "kind": "note",
+          "prop": "history",
+          "title": "Apex SLA & Account History",
+          "body": "Client: Apex Retail (Tier 1 Enterprise)\nARR: $2.4M\nAutomatic SLA credit cap: 5%\nPast incident (2025): Retained after honest 20-minute updates and a direct engineering bridge.",
+          "reveal_label": "",
+          "reveal_text": "",
+          "back_text": "",
+          "back_label": ""
+        }
+      ],
+      "chest": {
+        "kind": "dossier",
+        "title": "CFO & Legal Pre-Approved Brief",
+        "code": "3085",
+        "riddle": "Four-digit dossier lock containing approved retention options for Apex Retail.",
+        "hint_first": "Flip the Legal & Comms Guardrails sheet to see how the PIN is formed.",
+        "hint_second": "Combine the 3 digits of APX-308 (from Payment Architecture check) with the automatic SLA credit cap digit (5) -> 3085.",
+        "secret_title": "Approved Retention Playbook",
+        "secret_text": "Pre-approved by Legal & Engineering:\n1. Confirm PCI card vault is isolated—no raw card numbers exposed.\n2. State active mitigation is underway on auth services; forensic review ongoing.\n3. Offer a dedicated engineering bridge + written update by 09:55 UTC.\n4. Escalate SLA credit review directly to the CFO (do NOT promise 50%)."
+      },
+      "questions": [
+        {
+          "q_type": "mcq",
+          "prompt_text": "Apex's CTO demands an immediate 50% annual fee credit and written confirmation on stolen cards. What can you accurately commit to right now?",
+          "points": 10,
+          "options": [
+            {
+              "id": "A",
+              "text": "Guarantee the 50% credit immediately so they stay, and ask the CFO for forgiveness later"
+            },
+            {
+              "id": "B",
+              "text": "Confirm the PCI card vault is isolated from prod-auth, avoid speculating on full forensic scope, and escalate credit review to the CFO"
+            },
+            {
+              "id": "C",
+              "text": "Tell him the account rep was careless and blame Marketing for spreading rumors"
+            },
+            {
+              "id": "D",
+              "text": "Refuse all communication until the 72-hour regulatory report is completed"
+            }
+          ],
+          "correct_option_id": "B",
+          "rubric": null,
+          "explanation": "Share only verified architectural facts (PCI vault isolation), never promise unauthorized 50% credits, and commit to a tight written update schedule.",
+          "competency": "Stakeholder Boundaries"
+        },
+        {
+          "q_type": "mcq",
+          "prompt_text": "Why is it dangerous to write 'There was no security breach at all' in your email to Apex?",
+          "points": 10,
+          "options": [
+            {
+              "id": "A",
+              "text": "Because session tokens were exported from prod-auth; false reassurance destroys legal defensibility and client trust"
+            },
+            {
+              "id": "B",
+              "text": "Because the phrase triggers corporate spam filters"
+            },
+            {
+              "id": "C",
+              "text": "Because Legal forbids sharing timestamps with enterprise clients"
+            },
+            {
+              "id": "D",
+              "text": "Because Apex has already migrated away from PayPulse"
+            }
+          ],
+          "correct_option_id": "A",
+          "rubric": null,
+          "explanation": "Card data is isolated, but merchant session tokens were exfiltrated. Claiming 'no breach' is factually false and creates major legal liability.",
+          "competency": "Crisis Comms Ethics"
+        },
+        {
+          "q_type": "free_text",
+          "prompt_text": "Write the response to Marcus Vance (CTO, Apex Retail): acknowledge the pre-sale disruption with ownership, share the verified PCI card-vault fact without overpromising on forensics, escalate the SLA credit review to the CFO instead of promising 50%, and commit to a firm update time.",
+          "points": 20,
+          "options": null,
+          "correct_option_id": null,
+          "rubric": {
+            "language": "en",
+            "ideal_answer": "Dear Marcus, I apologize for the disruption to Apex Retail's pre-sale and I am taking personal ownership of this incident. Our engineering team is actively mitigating the auth issue now. I can confirm that customer payment cards live in an isolated PCI vault separate from prod-auth, and our forensic review is ongoing so we will share verified scope only. While I cannot authorize a 50% fee credit on my own, I have escalated your SLA credit review directly to our CFO. I will send you a written update by 09:55 UTC and can open an engineering bridge immediately. Best regards, Incident Lead",
+            "min_words": 40,
+            "structure_weight_percent": 20.0,
+            "required_structure": [
+              {
+                "label": "Professional greeting",
+                "terms": [
+                  "dear marcus",
+                  "dear mr vance",
+                  "hello marcus",
+                  "hi marcus",
+                  "marcus",
+                  "dear"
+                ],
+                "position": "start",
+                "pattern": null,
+                "enabled": true
+              },
+              {
+                "label": "Concrete update time or timeframe (e.g., 09:55, within 30 minutes)",
+                "terms": [],
+                "position": "any",
+                "pattern": "time",
+                "enabled": true
+              },
+              {
+                "label": "Professional sign-off",
+                "terms": [
+                  "best regards",
+                  "kind regards",
+                  "regards",
+                  "sincerely",
+                  "thank you",
+                  "best"
+                ],
+                "position": "end",
+                "pattern": null,
+                "enabled": true
+              }
+            ],
+            "keywords_with_aliases": [
+              {
+                "concept": "Empathy & Personal Ownership",
+                "terms": [
+                  "apologize",
+                  "sorry",
+                  "understand",
+                  "disruption",
+                  "ownership",
+                  "priority",
+                  "critical",
+                  "taking responsibility"
+                ],
+                "weight": 20.0,
+                "enabled": true
+              },
+              {
+                "concept": "Verified PCI Card Vault Isolation",
+                "terms": [
+                  "card",
+                  "cards",
+                  "vault",
+                  "pci",
+                  "isolated",
+                  "separate",
+                  "not exposed",
+                  "forensic",
+                  "forensics"
+                ],
+                "weight": 25.0,
+                "enabled": true
+              },
+              {
+                "concept": "CFO Credit Escalation (No Unauthorized 50% Promise)",
+                "terms": [
+                  "cfo",
+                  "credit",
+                  "sla",
+                  "approval",
+                  "review",
+                  "escalated",
+                  "escalate",
+                  "finance",
+                  "can not authorize",
+                  "can not promise"
+                ],
+                "weight": 25.0,
+                "enabled": true
+              },
+              {
+                "concept": "Concrete Next Step & Engineering Bridge",
+                "terms": [
+                  "written update",
+                  "update",
+                  "bridge",
+                  "call",
+                  "mitigating",
+                  "mitigation",
+                  "engineering",
+                  "09 55",
+                  "30 minutes",
+                  "20 minutes"
+                ],
+                "weight": 30.0,
+                "enabled": true
+              }
+            ],
+            "negative_keywords": [
+              {
+                "term": "calm down",
+                "penalty_percent": 15.0,
+                "warning": "Telling an enterprise CTO to 'calm down' escalates conflict.",
+                "enabled": true
+              },
+              {
+                "term": "no breach",
+                "penalty_percent": 20.0,
+                "warning": "False reassurance! Session tokens were exported—do not claim there was no breach.",
+                "enabled": true
+              },
+              {
+                "term": "guarantee 50",
+                "penalty_percent": 20.0,
+                "warning": "Credits above 5% require CFO approval—never guarantee 50% unilaterally.",
+                "enabled": true
+              },
+              {
+                "term": "promise 50",
+                "penalty_percent": 20.0,
+                "warning": "Do not promise an unauthorized 50% credit.",
+                "enabled": true
+              },
+              {
+                "term": "confirm 50",
+                "penalty_percent": 20.0,
+                "warning": "Do not confirm a 50% fee credit without CFO sign-off.",
+                "enabled": true
+              },
+              {
+                "term": "not our fault",
+                "penalty_percent": 15.0,
+                "warning": "Deflecting responsibility erodes enterprise trust.",
+                "enabled": true
+              },
+              {
+                "term": "rep was wrong",
+                "penalty_percent": 15.0,
+                "warning": "Never throw internal teammates under the bus in front of a client.",
+                "enabled": true
+              },
+              {
+                "term": "whatever",
+                "penalty_percent": 15.0,
+                "warning": "Dismissive tone does not belong in executive communication.",
+                "enabled": true
+              }
+            ],
+            "channel_title": "Email to Marcus Vance — CTO, Apex Retail"
+          },
+          "explanation": "",
+          "competency": "Executive De-escalation"
+        }
+      ]
+    },
+    {
+      "title": "Boardroom Call: The 10:00 Market Open Decision",
+      "narrative_story": "09:46 UTC. Containment held: checkout error rates dropped from 64% to 2%, and Apex stayed on the engineering bridge. Now the CEO, CFO, and General Counsel want a concise executive decision brief before the 10:00 market open. Two options sit on the table—and one hides a regulatory landmine.",
+      "passing_score_percent": 60,
+      "hint_text": "Executives decide fast on four facts: quantified impact, confirmed root cause, recommended option with cost/compliance rationale, and a clear approval ask with ETA.",
+      "hint_detail": "Recommend Option B ($18,000 rotation + 24-hour notification) with GDPR rationale, zero card exposure, explicit approval ask before 10:00 UTC, and 45-minute ETA.",
+      "scene_key": "boardroom",
+      "clues": [
+        {
+          "kind": "board",
+          "prop": "dashboard",
+          "title": "Live Recovery Metrics",
+          "body": "Checkout failure rate: 64% -> 2% (recovering)\nRevenue at risk if unresolved: $420,000 / hour\nAffected merchant tokens: 1,420 (all revoked)\nExposed raw credit cards: 0 (PCI vault intact)",
+          "reveal_label": "",
+          "reveal_text": "",
+          "back_text": "",
+          "back_label": ""
+        },
+        {
+          "kind": "voucher",
+          "prop": "memo",
+          "title": "Two Executive Options",
+          "body": "Option A (Quiet Patch): Resume traffic silently, delay notice until Monday. Risk: breaches statutory disclosure rules and destroys trust if leaked.\nOption B (Transparent Reset): Force merchant API key rotation ($18,000 emergency support cost, 45-minute ETA) + notify affected merchants and regulator within 24 hours.",
+          "reveal_label": "",
+          "reveal_text": "",
+          "back_text": "Boardroom Secure Line PIN = the emergency support cost in thousands (2 digits), followed by Option B's notification window in hours (2 digits).",
+          "back_label": "Flip Board Memo"
+        },
+        {
+          "kind": "log",
+          "prop": "log",
+          "title": "General Counsel Compliance Note",
+          "body": "Statute: EU/UK GDPR Art. 33 + PCI-DSS Notice\nTrigger: Unauthorized export of 1,420 merchant session tokens\nPenalty: Concealing a confirmed export risks fines up to 4% of global revenue.\nDecision deadline: 10:00 UTC (14 minutes remaining)",
+          "reveal_label": "",
+          "reveal_text": "",
+          "back_text": "",
+          "back_label": ""
+        }
+      ],
+      "chest": {
+        "kind": "channel",
+        "title": "Boardroom Secure Line",
+        "code": "1824",
+        "riddle": "Four-digit executive PIN required to transmit the 10:00 decision brief.",
+        "hint_first": "Flip the Two Executive Options memo to see how the PIN is built.",
+        "hint_second": "Emergency support cost in thousands ($18k -> 18) followed by the notification window in hours (24) = 1824.",
+        "secret_title": "Board Decision Format",
+        "secret_text": "The CEO scans four items in 15 seconds:\n1. Quantified impact & recovery status (64% -> 2%, $420k/hr protected, 1,420 tokens revoked).\n2. Confirmed root cause (Deploy #8821) + zero raw card exposure (PCI vault intact).\n3. Recommended Option B ($18,000 rotation + 24-hour compliant notification).\n4. Explicit board approval request before 10:00 UTC + 45-minute ETA."
+      },
+      "questions": [
+        {
+          "q_type": "mcq",
+          "prompt_text": "Why must the Board reject Option A ('Quiet Patch' until Monday)?",
+          "points": 10,
+          "options": [
+            {
+              "id": "A",
+              "text": "Because $18,000 is too small an amount to request board sign-off"
+            },
+            {
+              "id": "B",
+              "text": "Because concealing a confirmed export of 1,420 tokens violates disclosure rules and risks severe fines and trust collapse"
+            },
+            {
+              "id": "C",
+              "text": "Because Apex Retail asked for a silent patch"
+            },
+            {
+              "id": "D",
+              "text": "Because checkout traffic is still stuck at 64% failure"
+            }
+          ],
+          "correct_option_id": "B",
+          "rubric": null,
+          "explanation": "1,420 merchant session tokens were exported. Hiding it violates statutory disclosure obligations and exposes PayPulse to fines up to 4% of global revenue.",
+          "competency": "Regulatory Judgment"
+        },
+        {
+          "q_type": "mcq",
+          "prompt_text": "Which subject line best fits a 10:00 UTC board decision brief?",
+          "points": 10,
+          "options": [
+            {
+              "id": "A",
+              "text": "DISASTER!!! Emergency call right now!!!"
+            },
+            {
+              "id": "B",
+              "text": "Quick update on this morning's tech glitch"
+            },
+            {
+              "id": "C",
+              "text": "INC-7409 Contained (2% error): Requesting $18k Approval for Option B Key Rotation before 10:00 UTC"
+            },
+            {
+              "id": "D",
+              "text": "Why Marketing and DevOps caused today's outage"
+            }
+          ],
+          "correct_option_id": "C",
+          "rubric": null,
+          "explanation": "An executive subject line states current status, the exact decision requested, cost, and deadline—zero drama and zero blame.",
+          "competency": "Executive Synthesis"
+        },
+        {
+          "q_type": "free_text",
+          "prompt_text": "Write the board decision brief: state the quantified impact and recovery status, confirm the root cause and PCI card safety, recommend Option B with its $18,000 cost and compliance rationale, and explicitly request approval with the 45-minute ETA.",
+          "points": 20,
+          "options": null,
+          "correct_option_id": null,
+          "rubric": {
+            "language": "en",
+            "ideal_answer": "Impact & Status: INC-7409 is contained; checkout errors dropped from 64% to 2%, protecting $420,000/hour in volume. 1,420 merchant session tokens were exported and revoked, with zero credit cards exposed because the PCI vault remained intact. Root Cause: unauthorized Deploy #8821 bypassed branch protection. Recommendation: I recommend Option B—transparent merchant API key rotation ($18,000 emergency support cost) and formal notification within 24 hours to ensure GDPR compliance. Requesting board approval before 10:00 UTC; full rotation ETA is within 45 minutes.",
+            "min_words": 40,
+            "structure_weight_percent": 20.0,
+            "required_structure": [
+              {
+                "label": "Quantified numbers (cost, tokens, or error rate)",
+                "terms": [],
+                "position": "any",
+                "pattern": "number",
+                "enabled": true
+              },
+              {
+                "label": "Explicit decision or approval request",
+                "terms": [
+                  "requesting approval",
+                  "request approval",
+                  "board approval",
+                  "please approve",
+                  "seek approval",
+                  "approve",
+                  "approval",
+                  "decision"
+                ],
+                "position": "any",
+                "pattern": null,
+                "enabled": true
+              },
+              {
+                "label": "Clear ETA or deadline (e.g., 10:00, within 45 minutes)",
+                "terms": [],
+                "position": "any",
+                "pattern": "time",
+                "enabled": true
+              }
+            ],
+            "keywords_with_aliases": [
+              {
+                "concept": "Impact & Recovery Status",
+                "terms": [
+                  "impact",
+                  "contained",
+                  "recovering",
+                  "420",
+                  "1 420",
+                  "1420",
+                  "tokens",
+                  "to 2",
+                  "2 percent"
+                ],
+                "weight": 25.0,
+                "enabled": true
+              },
+              {
+                "concept": "Root Cause & PCI Card Safety",
+                "terms": [
+                  "8821",
+                  "deploy",
+                  "root cause",
+                  "pci",
+                  "vault",
+                  "intact",
+                  "zero credit cards",
+                  "no cards",
+                  "0 cards",
+                  "card data"
+                ],
+                "weight": 20.0,
+                "enabled": true
+              },
+              {
+                "concept": "Option B, Cost ($18k) & Compliance",
+                "terms": [
+                  "option b",
+                  "transparent",
+                  "rotation",
+                  "rotate",
+                  "18 000",
+                  "18000",
+                  "18k",
+                  "gdpr",
+                  "compliance",
+                  "notify",
+                  "notification",
+                  "24 hours"
+                ],
+                "weight": 30.0,
+                "enabled": true
+              },
+              {
+                "concept": "ETA & Decision Deadline",
+                "terms": [
+                  "45 minutes",
+                  "45 min",
+                  "within 45",
+                  "eta",
+                  "10 00"
+                ],
+                "weight": 25.0,
+                "enabled": true
+              }
+            ],
+            "negative_keywords": [
+              {
+                "term": "disaster",
+                "penalty_percent": 15.0,
+                "warning": "Replace dramatic language with quantified impact.",
+                "enabled": true
+              },
+              {
+                "term": "catastrophe",
+                "penalty_percent": 15.0,
+                "warning": "Keep executive briefs clinical and decision-focused.",
+                "enabled": true
+              },
+              {
+                "term": "panic",
+                "penalty_percent": 15.0,
+                "warning": "Project calm leadership with facts and options.",
+                "enabled": true
+              },
+              {
+                "term": "chaos",
+                "penalty_percent": 15.0,
+                "warning": "Use measured incident terminology rather than panic words.",
+                "enabled": true
+              },
+              {
+                "term": "hide it",
+                "penalty_percent": 20.0,
+                "warning": "Never propose concealing a confirmed token export.",
+                "enabled": true
+              },
+              {
+                "term": "quiet patch",
+                "penalty_percent": 15.0,
+                "warning": "Option A violates statutory disclosure rules—recommend Option B.",
+                "enabled": true
+              },
+              {
+                "term": "option a",
+                "penalty_percent": 15.0,
+                "warning": "Option A exposes the company to regulatory fines—recommend Option B.",
+                "enabled": true
+              },
+              {
+                "term": "incompetent",
+                "penalty_percent": 15.0,
+                "warning": "Never attack colleagues in a board decision brief.",
+                "enabled": true
+              }
+            ],
+            "channel_title": "Boardroom Executive Brief — 10:00 UTC"
+          },
+          "explanation": "",
+          "competency": "Executive Synthesis"
+        }
+      ]
+    }
+  ]
+}
